@@ -509,8 +509,13 @@ namespace UtilityTools.AIConsole
                 "and take the Editor lease. Several agents use their own files in queue/."),
                 s.aiCommandsEnabled);
             using (new EditorGUI.DisabledScope(!s.aiCommandsEnabled))
+            {
                 s.aiAllowMenuCommands = EditorGUILayout.Toggle(new GUIContent("Allow menu commands",
                     "`menu <path>` runs any Editor menu item. Off by default."), s.aiAllowMenuCommands);
+                s.aiAllowCallCommands = EditorGUILayout.Toggle(new GUIContent("Allow call commands",
+                    "`call <Type.Method>` runs a static method without parameters from the project's own code, " +
+                    "through the queue and the Editor lease. Off by default; `run` with [AgentCommand] is safer."), s.aiAllowCallCommands);
+            }
 
             s_ShowSection = EditorGUILayout.Foldout(s_ShowSection, "Preview section", true);
             if (s_ShowSection)

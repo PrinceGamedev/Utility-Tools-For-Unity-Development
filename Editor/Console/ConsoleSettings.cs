@@ -95,6 +95,7 @@ namespace UtilityTools.AIConsole
         // AI agents: commands.txt and the managed section in CLAUDE.md / AGENTS.md
         public bool aiCommandsEnabled = true;
         public bool aiAllowMenuCommands;
+        public bool aiAllowCallCommands;
         public bool agentAutoUpdate = true;
 
         public static event Action Changed;

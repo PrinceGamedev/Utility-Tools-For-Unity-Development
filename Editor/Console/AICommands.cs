@@ -62,6 +62,8 @@ namespace UtilityTools.AIConsole
         private static bool s_WarnedIo;
         private static int s_QueueLength;
         private static LeaseInfo s_Lease;
+        /// <summary>A finished batch whose final answer could not be written yet; retried on the next polls.</summary>
+        private static Batch s_UnwrittenBatch;
 
         /// <summary>Raised when a batch starts, a command changes state or an ask is answered.</summary>
         public static event Action Changed;
@@ -143,6 +145,7 @@ namespace UtilityTools.AIConsole
             if (now - s_LastPoll < PollInterval) return;
             s_LastPoll = now;
 
+            RetryUnwrittenAnswer();
             var pending = RefreshSnapshot();
             if (s_Batch == null && pending != null) TryPickUp(pending);
         }
@@ -611,11 +614,19 @@ namespace UtilityTools.AIConsole
             try
             {
                 AIBridge.WriteAtomic(AgentQueue.ResultsPath(AIBridge.FullFolder, batch.legacy, batch.request), FormatResults(batch, done));
+                if (done && ReferenceEquals(s_UnwrittenBatch, batch)) s_UnwrittenBatch = null;
             }
             catch (Exception e)
             {
                 WarnOnce(e);
+                // Progress writes are repeated by the next command; the final answer is not, so keep it for a retry.
+                if (done) s_UnwrittenBatch = batch;
             }
+        }
+
+        private static void RetryUnwrittenAnswer()
+        {
+            if (s_UnwrittenBatch != null) WriteResults(s_UnwrittenBatch, done: true);
         }
 
         private static string FormatResults(Batch batch, bool done)

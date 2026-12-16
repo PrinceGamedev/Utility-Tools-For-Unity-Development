@@ -12,15 +12,36 @@ namespace UtilityTools.Tests
         {
             StringAssert.StartsWith(AgentBlock.BeginPrefix, Block);
             StringAssert.EndsWith(AgentBlock.End + "\n", Block);
-            StringAssert.Contains("`Logs/AIConsole/commands.txt`", Block);
+            StringAssert.Contains("`Logs/AIConsole/queue/<agent>_<n>.txt`", Block);
             StringAssert.DoesNotContain("\r", Block);
         }
 
         [Test]
         public void Build_UsesConfiguredFolder()
         {
-            StringAssert.Contains("`Temp/Agent/commands.txt`", AgentBlock.Build("Temp\\Agent\\"));
+            StringAssert.Contains("`Temp/Agent/queue/<agent>_<n>.txt`", AgentBlock.Build("Temp\\Agent\\"));
             StringAssert.Contains("f=Temp/Agent;", AgentBlock.Build("Temp/Agent"));
+        }
+
+        [Test]
+        public void Build_SendsAgentsToTheirOwnQueueFile_NotTheSharedCommandsFile()
+        {
+            StringAssert.DoesNotContain("commands.txt", Block);
+            StringAssert.Contains("never a shared one", Block);
+        }
+
+        [Test]
+        public void Build_PollsFasterThanOncePerSecond()
+        {
+            StringAssert.Contains("sleep 0.2", Block);
+            StringAssert.DoesNotContain("sleep 1;", Block);
+        }
+
+        [Test]
+        public void Build_StaysWithinTheTokenBudget()
+        {
+            // Every agent session pays for this section. ~4 characters per token: keep it under ~700 tokens.
+            Assert.Less(Block.Length, 2800, "the managed section grew; move detail to AI-README.md instead");
         }
 
         [Test]

@@ -326,7 +326,7 @@ Live data from the Unity Editor. Cheapest first:
 Ids are shared with the AI Console window: the user may say ""look at #812"".
 `ask=pending` in status: you asked the user something and they have not answered yet.
 
-**Driving the Editor — commands.txt → results.txt**
+**Driving the Editor — commands.txt → results.txt (one agent only; with several agents use queue/ below)**
 Write commands, one per line, to `{folder}/commands.txt`. Unity takes the file (it disappears), runs the
 commands in order and rewrites `{folder}/results.txt`: line 1 `state=running|done batch=N picked_up=…`,
 then `#k <command> -> queued|running|done|failed: <result>`, and when done a final `status:` line.
@@ -354,15 +354,16 @@ Your batch is finished when commands.txt is gone and results.txt starts with `st
 | `inspect <path> [component]` | a GameObject's components and serialized fields | summary + `out/` file |
 | `status` | nothing; the batch ends with the status line | |
 | `menu <path>` | runs a menu item — only if allowed in Project Settings | |
+| `call <Type.Method>` | calls a static method without parameters in the project's own code — only if allowed in Project Settings; prefer `run` | the return value, or `ok` |
 
 Output longer than a line (inspect, run) is written to `{folder}/out/<request>_<n>.txt` and the result names the
 file. Screenshots default to `{folder}/shots/`, test results to `{folder}/tests/`.
 
 Wait for a batch (bash):
-`f={folder}; printf 'refresh\n' > $f/commands.txt; for i in $(seq 120); do [ ! -e $f/commands.txt ] && grep -q '^state=done' $f/results.txt && break; sleep 1; done; cat $f/results.txt`
+`f={folder}; printf 'refresh\n' > $f/commands.txt; for i in $(seq 600); do [ ! -e $f/commands.txt ] && grep -q '^state=done' $f/results.txt && break; sleep 0.2; done; cat $f/results.txt`
 
 PowerShell:
-`$f='{folder}'; Set-Content $f/commands.txt 'refresh'; for($i=0;$i -lt 120;$i++){{ if(!(Test-Path $f/commands.txt) -and (Get-Content $f/results.txt -TotalCount 1) -like 'state=done*'){{break}}; Start-Sleep 1 }}; Get-Content $f/results.txt`
+`$f='{folder}'; Set-Content $f/commands.txt 'refresh'; for($i=0;$i -lt 600;$i++){{ if(!(Test-Path $f/commands.txt) -and (Get-Content $f/results.txt -TotalCount 1) -like 'state=done*'){{break}}; Start-Sleep -Milliseconds 200 }}; Get-Content $f/results.txt`
 
 **Several agents — queue/ → results/**
 Agents working at the same time must not share commands.txt. Each agent writes its own request file
@@ -371,12 +372,18 @@ The agent id is the text before the first `_`. Unity runs one batch at a time, o
 answer to `{folder}/results/<same name>`: same format as results.txt, with `agent=… request=…` on line 1.
 Your batch is finished when your request file is gone and your answer starts with `state=done`. Answers older
 than a day are deleted; `{folder}/history.jsonl` keeps one line per finished batch.
+Wait for your answer (bash, polls 5 times a second):
+`f={folder}; r=myagent_$(date +%s).txt; printf 'refresh\n' > $f/queue/$r.tmp && mv $f/queue/$r.tmp $f/queue/$r; for i in $(seq 600); do grep -q '^state=done' $f/results/$r 2>/dev/null && break; sleep 0.2; done; cat $f/results/$r`
+Several commands in one request file cost one round trip instead of one per command.
 
 **Editor lease** — exclusive use for multi-step work (play → test → stop). `lease take <minutes> <task>` (max
 {AgentLease.MaxMinutes}); `lease release` when done. While another agent holds it, batches that do anything beyond
 `status` `show` `mark` `wait` `lease` `inspect` `screenshot` stay queued until it's released or expires. With no lease, every batch runs.
 `status.txt` shows `queue=N` and `lease=free` or `lease=<agent> lease_until=<time>`; `{folder}/lease.json` holds
 the details. `lease break` frees a stuck lease (logged in the console).
+
+**Logging in new code** (`using UtilityTools.Logging;`, stripped from release builds): `static readonly LogChannel Log = new LogChannel(""Spawner"", ""#4FC3F7"");` then `Log.Info(""Spawned"", (""count"", n));`.
+Tags are defined once with their colour in the project's static class of `LogTag`s (`public static readonly LogTag UI = new LogTag(""UI"", ""#4FC3F7"");`). Reuse them (`Debug.Log($""{{Tags.UI}} Opened"")` or `Log.Tagged(Tags.UI).Info(""…"")`) and add new tags to that class instead of typing ad-hoc `[Tag]` strings.
 
 Not picked up within ~10 s: Unity is closed (status `state=closed`), busy, or throttled in the background —
 ask the user to click the Unity window. Commands can be turned off in Project Settings › Utility Tools › AI Console.

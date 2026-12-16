@@ -23,7 +23,7 @@ namespace UtilityTools.AIConsole
     internal static class AgentBlock
     {
         /// <summary>Bump when the section's wording changes; installed sections then show as outdated.</summary>
-        internal const int Version = 4;
+        internal const int Version = 5;
 
         internal const string BeginPrefix = "<!-- utilitytools:ai-console:begin";
         internal const string End = "<!-- utilitytools:ai-console:end -->";
@@ -39,36 +39,25 @@ namespace UtilityTools.AIConsole
             return Normalize(Begin + "\n" +
 $@"## Unity Editor console (Utility Tools AI Console)
 
-The Unity Editor mirrors its console and compile state into `{f}/`. Read those files instead of asking the user to copy logs.
+Unity mirrors its console and compile state into `{f}/`. Read these instead of asking the user for logs.
 
-- `status.txt` — one line: `state=ok|errors|compiling|compile-failed|closed`, `mode`, counts, `last_id`. Read it first, and after every C# change.
-- `errors.md` — only when status shows problems: compile errors, then grouped errors/warnings with project stack frames.
-- `session.jsonl` — every entry as one JSON line. Search it (`""id"":812`, `""fp"":""…""`, `""tags"":[""UI""`); never read it whole.
-- `#812` in the user's words is an entry id in these files.
+- `status.txt` — one line (`state=ok|errors|compiling|compile-failed|closed`, counts, `last_id`, `queue`, `lease`). Read it first and after every C# change.
+- `errors.md` — only when status shows problems: compile errors, then grouped errors/warnings.
+- `session.jsonl` — one JSON entry per line. Search it (`""id"":812`, `""fp"":""…""`); never read it whole. `#812` in the user's words is an entry id.
 
-Drive the Editor: write commands, one per line, to `{f}/commands.txt`. Unity takes the file, runs the commands in order and writes `results.txt` (first line `state=running|done`, then one line per command, then the status line).
-`refresh` (import + compile after edits) · `compile` (`compile all` = clean rebuild, every warning) · `clear` · `play` · `stop` · `wait <seconds>` · `mark <label>` · `show <id>` · `ask <what the user should do>` · `lease take|renew|release|break` · `status` · `help`
+Drive the Editor with your own request file, never a shared one: write `{f}/queue/<agent>_<n>.txt` (write `.tmp`, then rename), one command per line. The answer is `{f}/results/<same name>`; it is finished when it starts with `state=done`. Unity runs one batch at a time, oldest first.
 
 ```
-f={f}; printf 'refresh\n' > $f/commands.txt; for i in $(seq 120); do [ ! -e $f/commands.txt ] && grep -q '^state=done' $f/results.txt && break; sleep 1; done; cat $f/results.txt
+f={f}; r=myagent_$(date +%s).txt; printf 'refresh\n' > $f/queue/$r.tmp && mv $f/queue/$r.tmp $f/queue/$r; for i in $(seq 600); do grep -q '^state=done' $f/results/$r 2>/dev/null && break; sleep 0.2; done; cat $f/results/$r
 ```
 
-Several agents at once: don't share commands.txt. Write `{f}/queue/<agent>_<n>.txt` (write `….tmp`, then rename); the answer is `{f}/results/<same name>`, done when the request is gone and the answer starts with `state=done`. Before multi-step work (play → test → stop) send `lease take <minutes> <task>` (max 15) and `lease release` after. While another agent holds the lease your batch waits, unless it only uses `status` `show` `mark` `wait` `lease` `inspect` `screenshot`. `status.txt` shows `queue=N lease=<agent>|free`.
+Commands: `refresh` (import + compile) · `compile [all]` · `clear` · `play` · `stop` · `pause` · `resume` · `wait <s>` · `mark <label>` · `show <id>` · `ask <what the user should do>` · `scene [open <path> [force]]` · `packages resolve` · `run [<id> [args]]` · `test editmode|playmode [filter]` · `screenshot game|scene [file.png]` · `inspect <path> [component]` · `help`. Long output goes to `{f}/out/`; several commands in one file save round trips.
 
-More commands: `scene [open <path> [force]]` · `packages resolve` (after editing Packages/manifest.json) · `run` (lists the project's commands) / `run <id> [args]` · `test editmode|playmode [filter]` (counts, failing tests, NUnit XML) · `screenshot game|scene [file.png] [width height]` (then read the PNG) · `inspect <hierarchy path> [component]`. Long output goes to `{f}/out/` and the result line names the file.
-
-```
-f={f}; r=myagent_$(date +%s).txt; printf 'refresh\n' > $f/queue/$r.tmp && mv $f/queue/$r.tmp $f/queue/$r; for i in $(seq 120); do [ ! -e $f/queue/$r ] && grep -q '^state=done' $f/results/$r 2>/dev/null && break; sleep 1; done; cat $f/results/$r
-```
-
-- Debug loop: edit → `refresh` → results.txt → `errors.md` if not ok → fix → repeat.
-- Check behaviour: `clear`, `play`, `wait 5`, `stop`, then `errors.md` or grep `session.jsonl`; or `test playmode`; or `screenshot game` while playing.
-- Need the user (reproduce a bug, click something, set up a scene)? Send `ask <short instruction>` and say so in chat. It appears in the AI Console with Done / Can't buttons; the result lists the log ids written meanwhile. Re-run the wait loop until it is answered.
-- commands.txt not picked up within ~10 s: Unity is closed, busy or throttled in the background. Ask the user to click the Unity window.
-- Logging in new code (`using UtilityTools.Logging;`, stripped from release builds): `static readonly LogChannel Log = new LogChannel(""Spawner"", ""#4FC3F7"");` then `Log.Info(""Spawned"", (""count"", n));`.
-- Tags are defined once with their colour in the project's static class of `LogTag`s (e.g. `public static readonly LogTag UI = new LogTag(""UI"", ""#4FC3F7"");`). Reuse them — `Debug.Log($""{{Tags.UI}} Opened"")` or `Log.Tagged(Tags.UI).Info(""…"")` — and add new tags to that class instead of typing ad-hoc `[Tag]` strings.
-
-Full reference: `{f}/AI-README.md`.
+- Multi-step work (play → test → stop): `lease take <minutes> <task>` first (max 15), `lease release` after. While another agent holds it, your batch waits unless it only uses `status` `show` `mark` `wait` `lease` `inspect` `screenshot`.
+- Debug loop: edit → `refresh` → read results → `errors.md` if not ok → fix.
+- Need the user? `ask <short instruction>` shows Done / Can't in the AI Console; run the wait loop again until answered.
+- Not picked up within ~10 s: Unity is closed, busy or in the background — ask the user to click the Unity window.
+- Logging, tags and each command's detail: `{f}/AI-README.md`.
 " + End + "\n");
         }
 

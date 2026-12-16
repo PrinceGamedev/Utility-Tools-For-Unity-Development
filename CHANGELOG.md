@@ -6,6 +6,27 @@ All notable changes to this package are documented here. Both the package and ea
 `## [x.y.z]` is the **package** release you install. Inside each release, `### Feature x.y.z` is that
 **feature's** own version; features not listed are unchanged.
 
+## [1.7.0] - 2026-12-16
+
+### AI Console 1.4.0
+Found by timing a real project: the agent instructions pointed everyone at the one shared `commands.txt`, and two
+agents writing it 50 ms apart lost a batch without any error.
+- **Answers no longer get stuck at `running`.** When an agent read `results.txt` (or its `results/` file) at the same
+  moment Unity wrote the final answer, Windows refused the swap, Unity logged one warning and gave up. The batch was
+  finished, but the file said `state=running` for good and the agent waited until its own timeout (minutes, in
+  measurements). Unity now retries the swap for up to 0.4 s and, if it still fails, retries the final answer on every
+  poll until it is written.
+- **Queue first.** The agent instruction section (v5) now tells agents to write their own `queue/<agent>_<n>.txt`
+  and to read `results/<same name>`. `commands.txt` still works, for one agent at a time.
+- **Faster waiting.** The wait loops in the section and in `AI-README.md` poll every 0.2 s instead of every
+  second. A command takes about 0.3 s in Unity; the old loop added half a second on average.
+- **Smaller section.** The section is about 40% shorter. Logging and tag guidance moved to `AI-README.md`, which
+  agents read only when they need it. A test keeps the section under its size budget.
+- **`call <Type.Method>`** runs a static method without parameters in the project's own code. Scripts that used a
+  private bridge file can now go through the queue and the Editor lease, so they no longer collide with other agents.
+  Off by default (Project Settings › Utility Tools › AI Console › Allow call commands); `run` with
+  `[AgentCommand]` stays the safer choice.
+
 ## [1.6.0] - 2026-11-23
 
 ### AI Console 1.3.0

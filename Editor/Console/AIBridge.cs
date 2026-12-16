@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text;
+using System.Threading;
 using UnityEditor;
 using UnityEngine;
 
@@ -17,6 +18,8 @@ namespace UtilityTools.AIConsole
     internal static class AIBridge
     {
         private const double MinInterval = 0.5;
+        private const int MoveRetries = 40;
+        private const int MoveRetryDelayMs = 10;
 
         private static readonly List<ConsoleEntry> s_PendingLines = new List<ConsoleEntry>();
         private static bool s_Dirty;
@@ -244,7 +247,20 @@ namespace UtilityTools.AIConsole
             Directory.CreateDirectory(Path.GetDirectoryName(path));
             string tmp = path + ".tmp";
             File.WriteAllText(tmp, content, new UTF8Encoding(false));
-            MoveOver(tmp, path);
+            for (int attempt = 0; ; attempt++)
+            {
+                try
+                {
+                    MoveOver(tmp, path);
+                    return;
+                }
+                catch (Exception e) when (attempt < MoveRetries && (e is IOException || e is UnauthorizedAccessException))
+                {
+                    // An agent is reading the file right now. On Windows that blocks the swap; losing the update
+                    // would leave the answer stuck at "running", so wait a moment and try again.
+                    Thread.Sleep(MoveRetryDelayMs);
+                }
+            }
         }
 
         private static void MoveOver(string from, string to)

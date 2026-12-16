@@ -99,12 +99,12 @@ The files are plain text, so an agent reads them with normal file tools. There's
 no tool schemas sitting in the agent's context.
 
 **Set up once, then never explain it again.** The AI Console shows a *Let AI agents use this console*
-card; press **Set up**. It writes a short managed section (~350 tokens) into the agent instruction
+card; press **Set up**. It writes a short managed section (~600 tokens) into the agent instruction
 files your project already has, or creates `CLAUDE.md` + `AGENTS.md`. Agents read those files at the
 start of every session, so they know how to:
 - read Unity's state (`status.txt` → `errors.md` → `session.jsonl`);
-- drive the Editor through `commands.txt` (compile, play, stop, clear, markers), or their own request
-  file in `queue/` when several agents work at once;
+- drive the Editor through their own request file in `queue/` (compile, play, stop, clear, markers), or the
+  shared `commands.txt` when only one agent works;
 - ask you for help in the AI Console when they need you.
 
 Supported files: `CLAUDE.md` (Claude Code), `AGENTS.md` (Codex, Cursor, Copilot, Jules, Aider…),
@@ -166,7 +166,8 @@ f=Logs/AIConsole; r=gameplay-01_$(date +%s).txt
 printf 'lease take 10 balance pass\nplay\nwait 5\nstop\nlease release\n' > $f/queue/$r.tmp && mv $f/queue/$r.tmp $f/queue/$r
 ```
 
-`commands.txt` keeps working; its batches belong to the agent `anonymous`.
+`commands.txt` keeps working; its batches belong to the agent `anonymous`. It is a single shared file, so
+only use it when one agent works: two agents writing it within a fraction of a second lose a batch.
 
 ### More commands — scenes, packages, project commands, tests, screenshots, inspect
 
@@ -176,6 +177,7 @@ scene open Assets/Scenes/Level1.unity   open one (add `force` to discard unsaved
 packages resolve                     re-read Packages/manifest.json after editing it
 run                                  list the project's agent commands
 run level.reset 2                    call one
+call MyTools.ResetLevel              call any static method without parameters (off by default; Project Settings)
 test playmode Combat                 run tests (filter = regex on the full name)
 screenshot game                      save a PNG of the Game view (with UI in Play Mode)
 inspect Player/Weapon Gun            a GameObject's components and fields
@@ -418,7 +420,7 @@ To pin a specific version, append a release tag (see the repo's
 [Tags](https://github.com/PrinceGamedev/Utility-Tools-For-Unity-Development/tags)) or a commit hash:
 
 ```
-https://github.com/PrinceGamedev/Utility-Tools-For-Unity-Development.git#v1.6.0
+https://github.com/PrinceGamedev/Utility-Tools-For-Unity-Development.git#v1.7.0
 ```
 
 ### Versions

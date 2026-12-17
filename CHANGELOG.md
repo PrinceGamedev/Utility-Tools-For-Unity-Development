@@ -6,6 +6,23 @@ All notable changes to this package are documented here. Both the package and ea
 `## [x.y.z]` is the **package** release you install. Inside each release, `### Feature x.y.z` is that
 **feature's** own version; features not listed are unchanged.
 
+## [1.8.0] - 2026-12-17
+
+### AI Console 1.5.0
+Found by chasing stalls where Unity stopped picking up commands for minutes: a dialog box (here a package asking
+to restart the Editor) stops the whole Editor until someone answers it, and nobody sees it while Unity is in the
+background. Agents waited without knowing why.
+- **Watchdog.** A thread outside the main loop notices within about a second when the Editor stops ticking.
+  `status.txt` then says `state=blocked` with the dialog's title, text and buttons, or `state=busy` when no
+  dialog is open (a long import, build or command). The real status comes back as soon as the Editor runs again.
+  Reading dialogs works on Windows; elsewhere a blocked Editor shows as `busy`.
+- **Answering a dialog.** With Project Settings › Utility Tools › AI Console › Let agents answer dialogs on (off
+  by default), an agent presses the button the user chose by writing its label to `dialog.txt`; the outcome is in
+  `dialog-result.txt`. An answer written while no dialog is open is discarded, so it can never press a later
+  dialog's button.
+- **Agent section v6.** The wait loop stops as soon as Unity is blocked and prints why. Agents are told to show
+  the user the dialog and to press a button only when the user chose it.
+
 ## [1.7.0] - 2026-12-16
 
 ### AI Console 1.4.0

@@ -96,6 +96,7 @@ namespace UtilityTools.AIConsole
         public bool aiCommandsEnabled = true;
         public bool aiAllowMenuCommands;
         public bool aiAllowCallCommands;
+        public bool aiAllowDialogAnswers;
         public bool agentAutoUpdate = true;
 
         public static event Action Changed;

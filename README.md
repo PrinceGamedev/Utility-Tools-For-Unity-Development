@@ -166,6 +166,21 @@ f=Logs/AIConsole; r=gameplay-01_$(date +%s).txt
 printf 'lease take 10 balance pass\nplay\nwait 5\nstop\nlease release\n' > $f/queue/$r.tmp && mv $f/queue/$r.tmp $f/queue/$r
 ```
 
+### When Unity stops answering — `state=blocked` / `state=busy`
+
+A dialog box stops the whole Editor until someone answers it, and nobody sees it while Unity is in the
+background. A watchdog thread notices within about a second and writes it into `status.txt`:
+
+```
+state=blocked for=12s dialog="Warning" text="This project is using the new input system package …" buttons="Yes|No" answer="…"
+```
+
+Agents tell you the text and buttons instead of waiting. With **Let agents answer dialogs** on (off by
+default), an agent can press the button you chose by writing its label to `Logs/AIConsole/dialog.txt`; the
+outcome goes to `dialog-result.txt`. With no dialog open and the Editor still for 10 s, the status is
+`state=busy` (a long import, build or command). Reading dialogs works on Windows; elsewhere a blocked Editor
+shows as `busy`.
+
 `commands.txt` keeps working; its batches belong to the agent `anonymous`. It is a single shared file, so
 only use it when one agent works: two agents writing it within a fraction of a second lose a batch.
 
@@ -420,7 +435,7 @@ To pin a specific version, append a release tag (see the repo's
 [Tags](https://github.com/PrinceGamedev/Utility-Tools-For-Unity-Development/tags)) or a commit hash:
 
 ```
-https://github.com/PrinceGamedev/Utility-Tools-For-Unity-Development.git#v1.7.0
+https://github.com/PrinceGamedev/Utility-Tools-For-Unity-Development.git#v1.8.0
 ```
 
 ### Versions

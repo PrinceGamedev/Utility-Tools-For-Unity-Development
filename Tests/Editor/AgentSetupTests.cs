@@ -131,5 +131,14 @@ namespace UtilityTools.Tests
         [TestCase("-3", -1)]
         [TestCase("", -1)]
         public void ParseId(string arg, int expected) => Assert.AreEqual(expected, CommandLine.ParseId(arg));
+
+        [Test]
+        public void Build_StopsWaitingWhenADialogBlocksUnity()
+        {
+            string Block = AgentBlock.Build("Logs/AIConsole");
+            StringAssert.Contains("grep -q '^state=blocked' $f/status.txt && break", Block);
+            StringAssert.Contains("`Logs/AIConsole/dialog.txt`", Block);
+            StringAssert.Contains("press one only if they choose it", Block);
+        }
     }
 }

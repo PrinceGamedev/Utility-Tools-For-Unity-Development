@@ -373,7 +373,7 @@ answer to `{folder}/results/<same name>`: same format as results.txt, with `agen
 Your batch is finished when your request file is gone and your answer starts with `state=done`. Answers older
 than a day are deleted; `{folder}/history.jsonl` keeps one line per finished batch.
 Wait for your answer (bash, polls 5 times a second):
-`f={folder}; r=myagent_$(date +%s).txt; printf 'refresh\n' > $f/queue/$r.tmp && mv $f/queue/$r.tmp $f/queue/$r; for i in $(seq 600); do grep -q '^state=done' $f/results/$r 2>/dev/null && break; sleep 0.2; done; cat $f/results/$r`
+`f={folder}; r=myagent_$(date +%s).txt; printf 'refresh\n' > $f/queue/$r.tmp && mv $f/queue/$r.tmp $f/queue/$r; for i in $(seq 600); do grep -q '^state=done' $f/results/$r 2>/dev/null && break; grep -q '^state=blocked' $f/status.txt && break; sleep 0.2; done; cat $f/results/$r 2>/dev/null; grep -h '^state=b' $f/status.txt`
 Several commands in one request file cost one round trip instead of one per command.
 
 **Editor lease** — exclusive use for multi-step work (play → test → stop). `lease take <minutes> <task>` (max
@@ -385,8 +385,17 @@ the details. `lease break` frees a stuck lease (logged in the console).
 **Logging in new code** (`using UtilityTools.Logging;`, stripped from release builds): `static readonly LogChannel Log = new LogChannel(""Spawner"", ""#4FC3F7"");` then `Log.Info(""Spawned"", (""count"", n));`.
 Tags are defined once with their colour in the project's static class of `LogTag`s (`public static readonly LogTag UI = new LogTag(""UI"", ""#4FC3F7"");`). Reuse them (`Debug.Log($""{{Tags.UI}} Opened"")` or `Log.Tagged(Tags.UI).Info(""…"")`) and add new tags to that class instead of typing ad-hoc `[Tag]` strings.
 
-Not picked up within ~10 s: Unity is closed (status `state=closed`), busy, or throttled in the background —
-ask the user to click the Unity window. Commands can be turned off in Project Settings › Utility Tools › AI Console.
+**When Unity stops answering — status.txt says why**
+A dialog box (`EditorUtility.DisplayDialog`, a package asking to restart, …) stops the whole Editor until someone
+answers it, and nobody sees it while Unity is in the background. A watchdog thread notices within about a second:
+`state=blocked for=12s dialog=""Warning"" text=""…"" buttons=""Yes|No"" answer=""…""`. Nothing in the queue runs until it is answered.
+Tell the user the dialog's text and buttons. Press a button only when they chose it: write its label (`No`) to
+`{folder}/dialog.txt`; the outcome is in `{folder}/dialog-result.txt` (`pressed`, `failed: …`, or `refused` when
+Project Settings › Utility Tools › AI Console › Let agents answer dialogs is off). An answer written while no
+dialog is open is discarded. Reading dialogs works on Windows; elsewhere `state=busy` is reported instead.
+`state=busy` (no dialog, still for 10 s or more): a long import, build or command; wait.
+`state=closed`, or nothing picked up within ~10 s without `blocked`/`busy`: Unity is closed — ask the user to open it.
+Commands can be turned off in Project Settings › Utility Tools › AI Console.
 ";
     }
 }

@@ -6,6 +6,21 @@ All notable changes to this package are documented here. Both the package and ea
 `## [x.y.z]` is the **package** release you install. Inside each release, `### Feature x.y.z` is that
 **feature's** own version; features not listed are unchanged.
 
+## [2.0.0] - 2026-12-17
+
+**Breaking: the package has a new ID.** It was `com.gameyogi.utilitytools`; it is now **`com.utilitytools.core`**, and the
+author is "Utility Tools contributors". No feature changed, so every feature keeps its version.
+
+To upgrade, in your project's `Packages/manifest.json` rename the key and point it at the new tag (also in
+`"testables"`, if you list the package there):
+
+```json
+"com.utilitytools.core": "https://github.com/PrinceGamedev/Utility-Tools-For-Unity-Development.git#v2.0.0"
+```
+
+Unity re-resolves the package; settings in `ProjectSettings/`, scripts using `UtilityTools` namespaces, and the managed
+section in agent files keep working unchanged.
+
 ## [1.9.1] - 2026-12-17
 
 ### AI Console 1.6.1

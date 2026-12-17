@@ -52,6 +52,7 @@ namespace UtilityTools.AIConsole
                 var lease = AICommands.Lease;
                 if (AgentLease.IsActive(lease, DateTime.UtcNow)) sb.Append(" lease=").Append(lease.agent).Append(" lease_until=").Append(lease.expires);
                 else sb.Append(" lease=free");
+                sb.Append(ResourceKeyService.StatusField);
             }
             sb.Append(" unity=").Append(Application.unityVersion);
             sb.Append(" updated=").Append(IsoNow());
@@ -384,6 +385,33 @@ the details. `lease break` frees a stuck lease (logged in the console).
 
 **Logging in new code** (`using UtilityTools.Logging;`, stripped from release builds): `static readonly LogChannel Log = new LogChannel(""Spawner"", ""#4FC3F7"");` then `Log.Info(""Spawned"", (""count"", n));`.
 Tags are defined once with their colour in the project's static class of `LogTag`s (`public static readonly LogTag UI = new LogTag(""UI"", ""#4FC3F7"");`). Reuse them (`Debug.Log($""{{Tags.UI}} Opened"")` or `Log.Tagged(Tags.UI).Info(""…"")`) and add new tags to that class instead of typing ad-hoc `[Tag]` strings.
+
+**Keys — several agents changing one project**
+Before changing a scene, a prefab, a part of one, a script or a folder that another agent may also change, take its key;
+reading never needs one. `claim <resource> [<resource> …] [for <minutes>] [why <task>]` (default 10 min, max 30):
+- Resources: an asset path (`Assets/Scenes/Home.unity`), a folder ending in `/` (`Assets/Scripts/UI/`), a part of a prefab
+  or scene (`Assets/UI/Screens.prefab#Main_Canvas/WinScreen`), or a shared one (`@play`, `@compile`, `@settings`). Put a
+  path with spaces in double quotes. A file and its parts, and a folder and what is in it, are the same key.
+- `granted …`: change it, then `release` (all your keys) or `release <resource>`.
+- `waiting: number 2 in line — … held by B (task) until 10:42:05 UTC`: you get the keys by yourself when it is your
+  turn (first come, first served; all keys of a claim come together). Send the same claim (or `keys`) every ~10 s to
+  see `granted`; an agent quiet for 3 minutes leaves the line.
+- `refused: you hold …`: an agent holding keys never waits for more (that is how two agents end up waiting on each
+  other forever). `release`, then claim everything the task needs in one go.
+- Keys run out: every command you send renews yours, never past 30 minutes after they were given.
+- `keys` lists who holds what and who waits; `{folder}/keys.json` holds the same, and status shows `keys=N waiting=N`.
+- Unity enforces keys: a save of what another agent holds is refused (your command fails and says by whom); so is
+  the user's File › Save. Two agents holding two parts of one prefab may both save it. A save made from an old copy
+  (opened before the other agent saved) is merged: your changes in your part and theirs in theirs are both kept, and
+  the result says `merged`. It is undone only when it can't be merged safely (you changed their part, both of you
+  changed the same object, or your change points at something they removed); best: load, change and save in one command.
+- Look before you write: while you hold a file, a save over a change you have not seen (another tool, git, the user)
+  is refused. `changes <file>` lists what changed since you last looked (added, removed, moved, changed objects by
+  hierarchy path) and marks it seen; then save again.
+- Notes for you arrive with your next command's result (`note: …`): a prefab used in a scene you hold was changed (and
+  what changed), or a file you hold was changed outside Unity (another program, git).
+- A failed compile names whose files broke it: `errors in Grid.cs (held by B); none in files you hold`.
+- A scene or prefab the user has unsaved changes in can't be claimed: `ask` the user to save or discard first.
 
 **When Unity stops answering — status.txt says why**
 A dialog box (`EditorUtility.DisplayDialog`, a package asking to restart, …) stops the whole Editor until someone

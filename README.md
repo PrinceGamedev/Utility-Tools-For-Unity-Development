@@ -166,6 +166,41 @@ f=Logs/AIConsole; r=gameplay-01_$(date +%s).txt
 printf 'lease take 10 balance pass\nplay\nwait 5\nstop\nlease release\n' > $f/queue/$r.tmp && mv $f/queue/$r.tmp $f/queue/$r
 ```
 
+### Keys — several agents changing one project
+
+Agents take a key before changing a scene, a prefab, a part of a prefab, a script or a folder that another agent
+may also change; reading never needs one.
+
+```
+claim "Assets/UI/----- UI SCREENS -----.prefab#Main_Canvas/WinScreen" for 15 why win screen re-skin
+→ granted … until 10:42:05 UTC
+release
+```
+
+- One holder per key. A file and its parts overlap; two different parts of one prefab (two screens) do not, so two
+  agents can work on two screens of one prefab at the same time.
+- Others wait in one line, first come first served, and get the keys by themselves when it is their turn.
+- A claim takes all its keys at once, and an agent holding keys is never allowed to wait for more: two agents can
+  never wait on each other.
+- Keys run out (default 10 minutes, renewed by every command of their holder, never past 30), so a crashed agent
+  can't block the team. `keys.json` is written straight to disk, and an unreadable file (after a power cut) means
+  "all keys free", never a guess.
+
+- Unity enforces keys. A save of what another agent holds is refused, and so is your own File › Save of it (a note says
+  who holds it). Two agents on two parts of one prefab may both save. If one saves an old copy (opened before the
+  other saved), the two are merged object by object, so both agents' work is kept; only when that can't be done safely
+  (same object changed by both, a change in the other's part) is the save undone, so nobody's work is wiped.
+- Look before you write: an agent holding a file can't save over a change it hasn't seen (from git, another tool or
+  you). `changes <file>` lists what changed since it last looked, object by object, and lets it save again.
+
+- An agent holding a scene hears when a prefab used in it changes, and when a file it holds is changed outside Unity
+  (another program, git). A failed compile names whose file broke it. A scene you have unsaved changes in can't be
+  claimed until you save or discard it.
+- Stress test: 5 agents for 30 minutes (304 changes, 9 crashes, 26 saves from old copies): no change lost, no two holders
+  of one thing, nobody waiting while what they need is free.
+
+The design and the experiments behind it: `Documentation~/design/agent-resource-keys.md`.
+
 ### When Unity stops answering — `state=blocked` / `state=busy`
 
 A dialog box stops the whole Editor until someone answers it, and nobody sees it while Unity is in the
@@ -442,7 +477,7 @@ To pin a specific version, append a release tag (see the repo's
 [Tags](https://github.com/PrinceGamedev/Utility-Tools-For-Unity-Development/tags)) or a commit hash:
 
 ```
-https://github.com/PrinceGamedev/Utility-Tools-For-Unity-Development.git#v1.8.0
+https://github.com/PrinceGamedev/Utility-Tools-For-Unity-Development.git#v1.9.0
 ```
 
 ### Versions

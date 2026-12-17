@@ -241,12 +241,27 @@ namespace UtilityTools.AIConsole
             }
         }
 
-        /// <summary>Writes next to the target, then swaps, so readers never see a half-written file.</summary>
-        internal static void WriteAtomic(string path, string content)
+        /// <summary>
+        /// Writes next to the target, then swaps, so readers never see a half-written file. <paramref name="durable"/>
+        /// also makes Windows put the bytes on disk before the swap, so a power cut can't leave the file empty.
+        /// </summary>
+        internal static void WriteAtomic(string path, string content, bool durable = false)
         {
             Directory.CreateDirectory(Path.GetDirectoryName(path));
             string tmp = path + ".tmp";
-            File.WriteAllText(tmp, content, new UTF8Encoding(false));
+            if (durable)
+            {
+                byte[] bytes = new UTF8Encoding(false).GetBytes(content);
+                using (var stream = new FileStream(tmp, FileMode.Create, FileAccess.Write, FileShare.None, 4096, FileOptions.WriteThrough))
+                {
+                    stream.Write(bytes, 0, bytes.Length);
+                    stream.Flush(true);
+                }
+            }
+            else
+            {
+                File.WriteAllText(tmp, content, new UTF8Encoding(false));
+            }
             for (int attempt = 0; ; attempt++)
             {
                 try

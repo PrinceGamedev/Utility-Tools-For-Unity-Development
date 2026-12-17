@@ -10,7 +10,7 @@ namespace UtilityTools.Tests
         private const string UnityTrace =
             "UnityEngine.Debug:Log (object)\n" +
             "Spawner:Spawn (int) (at Assets/Scripts/Spawner.cs:42)\n" +
-            "UtilityTools.Logging.LogChannel:Info (string) (at Packages/com.gameyogi.utilitytools/Runtime/Logging/LogChannel.cs:80)\n" +
+            "UtilityTools.Logging.LogChannel:Info (string) (at Packages/com.utilitytools.core/Runtime/Logging/LogChannel.cs:80)\n" +
             "Wave:Start () (at Assets/Scripts/Wave.cs:10)\n" +
             "UnityEngine.Events.InvokableCall:Invoke () (at /home/bokken/build/output/unity/unity/Runtime/Export/UnityEvent.cs:178)\n";
 

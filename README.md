@@ -27,8 +27,19 @@ https://github.com/PrinceGamedev/Utility-Tools-For-Unity-Development.git
 To pin a version, add a release tag (see [Tags](https://github.com/PrinceGamedev/Utility-Tools-For-Unity-Development/tags)):
 
 ```
-https://github.com/PrinceGamedev/Utility-Tools-For-Unity-Development.git#v1.9.1
+https://github.com/PrinceGamedev/Utility-Tools-For-Unity-Development.git#v2.0.0
 ```
+
+### Upgrading from 1.x
+
+Version 2.0.0 gave the package a new ID, **`com.utilitytools.core`**. In your project's `Packages/manifest.json`,
+replace the old Utility Tools entry with this one (and in `"testables"`, if you list it there), then let Unity resolve:
+
+```json
+"com.utilitytools.core": "https://github.com/PrinceGamedev/Utility-Tools-For-Unity-Development.git#v2.0.0"
+```
+
+Nothing else changes: settings, scripts and agent files keep working.
 
 ### Manual
 

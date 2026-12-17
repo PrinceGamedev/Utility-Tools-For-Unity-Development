@@ -1,6 +1,6 @@
 # Design: keys for scenes, prefabs and files — many agents, one Unity project
 
-Status: **step 1 built (AI Console 1.6.0) — E1, E3, E4, E5, E6, E10 done (sections 10–11)** · AI Console 1.5.0 as the base · 2026-12-17
+Status: **steps 1–2 built (AI Console 1.6.0) — E1, E3, E4, E5, E6, E9, E10 done (sections 10–12)** · AI Console 1.5.0 as the base · 2026-12-17
 
 ## 1. Goal
 
@@ -264,3 +264,27 @@ wait (refused instead), expiry with renewal by every command (cap 30 min), quiet
 | **E10** `keys.json` filled with zero bytes (power cut), Unity restarted | all keys free, the bad file kept aside as `keys.unreadable-….json`, logged in the console, new claims granted |
 
 Next: step 2 (revisions and enforcement on save: E4 already proved the Unity hooks), then E2, E7, E8, E9.
+
+## 12. Step 2 built: enforcement and "look before you write" — live results (2026-12-17)
+
+Built: Unity refuses saves (`OnWillSaveAssets`) and shows assets as locked (`IsOpenForEdit`) when another agent holds
+them; part holders may save the shared file, with a check after the save that undoes it if it changed another holder's
+part; a "seen" copy per agent and file (taken when the key is given, updated by the agent's own saves and by `changes`);
+saves over an unseen change are refused; `changes <file>` with the object-level diff and E3's fixes (line endings,
+nested prefab names, fields written by Unity, shared path prefix written once).
+
+| Check (Block Stack, simulated agents) | Result |
+|---------------------------------------|--------|
+| Package suite | 194 passed, 0 failed |
+| B saves Home while A holds it | **refused**; B's command fails and names A and the task |
+| The user's save of Home while A holds it | **refused** (note in the Console and Scene view) |
+| `IsOpenForEdit` for B | locked, "held by A (task) until …" |
+| A (holder) saves | allowed |
+| **E9** Home changed on disk outside Unity while A holds it; A saves | **refused** ("changed since you last looked") |
+| A runs `changes` | "1 change: ProfileButton — turned off" (the outside change); A's next save allowed |
+| X keeps an old copy of UI SCREENS, Y saves its screen, X saves the old copy | **X's save undone** (it would have removed Y's change in Y's screen); Y's change kept |
+| 3 agents on 3 screens of UI SCREENS, 10 changes each at once | **30 of 30 kept, 0 refused**; 6.8 s per change (3.2 s without the check after save) |
+
+Cost: the check after each save of a shared prefab (diff of 5.4 MB) more than doubles the time of a change there.
+Next: make that diff incremental or move it off the main thread; then E2 (prefab ↔ scene links), E7 (shared compile),
+E8 (user's open scene), and the file watcher for direct writes.

@@ -58,6 +58,16 @@ namespace UtilityTools.AIConsole
         }
 
         private static Batch s_Batch;
+        private static readonly List<string> s_SaveNotes = new List<string>();
+
+        /// <summary>The agent whose batch is running, or null (then changes come from the user).</summary>
+        internal static string CurrentAgent => s_Batch?.agent;
+
+        /// <summary>A save the running command made was refused or undone: its result says so and it fails.</summary>
+        internal static void NoteRefusedSave(string note)
+        {
+            if (s_Batch != null && !s_SaveNotes.Contains(note)) s_SaveNotes.Add(note);
+        }
         private static double s_LastPoll;
         private static bool s_WarnedIo;
         private static int s_QueueLength;
@@ -539,6 +549,13 @@ namespace UtilityTools.AIConsole
 
         private static void Finish(Command c, bool ok, string result)
         {
+            if (s_SaveNotes.Count > 0)
+            {
+                ok = false;
+                result = (result ?? "") + " — but " + string.Join("; ", s_SaveNotes);
+                s_SaveNotes.Clear();
+            }
+
             c.state = ok ? "done" : "failed";
             c.result = KeepOnOneLine(c, result);
             Save();

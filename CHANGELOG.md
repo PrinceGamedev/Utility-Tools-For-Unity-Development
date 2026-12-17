@@ -22,7 +22,14 @@ project without overwriting each other.
   line after 3 minutes. A crashed agent can't block the team.
 - **Power cuts.** `keys.json` is written straight to disk before a key counts as given; an unreadable file (zero bytes
   after a cut, broken JSON) is moved aside and means "all keys free", never a guess at who held what.
-- Status shows `keys=N waiting=N`. Agent section v7. Keys are not yet enforced on saves (step 2 of the design).
+- **Unity enforces keys (step 2).** A save of what another agent holds is refused on every route (agent commands,
+  `SaveAsPrefabAsset`, the user's File › Save), and Unity shows the asset as locked. Two agents holding two parts of one
+  prefab may both save it; a save that changed anything inside the other's part is undone, so a copy kept open between
+  commands can't wipe a colleague's work.
+- **Look before you write.** While an agent holds a file, a save over a change it has not seen (git, another tool, the
+  user) is refused. `changes <file>` lists what changed since it last looked, object by object (added, removed,
+  renamed, moved, changed, nested prefab overrides, fields Unity added on save), with shared paths written once.
+- Status shows `keys=N waiting=N`. Agent section v8.
 
 ## [1.8.0] - 2026-12-17
 

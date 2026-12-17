@@ -76,6 +76,7 @@ namespace UtilityTools.AIConsole
             Register(new ClaimVerb());
             Register(new ReleaseVerb());
             Register(new KeysVerb());
+            Register(new ChangesVerb());
         }
 
         /// <summary>Adds or replaces a verb. Optional assemblies (the test runner bridge) call this on load.</summary>

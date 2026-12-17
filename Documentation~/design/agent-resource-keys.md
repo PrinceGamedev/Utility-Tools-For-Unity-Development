@@ -298,4 +298,15 @@ differences); 88 ms → 5 ms per diff in .NET 8. In Unity, per change of UI SCRE
 | Keys, first version | 6.8 s |
 | **Keys, after the fix** | **3.1 s** (30 of 30 kept, old-copy save still undone) |
 
+**Auto-merge instead of undo:** a save from an old copy is now merged object by object, three ways (what the saver
+last saw, the file just before its save, the save): an object changed only by the saver takes its version, one changed
+only by others keeps theirs. It falls back to the undo when the merge isn't safe: the saver changed an object in a part
+held by someone else, both changed the same object, or the saver's change points at an object the other removed.
+
+| Live check (Block Stack, UI SCREENS) | Result |
+|--------------------------------------|--------|
+| X keeps an old copy, Y saves its screen, X saves its screen | **merged**: X's command succeeds and says so; both changes kept |
+| X's old copy also renames an object in Y's screen | **undone** with the reason; all of Y's work intact |
+| Package suite | 199 passed, 0 failed |
+
 Next: E2 (prefab ↔ scene links), E7 (shared compile), E8 (user's open scene), and the file watcher for direct writes.

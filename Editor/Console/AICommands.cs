@@ -68,6 +68,14 @@ namespace UtilityTools.AIConsole
         {
             if (s_Batch != null && !s_SaveNotes.Contains(note)) s_SaveNotes.Add(note);
         }
+
+        private static readonly List<string> s_SaveInfo = new List<string>();
+
+        /// <summary>Something the running command's save led to (a merge): added to its result, which stays a success.</summary>
+        internal static void NoteSaveInfo(string note)
+        {
+            if (s_Batch != null && !s_SaveInfo.Contains(note)) s_SaveInfo.Add(note);
+        }
         private static double s_LastPoll;
         private static bool s_WarnedIo;
         private static int s_QueueLength;
@@ -549,6 +557,12 @@ namespace UtilityTools.AIConsole
 
         private static void Finish(Command c, bool ok, string result)
         {
+            if (s_SaveInfo.Count > 0)
+            {
+                result = (result ?? "") + " — " + string.Join("; ", s_SaveInfo);
+                s_SaveInfo.Clear();
+            }
+
             if (s_SaveNotes.Count > 0)
             {
                 ok = false;

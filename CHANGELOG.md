@@ -24,8 +24,10 @@ project without overwriting each other.
   after a cut, broken JSON) is moved aside and means "all keys free", never a guess at who held what.
 - **Unity enforces keys (step 2).** A save of what another agent holds is refused on every route (agent commands,
   `SaveAsPrefabAsset`, the user's File › Save), and Unity shows the asset as locked. Two agents holding two parts of one
-  prefab may both save it; a save that changed anything inside the other's part is undone, so a copy kept open between
-  commands can't wipe a colleague's work.
+  prefab may both save it. A save made from an old copy is **merged** object by object with what others saved meanwhile
+  (three-way: what the saver last saw, the file now, the save), so both agents' work is kept; it is undone only when the
+  merge isn't safe (the same object changed by both, a change inside the other's part, a link to an object the other
+  removed). Nobody's work is wiped either way.
 - **Look before you write.** While an agent holds a file, a save over a change it has not seen (git, another tool, the
   user) is refused. `changes <file>` lists what changed since it last looked, object by object (added, removed,
   renamed, moved, changed, nested prefab overrides, fields Unity added on save), with shared paths written once.

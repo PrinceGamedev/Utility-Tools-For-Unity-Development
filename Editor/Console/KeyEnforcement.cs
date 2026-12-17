@@ -149,6 +149,7 @@ namespace UtilityTools.AIConsole
             public List<string> MyParts;
             public List<string> OtherParts;
             public Dictionary<string, string> OtherHolders;
+            public string MergeProblem;
         }
 
         private static readonly Dictionary<string, PendingPartCheck> s_PartChecks = new Dictionary<string, PendingPartCheck>(StringComparer.OrdinalIgnoreCase);
@@ -227,6 +228,7 @@ namespace UtilityTools.AIConsole
                     if (TryReadAsset(path, out string after))
                     {
                         var hits = IntoOthersParts(AssetDiff.Diff(check.Before, after), path, check.OtherParts, check.MyParts);
+                        if (hits.Count > 0 && TryMergeOldCopy(path, file, check, after)) continue;
                         if (hits.Count > 0)
                         {
                             Restore(path, check.Before);
@@ -235,7 +237,8 @@ namespace UtilityTools.AIConsole
                             check.OtherHolders.TryGetValue(part, out string holder);
                             string verb = first.Kind.StartsWith("component", StringComparison.Ordinal) || first.Kind == "override" ? "changed" : first.Kind;
                             Refused(check.Actor, path,
-                                $"was undone because it also {verb} {first.Path}, inside {part} held by {holder ?? "another agent"}. " +
+                                $"was undone because it also {verb} {first.Path}, inside {part} held by {holder ?? "another agent"}" +
+                                (check.MergeProblem != null ? $", and it could not be merged ({check.MergeProblem}). " : ". ") +
                                 "Change only your part, loading and saving in one command: a copy kept open between commands overwrites others' work", undone: true);
                             continue;
                         }
@@ -248,6 +251,37 @@ namespace UtilityTools.AIConsole
                     KeyRevisions.MarkSeen(saver, file, saved); // the agent's own save is what it has seen
                 }
             }
+        }
+
+        /// <summary>
+        /// The save came from an old copy and would undo others' work in their parts. Instead of undoing it, keep both:
+        /// the saver's changes in its part and the others' changes in theirs (<see cref="AssetDiff.TryMerge"/>).
+        /// </summary>
+        private static bool TryMergeOldCopy(string path, string file, PendingPartCheck check, string after)
+        {
+            string seen = KeyRevisions.SeenText(check.Actor, file);
+            if (seen == null) return false;
+            bool prefab = path.EndsWith(".prefab", StringComparison.OrdinalIgnoreCase);
+            bool OthersOwn(string objectPath)
+            {
+                string p = prefab ? StripRoot(objectPath) : objectPath;
+                return !check.MyParts.Any(m => Inside(p, m)) && check.OtherParts.Any(o => Inside(p, o));
+            }
+
+            if (!AssetDiff.TryMerge(seen, check.Before, after, OthersOwn, out string merged, out string problem))
+            {
+                check.MergeProblem = problem;
+                return false;
+            }
+
+            Restore(path, merged);
+            KeyRevisions.MarkSeen(check.Actor, file, merged);
+            s_SavedByAgents.Remove(file);
+            var owners = check.OtherHolders.Select(kv => kv.Value + " (" + kv.Key + ")").Distinct();
+            string note = $"merged: your save came from an old copy, so it was combined with the changes {string.Join(", ", owners)} saved meanwhile; both are kept";
+            ConsoleCapture.AddMarker("◆ Keys: " + check.Actor + "'s save of " + path + " " + note);
+            AICommands.NoteSaveInfo(note);
+            return true;
         }
 
         private static void Restore(string assetPath, string content)
@@ -313,6 +347,15 @@ namespace UtilityTools.AIConsole
                 catch (Exception) { s_Store = null; }
                 return s_Store ?? (s_Store = new Store());
             }
+        }
+
+        /// <summary>The copy of <paramref name="file"/> that <paramref name="agent"/> last saw, or null.</summary>
+        internal static string SeenText(string agent, string file)
+        {
+            if (SeenHash(agent, file) == null) return null;
+            string path = SnapshotPath(agent, file);
+            try { return File.Exists(path) ? File.ReadAllText(path) : null; }
+            catch (Exception) { return null; }
         }
 
         internal static string SeenHash(string agent, string file) =>

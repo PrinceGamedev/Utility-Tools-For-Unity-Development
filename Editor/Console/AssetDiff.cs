@@ -46,6 +46,7 @@ namespace UtilityTools.AIConsole
             public int Cls;
             public string Id;
             public bool Stripped;
+            public int HeaderStart; // the "--- !u!" line
             public int Start; // first character of the body (after the header line)
             public int End;
         }
@@ -74,6 +75,7 @@ namespace UtilityTools.AIConsole
                     var doc = ParseHeader(text, i, lineEnd);
                     if (doc != null)
                     {
+                        doc.HeaderStart = i;
                         doc.Start = Math.Min(lineEnd + 1, text.Length);
                         doc.End = bodyEnd;
                         Docs[doc.Id] = doc;
@@ -96,6 +98,27 @@ namespace UtilityTools.AIConsole
             }
 
             public string Body(Doc d) => Text.Substring(d.Start, d.End - d.Start);
+
+            /// <summary>The document with its header line, as it appears in the file.</summary>
+            public string Whole(Doc d) => Text.Substring(d.HeaderStart, d.End - d.HeaderStart);
+
+            /// <summary>What comes before the first document (%YAML / %TAG lines).</summary>
+            public string Preamble => Docs.Count == 0 ? Text : Text.Substring(0, Docs.Values.Min(d => d.HeaderStart));
+
+            /// <summary>The hierarchy path of the object a document belongs to, or null when it belongs to none.</summary>
+            public string ObjectPath(Doc d)
+            {
+                if (d.Cls == 1001) return PathOfInstance(d);
+                if (d.Stripped)
+                {
+                    var inst = InstanceDocOf(d.Id);
+                    return inst != null ? PathOfInstance(inst) : null;
+                }
+
+                if (d.Cls == 1) return PathOf(d.Id);
+                string owner = OwnerGo(d);
+                return owner != null ? PathOf(owner) : null;
+            }
 
             public bool SameBody(Doc mine, Model other, Doc theirs) =>
                 mine.End - mine.Start == theirs.End - theirs.Start &&
@@ -351,6 +374,92 @@ namespace UtilityTools.AIConsole
         }
 
         private static string Lf(string text) => string.IsNullOrEmpty(text) ? "" : text.IndexOf('\r') >= 0 ? text.Replace("\r\n", "\n") : text;
+
+        /// <summary>
+        /// Puts together a save made from an old copy with what others saved meanwhile, object by object.
+        /// <paramref name="seen"/> is the version the saver last saw, <paramref name="current"/> the file just before its
+        /// save (others' changes included), <paramref name="saved"/> what it saved. For each object:
+        /// changed only by the saver → its version; changed only by others → theirs; changed by both → conflict.
+        /// The saver may not change objects for which <paramref name="othersOwn"/> is true (parts held by others).
+        /// Returns false with the reason when it can't merge safely; nothing is written then.
+        /// </summary>
+        internal static bool TryMerge(string seen, string current, string saved, Func<string, bool> othersOwn,
+                                      out string merged, out string problem)
+        {
+            merged = null;
+            problem = null;
+            var o = new Model(Lf(seen));
+            var c = new Model(Lf(current));
+            var s = new Model(Lf(saved));
+
+            bool Same(Model m1, Doc d1, Model m2, Doc d2) =>
+                d1 == null ? d2 == null : d2 != null && m1.SameBody(d1, m2, d2) && d1.Cls == d2.Cls;
+
+            var chosen = new Dictionary<string, (Model m, Doc d)>();
+            var mine = new List<(Model m, Doc d)>();
+            foreach (var id in o.Docs.Keys.Union(c.Docs.Keys).Union(s.Docs.Keys))
+            {
+                o.Docs.TryGetValue(id, out var od);
+                c.Docs.TryGetValue(id, out var cd);
+                s.Docs.TryGetValue(id, out var sd);
+
+                if (Same(s, sd, c, cd)) { if (cd != null) chosen[id] = (c, cd); continue; }        // nothing to merge
+                if (Same(s, sd, o, od)) { if (cd != null) chosen[id] = (c, cd); continue; }        // only others changed it
+                if (Same(c, cd, o, od))                                                              // only the saver changed it
+                {
+                    var (pm, pd) = sd != null ? (s, sd) : (o, od);
+                    string path = pm.ObjectPath(pd);
+                    if (path != null && othersOwn(path))
+                    {
+                        problem = $"your save also {(sd == null ? "removed" : od == null ? "added" : "changed")} {path}, which belongs to a part another agent holds";
+                        return false;
+                    }
+
+                    if (sd != null) { chosen[id] = (s, sd); mine.Add((s, sd)); }
+                    continue;
+                }
+
+                string where = (sd != null ? s.ObjectPath(sd) : cd != null ? c.ObjectPath(cd) : null) ?? "object " + id;
+                problem = $"{where} was changed both by you and by someone else since you last looked";
+                return false;
+            }
+
+            // A changed object of the saver must not point at an object that is no longer there (deleted by someone else).
+            foreach (var (m, d) in mine)
+            {
+                foreach (Match r in LocalRef.Matches(m.Body(d)))
+                {
+                    string target = r.Groups[1].Value;
+                    if (target == "0" || chosen.ContainsKey(target)) continue;
+                    problem = $"{m.ObjectPath(d) ?? "an object"} points at object {target}, which someone else removed";
+                    return false;
+                }
+            }
+
+            // Keep the saved file's order; objects only others added go at the end (Unity does not depend on the order).
+            var sb = new StringBuilder(s.Text.Length + 1024);
+            sb.Append(s.Preamble);
+            var written = new HashSet<string>();
+            foreach (var d in s.Docs.Values.OrderBy(d => d.HeaderStart))
+            {
+                if (!chosen.TryGetValue(d.Id, out var pick)) continue;
+                sb.Append(EndWithNewline(pick.m.Whole(pick.d)));
+                written.Add(d.Id);
+            }
+
+            foreach (var d in c.Docs.Values.OrderBy(d => d.HeaderStart))
+            {
+                if (written.Contains(d.Id) || !chosen.TryGetValue(d.Id, out var pick)) continue;
+                sb.Append(EndWithNewline(pick.m.Whole(pick.d)));
+            }
+
+            merged = sb.ToString();
+            return true;
+        }
+
+        private static readonly Regex LocalRef = new Regex(@"\{fileID: (-?\d+)\}");
+
+        private static string EndWithNewline(string s) => s.EndsWith("\n", StringComparison.Ordinal) ? s : s + "\n";
 
         /// <summary>
         /// The changes as short text for an agent: a path prefix shared by all lines is written once, so a change

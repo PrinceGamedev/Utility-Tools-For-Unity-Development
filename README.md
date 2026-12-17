@@ -187,8 +187,9 @@ release
   "all keys free", never a guess.
 
 - Unity enforces keys. A save of what another agent holds is refused, and so is your own File › Save of it (a note says
-  who holds it). Two agents on two parts of one prefab may both save; a save that also changed the other's part is
-  undone, so an agent with an old copy can't wipe a colleague's work.
+  who holds it). Two agents on two parts of one prefab may both save. If one saves an old copy (opened before the
+  other saved), the two are merged object by object, so both agents' work is kept; only when that can't be done safely
+  (same object changed by both, a change in the other's part) is the save undone, so nobody's work is wiped.
 - Look before you write: an agent holding a file can't save over a change it hasn't seen (from git, another tool or
   you). `changes <file>` lists what changed since it last looked, object by object, and lets it save again.
 

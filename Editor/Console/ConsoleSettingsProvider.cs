@@ -515,6 +515,9 @@ namespace UtilityTools.AIConsole
                 s.aiAllowCallCommands = EditorGUILayout.Toggle(new GUIContent("Allow call commands",
                     "`call <Type.Method>` runs a static method without parameters from the project's own code, " +
                     "through the queue and the Editor lease. Off by default; `run` with [AgentCommand] is safer."), s.aiAllowCallCommands);
+                s.aiAllowDialogAnswers = EditorGUILayout.Toggle(new GUIContent("Let agents answer dialogs",
+                    "A dialog box stops the Editor until it is answered. Agents always see its text and buttons in status.txt; " +
+                    "with this on they can press the button you choose by writing its label to dialog.txt. Off by default."), s.aiAllowDialogAnswers);
             }
 
             s_ShowSection = EditorGUILayout.Foldout(s_ShowSection, "Preview section", true);

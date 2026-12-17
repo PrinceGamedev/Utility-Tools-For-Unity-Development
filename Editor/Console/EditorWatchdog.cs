@@ -169,6 +169,14 @@ namespace UtilityTools.AIConsole
             if (still < DialogAfterSeconds) return;
 
             OpenDialog dialog = NativeDialogs.FindOpen(s_ProcessId);
+            if (IsProgress(dialog))
+            {
+                // Unity's own progress window ("Hold on…", "Importing assets"): it has no buttons and closes by itself.
+                // That is busy, not blocked: nobody has to answer it, and agents should keep waiting.
+                WriteIfChanged(folder, "progress:" + dialog.Title, FormatBusy(still, now, dialog.Title + ": " + dialog.Text), now);
+                return;
+            }
+
             if (dialog == null && still < BusyAfterSeconds) return;
 
             string fix = null;
@@ -181,11 +189,18 @@ namespace UtilityTools.AIConsole
             }
 
             string kind = dialog == null ? "busy" : "blocked:" + dialog.Title + "|" + dialog.Text;
-            if (kind == s_LastKind && (now - s_LastWriteUtc).TotalSeconds < RewriteEverySeconds) return;
-
             string line = dialog == null
                 ? FormatBusy(still, now)
                 : FormatBlocked(dialog.Title, dialog.Text, dialog.Buttons, still, s_AllowAnswers, s_Folder, now, s_Seen, fix);
+            WriteIfChanged(folder, kind, line, now);
+        }
+
+        /// <summary>A window of the Editor with no buttons is its progress bar, not a question.</summary>
+        internal static bool IsProgress(OpenDialog dialog) => dialog != null && dialog.Buttons.Count == 0;
+
+        private static void WriteIfChanged(string folder, string kind, string line, DateTime now)
+        {
+            if (kind == s_LastKind && (now - s_LastWriteUtc).TotalSeconds < RewriteEverySeconds) return;
             AIBridge.WriteAtomic(Path.Combine(folder, "status.txt"), line + "\n");
             s_LastKind = kind;
             s_LastWriteUtc = now;
@@ -289,8 +304,10 @@ namespace UtilityTools.AIConsole
             return line.ToString();
         }
 
-        internal static string FormatBusy(double seconds, DateTime nowUtc) =>
-            $"state=busy for={Seconds(seconds)} note={Quote("Unity is not responding: a long import, build or command; no dialog is open")} updated={Stamp(nowUtc)}";
+        internal static string FormatBusy(double seconds, DateTime nowUtc, string progress = null) =>
+            progress == null
+                ? $"state=busy for={Seconds(seconds)} note={Quote("Unity is not responding: a long import, build or command; no dialog is open")} updated={Stamp(nowUtc)}"
+                : $"state=busy for={Seconds(seconds)} progress={Quote(progress)} note={Quote("Unity is working; this closes by itself — keep waiting")} updated={Stamp(nowUtc)}";
 
         private static string Seconds(double seconds) => ((int)Math.Floor(seconds)).ToString(CultureInfo.InvariantCulture) + "s";
 

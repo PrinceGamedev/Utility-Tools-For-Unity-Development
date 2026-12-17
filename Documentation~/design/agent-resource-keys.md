@@ -1,6 +1,6 @@
 # Design: keys for scenes, prefabs and files — many agents, one Unity project
 
-Status: **built (AI Console 1.6.0) — E1–E10 and the 30-minute stress test done (sections 10–13); only the session with real agents is left** · AI Console 1.5.0 as the base · 2026-12-17
+Status: **built and evaluated (AI Console 1.6.1) — E1–E10, the stress test and a session with three real agents done (sections 10–14)** · AI Console 1.5.0 as the base · 2026-12-17
 
 ## 1. Goal
 
@@ -335,5 +335,27 @@ agents, by design, and are never flagged.
 | I4 Editor healthy | **pass**: compiles, every scene and the prefab load |
 | Waits | 755 waits, longest 245 s: a1 behind a4, which crashed holding the scene (key ran out after 2 min), then a5 and a2 ahead in line — first come, first served as designed |
 
-Not done: a session with three real AI agents on real tasks (simulated agents send the same files as real ones; real
-ones add their own thinking time and mistakes).
+## 14. Three real AI agents at once (2026-12-17, Block Stack, released v1.9.0)
+
+Three AI agents started together, each told only to read `AI-README.md` and follow it. Each wrote its own editor script
+(in its own claimed folder), compiled, and changed shared files through Unity:
+agent1 a badge in WinScreen; agent2 a hint in LoseScreen, then one in WinScreen; agent3 a marker in the ScoreMode scene
+(which uses UI SCREENS) and a tip in PausemenuScreen.
+
+| Check | Result |
+|-------|--------|
+| All five objects, checked independently afterwards | each present **exactly once** |
+| Anything else changed | no: the prefab diff is only the four new objects; the scene diff is the marker plus one field Unity rewrote |
+| Keys | every claim granted; agents took all keys of a step in one claim, released between steps |
+| Notes | agent3 got two notes with its next result: UI SCREENS, used in its scene, was changed by agent1 and by agent2, with what was added |
+| Shared compile | agent3's own `refresh` found its script already compiled by another agent's refresh |
+| Time | each agent 1.5–2 minutes in all; compile ~20 s; each `run` 4–6 s |
+| Docs | all three said the README was enough to work correctly |
+
+**Bug found by the real agents (fixed in 1.6.1):** while Unity imported assets, its "Hold on… Importing assets" window (no
+buttons) was reported as `state=blocked`, so the agents' wait loop stopped early and they had to poll again. A window
+without buttons is now `state=busy progress="…"`. Checked live: during a package switch and a compile, `status.txt` showed
+`busy progress="Hold on...: Importing assets"` 20 times and `blocked` 0 times; package suite 203 passed.
+
+Smaller notes from the agents, for later: say in the README that claiming a key you already hold is fine; mention that
+another agent's `refresh` may already have compiled your script (your `refresh` then says "no script changes").

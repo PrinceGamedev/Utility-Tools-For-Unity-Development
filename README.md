@@ -186,6 +186,12 @@ release
   can't block the team. `keys.json` is written straight to disk, and an unreadable file (after a power cut) means
   "all keys free", never a guess.
 
+- Unity enforces keys. A save of what another agent holds is refused, and so is your own File › Save of it (a note says
+  who holds it). Two agents on two parts of one prefab may both save; a save that also changed the other's part is
+  undone, so an agent with an old copy can't wipe a colleague's work.
+- Look before you write: an agent holding a file can't save over a change it hasn't seen (from git, another tool or
+  you). `changes <file>` lists what changed since it last looked, object by object, and lets it save again.
+
 The design and the experiments behind it: `Documentation~/design/agent-resource-keys.md`.
 
 ### When Unity stops answering — `state=blocked` / `state=busy`

@@ -23,7 +23,7 @@ namespace UtilityTools.AIConsole
     internal static class AgentBlock
     {
         /// <summary>Bump when the section's wording changes; installed sections then show as outdated.</summary>
-        internal const int Version = 7;
+        internal const int Version = 8;
 
         internal const string BeginPrefix = "<!-- utilitytools:ai-console:begin";
         internal const string End = "<!-- utilitytools:ai-console:end -->";
@@ -51,10 +51,10 @@ Drive the Editor with your own request file, never a shared one: write `{f}/queu
 f={f}; r=myagent_$(date +%s).txt; printf 'refresh\n' > $f/queue/$r.tmp && mv $f/queue/$r.tmp $f/queue/$r; for i in $(seq 600); do grep -q '^state=done' $f/results/$r 2>/dev/null && break; grep -q '^state=blocked' $f/status.txt && break; sleep 0.2; done; cat $f/results/$r 2>/dev/null; grep -h '^state=b' $f/status.txt
 ```
 
-Commands: `refresh` (import + compile) · `compile [all]` · `clear` · `play` · `stop` · `pause` · `resume` · `wait <s>` · `mark <label>` · `show <id>` · `ask <text>` · `scene [open <path>]` · `packages resolve` · `run [<id> [args]]` · `test editmode|playmode [filter]` · `screenshot game|scene` · `inspect <path>` · `claim` · `release` · `keys` · `help`. Several commands in one file save round trips.
+Commands: `refresh` (import+compile) · `compile` · `clear` · `play` · `stop` · `pause` · `resume` · `wait <s>` · `mark <label>` · `show <id>` · `ask <text>` · `scene` · `packages` · `run [<id>]` · `test editmode|playmode` · `screenshot` · `inspect <path>` · `claim` · `release` · `keys` · `changes <file>` · `help`. Several commands in one file save round trips.
 
 - Multi-step work (play → test → stop): `lease take <minutes> <task>` first (max 15), `lease release` after. Others' changing commands wait meanwhile.
-- Before changing a scene, prefab, prefab part (`file#Path`) or script others may touch: `claim <path> … [for <min>] [why <task>]`; `release` after. `waiting` → repeat the claim every ~10 s. Holding keys, you can't wait for more: release, then claim all at once.
+- Before changing a scene, prefab, prefab part (`file#Path`) or script others may touch: `claim <path> … [for <min>] [why <task>]`; `release` after. `waiting` → repeat the claim every ~10 s. Holding keys, you can't wait for more: release, then claim all at once. Saves of what others hold are refused.
 - Debug loop: edit → `refresh` → `errors.md` if not ok → fix.
 - Need the user? `ask <short instruction>` shows Done / Can't in the AI Console; wait again for the answer.
 - `state=blocked`: a Unity dialog stops everything. Tell the user its text and buttons; press one only if they choose it, by writing its label to `{f}/dialog.txt`. `seen=2` or more: it keeps coming back: suggest the permanent fix (`fix=`); if they'd rather not, add a line `remember` to answer it so every time. `busy`: Unity is working; wait. `closed`: ask the user to open Unity.

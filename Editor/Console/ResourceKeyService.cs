@@ -85,6 +85,8 @@ namespace UtilityTools.AIConsole
                 Debug.LogWarning("[UtilityTools] AI Console could not save " + FileName + ": " + e.Message);
             }
 
+            try { KeyRevisions.Sync(State); } // a new holder's "seen" copy is taken when it gets the key
+            catch (Exception e) { Debug.LogWarning("[UtilityTools] AI Console could not keep key snapshots: " + e.Message); }
             if (!string.IsNullOrEmpty(marker)) ConsoleCapture.AddMarker(marker);
             AIBridge.Flush(true); // status.txt shows keys=…
         }

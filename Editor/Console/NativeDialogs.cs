@@ -12,6 +12,8 @@ namespace UtilityTools.AIConsole
         public string Title = "";
         public string Text = "";
         public readonly List<string> Buttons = new List<string>();
+        /// <summary>The window; a new handle means the dialog was opened again.</summary>
+        internal IntPtr Handle;
         internal readonly List<IntPtr> ButtonHandles = new List<IntPtr>();
     }
 
@@ -117,7 +119,7 @@ namespace UtilityTools.AIConsole
 
         private static OpenDialog Read(IntPtr window)
         {
-            var dialog = new OpenDialog { Title = TitleOf(window) };
+            var dialog = new OpenDialog { Title = TitleOf(window), Handle = window };
             s_Found.Clear();
             EnumChildWindows(window, s_Child, IntPtr.Zero);
 

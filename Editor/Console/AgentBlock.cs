@@ -55,8 +55,8 @@ Commands: `refresh` (import + compile) · `compile [all]` · `clear` · `play` �
 
 - Multi-step work (play → test → stop): `lease take <minutes> <task>` first (max 15), `lease release` after. While another agent holds it, your batch waits unless it only uses `status` `show` `mark` `wait` `lease` `inspect` `screenshot`.
 - Debug loop: edit → `refresh` → read results → `errors.md` if not ok → fix.
-- Need the user? `ask <short instruction>` shows Done / Can't in the AI Console; run the wait loop again until answered.
-- `state=blocked`: a Unity dialog stops everything until answered. Tell the user its text and buttons; press one only if they choose it, by writing its label to `{f}/dialog.txt` (result in `dialog-result.txt`). `state=busy`: Unity is working; wait. `closed`: ask the user to open Unity.
+- Need the user? `ask <short instruction>` shows Done / Can't in the AI Console; wait again for the answer.
+- `state=blocked`: a Unity dialog stops everything. Tell the user its text and buttons; press one only if they choose it, by writing its label to `{f}/dialog.txt` (outcome: `dialog-result.txt`). `seen=2` or more: it keeps coming back: suggest the permanent fix (`fix=`); if they'd rather not, add a line `remember` to answer it so every time. `busy`: Unity is working; wait. `closed`: ask the user to open Unity.
 - Logging, tags and each command's detail: `{f}/AI-README.md`.
 " + End + "\n");
         }

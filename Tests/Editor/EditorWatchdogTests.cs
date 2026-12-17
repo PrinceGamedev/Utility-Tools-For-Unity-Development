@@ -35,7 +35,7 @@ namespace UtilityTools.Tests
             string line = EditorWatchdog.FormatBlocked("Warning", "Enable the \"backends\"?\n\nThis will RESTART the editor.",
                 new[] { "Yes", "No" }, 12.7, allowAnswers: true, folder: "Logs/AIConsole", nowUtc: Now);
 
-            StringAssert.StartsWith("state=blocked for=12s dialog=\"Warning\"", line);
+            StringAssert.StartsWith("state=blocked for=12s seen=1 dialog=\"Warning\"", line);
             StringAssert.Contains("text=\"Enable the 'backends'? This will RESTART the editor.\"", line);
             StringAssert.Contains("buttons=\"Yes|No\"", line);
             StringAssert.Contains("Logs/AIConsole/dialog.txt", line);

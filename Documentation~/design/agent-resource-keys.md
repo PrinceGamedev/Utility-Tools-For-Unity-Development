@@ -1,6 +1,6 @@
 # Design: keys for scenes, prefabs and files — many agents, one Unity project
 
-Status: **draft — E1, E3, E4 done (section 10)** · AI Console 1.5.0 as the base · 2026-12-17
+Status: **step 1 built (AI Console 1.6.0) — E1, E3, E4, E5, E6, E10 done (sections 10–11)** · AI Console 1.5.0 as the base · 2026-12-17
 
 ## 1. Goal
 
@@ -244,4 +244,23 @@ Conclusion: enforcement works on all three layers; `OnWillSaveAssets` also cover
 - T3: object-level `changes`, with the five fixes above; fall back to file level above a size limit.
 - T4: enforced, all three layers.
 - New T12: state files must survive power cuts (E10 added).
-- Next experiments: E5 (crashes), E10 (power cut), E6 (waiting on each other), then E2, E7, E8, E9.
+- Next experiments: E5 (crashes), E10 (power cut), E6 (waiting on each other), then E2, E7, E8, E9. **E5, E6, E10: section 11.**
+
+## 11. Step 1 built: keys (AI Console 1.6.0) — results of E5, E6, E10 (2026-12-17)
+
+Built: `claim` / `release` / `keys`, one waiting line in arrival order, all keys of a claim at once, holders never
+wait (refused instead), expiry with renewal by every command (cap 30 min), quiet waiters leave the line after 3 min,
+`keys.json` written straight to disk (write-through) and rejected when unreadable. Not yet: enforcement on save (step 2).
+
+| Check | Result |
+|-------|--------|
+| Unit tests (14) + whole package suite in Unity | 185 passed, 0 failed |
+| Random simulation, 6 agents, 2 simulated hours, crashes, 5 seeds | no two holders of overlapping keys, no agent holding while waiting, nobody waiting while what they need is free |
+| — bug found by it | an agent granted while waiting, claiming again, was blocked by later waiters for keys it already held; fixed (own keys never block) |
+| **E5** agent holding 2 keys (1 min) goes quiet; B waits | B got the key **after 64 s** with no help |
+| **E5b** keys held across a Unity restart | same holder and time left after restart; a new claimer waits |
+| **E6** A holds Home and asks for Score while B holds Score and asks for Home | **both refused** ("an agent holding keys never waits") — no deadlock possible |
+| **E6** A claims Home+Score, B claims Score+Home, 20 rounds each, at the same time | **40 of 40** rounds, 91 s, longest wait 5.8 s, never stuck |
+| **E10** `keys.json` filled with zero bytes (power cut), Unity restarted | all keys free, the bad file kept aside as `keys.unreadable-….json`, logged in the console, new claims granted |
+
+Next: step 2 (revisions and enforcement on save: E4 already proved the Unity hooks), then E2, E7, E8, E9.

@@ -6,6 +6,24 @@ All notable changes to this package are documented here. Both the package and ea
 `## [x.y.z]` is the **package** release you install. Inside each release, `### Feature x.y.z` is that
 **feature's** own version; features not listed are unchanged.
 
+## [1.9.0] - 2026-12-17
+
+### AI Console 1.6.0
+Step 1 of the multi-agent design (`Documentation~/design/agent-resource-keys.md`): keys, so several agents can change one
+project without overwriting each other.
+- **`claim`, `release`, `keys`.** An agent takes the key of a scene, prefab, part of a prefab (`file#Path`), script,
+  folder or shared resource (`@play`) before changing it. One holder per key; a file overlaps its parts, two parts of one
+  prefab do not, so two agents can work on two screens of one prefab at once.
+- **A fair line.** Others wait first come, first served, and get the keys by themselves when it is their turn; a claim
+  takes all its keys together.
+- **No deadlock.** An agent holding keys is refused instead of waiting for more, so two agents can never wait on each
+  other. A random test of 6 agents for 2 hours (with crashes) checks it, and that nobody waits while what they need is free.
+- **Keys run out.** Default 10 minutes, renewed by every command of the holder, never past 30; a quiet waiter leaves the
+  line after 3 minutes. A crashed agent can't block the team.
+- **Power cuts.** `keys.json` is written straight to disk before a key counts as given; an unreadable file (zero bytes
+  after a cut, broken JSON) is moved aside and means "all keys free", never a guess at who held what.
+- Status shows `keys=N waiting=N`. Agent section v7. Keys are not yet enforced on saves (step 2 of the design).
+
 ## [1.8.0] - 2026-12-17
 
 ### AI Console 1.5.0

@@ -226,6 +226,7 @@ namespace UtilityTools.AIConsole
             };
             for (int i = 0; i < lines.Count; i++)
                 s_Batch.commands.Add(new Command { n = i + 1, verb = lines[i].Verb, arg = lines[i].Arg, text = lines[i].Text });
+            ResourceKeyService.Renew(request.Agent); // any request shows the agent is alive: its keys last longer
 
             // The result says "running" before the request file disappears, so an agent that sees its file gone
             // never reads the previous batch's "done".

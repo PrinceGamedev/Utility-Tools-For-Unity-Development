@@ -166,6 +166,28 @@ f=Logs/AIConsole; r=gameplay-01_$(date +%s).txt
 printf 'lease take 10 balance pass\nplay\nwait 5\nstop\nlease release\n' > $f/queue/$r.tmp && mv $f/queue/$r.tmp $f/queue/$r
 ```
 
+### Keys — several agents changing one project
+
+Agents take a key before changing a scene, a prefab, a part of a prefab, a script or a folder that another agent
+may also change; reading never needs one.
+
+```
+claim "Assets/UI/----- UI SCREENS -----.prefab#Main_Canvas/WinScreen" for 15 why win screen re-skin
+→ granted … until 10:42:05 UTC
+release
+```
+
+- One holder per key. A file and its parts overlap; two different parts of one prefab (two screens) do not, so two
+  agents can work on two screens of one prefab at the same time.
+- Others wait in one line, first come first served, and get the keys by themselves when it is their turn.
+- A claim takes all its keys at once, and an agent holding keys is never allowed to wait for more: two agents can
+  never wait on each other.
+- Keys run out (default 10 minutes, renewed by every command of their holder, never past 30), so a crashed agent
+  can't block the team. `keys.json` is written straight to disk, and an unreadable file (after a power cut) means
+  "all keys free", never a guess.
+
+The design and the experiments behind it: `Documentation~/design/agent-resource-keys.md`.
+
 ### When Unity stops answering — `state=blocked` / `state=busy`
 
 A dialog box stops the whole Editor until someone answers it, and nobody sees it while Unity is in the
@@ -442,7 +464,7 @@ To pin a specific version, append a release tag (see the repo's
 [Tags](https://github.com/PrinceGamedev/Utility-Tools-For-Unity-Development/tags)) or a commit hash:
 
 ```
-https://github.com/PrinceGamedev/Utility-Tools-For-Unity-Development.git#v1.8.0
+https://github.com/PrinceGamedev/Utility-Tools-For-Unity-Development.git#v1.9.0
 ```
 
 ### Versions

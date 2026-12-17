@@ -1,0 +1,128 @@
+# Commands
+
+Agents drive the Editor by writing commands to a file. Unity picks the file up, runs the commands in order and writes
+the answer next to it.
+
+## Sending commands
+
+### Several agents (the normal way): `queue/` → `results/`
+
+Each agent writes its own request file, so no batch is lost and nobody reads someone else's answer:
+
+1. Write the commands, one per line, to `Logs/AIConsole/queue/<agent>_<anything>.txt`. Write it as `<name>.tmp` first,
+   then rename it, so Unity never reads half a file. The agent id is the text before the first `_`.
+2. Unity runs one batch at a time, oldest file first, and writes the answer to `Logs/AIConsole/results/<same name>`.
+3. The batch is finished when the answer starts with `state=done`.
+
+```bash
+f=Logs/AIConsole; r=myagent_$(date +%s).txt
+printf 'refresh\n' > $f/queue/$r.tmp && mv $f/queue/$r.tmp $f/queue/$r
+for i in $(seq 600); do grep -q '^state=done' $f/results/$r 2>/dev/null && break; grep -q '^state=blocked' $f/status.txt && break; sleep 0.2; done
+cat $f/results/$r 2>/dev/null; grep -h '^state=b' $f/status.txt
+```
+
+The loop stops early when a dialog blocks Unity and prints why (see [Dialogs and a busy Editor](dialogs-and-busy.md)).
+Several commands in one file cost one round trip instead of one per command.
+
+### One agent only: `commands.txt` → `results.txt`
+
+Write the commands to `Logs/AIConsole/commands.txt`. Unity takes the file (it disappears), runs it and rewrites
+`results.txt`. Its batches belong to the agent `anonymous`.
+
+> `commands.txt` is one shared file: two agents writing it within a fraction of a second lose a batch. Use `queue/`
+> whenever more than one agent may work.
+
+### The answer
+
+```
+state=done batch=4 picked_up=2026-10-28T12:01:30.511Z agent=myagent request=myagent_1730116890.txt
+#1 refresh -> done: compiled (3.2s)
+#2 play -> done: mode=play (1.4s)
+#3 wait 5 -> done: waited 5s
+#4 stop -> done: mode=edit (0.6s)
+status: state=ok mode=edit compile=ok … errors=0 warnings=0 last_id=231 …
+```
+
+Each line is `#k <command> -> queued|running|done|failed: <result>`. Output longer than a line goes to
+`Logs/AIConsole/out/` and the result names the file. Answers older than a day are deleted; `history.jsonl` keeps one
+line per finished batch.
+
+## All commands
+
+| Command | Does | Result |
+|---------|------|--------|
+| `refresh` | Imports changed assets, compiles changed scripts | `compiled` / `compile failed: N error(s)` (naming whose files broke it) / `imported; no script changes` |
+| `compile` | Requests a script compile | As `refresh` |
+| `compile all` | Clean rebuild of every assembly (slow); every compile warning is reported again | As `refresh` |
+| `clear` | Clears the console like the Clear button (compile errors stay) | `cleared` |
+| `play` / `stop` | Enters / leaves Play Mode | `mode=play` / `mode=edit`, or why not |
+| `pause` / `resume` | Pauses / resumes Play Mode | |
+| `wait <s>` | Waits up to 300 s, e.g. between `play` and `stop` | |
+| `mark <label>` | Adds a marker entry to bracket a test run | The marker's `#id` |
+| `show <id>` | Opens the AI Console on that entry for you | |
+| `ask <text>` | Shows a request card and waits for you | `user=done note="…" logs=#a..#b` |
+| `status` | Nothing; the batch ends with the status line | |
+| `scene` / `scene open <path> [force]` | Lists open scenes / opens one (`force` discards unsaved changes) | `opened …` |
+| `packages resolve` | Re-reads `Packages/manifest.json`, waits for any compile | `resolved; compiled` |
+| `run` / `run <id> [args]` | Lists / calls the project's agent commands | The method's return value |
+| `test editmode\|playmode [filter]` | Runs Unity tests; filter = regex on the full test name | `passed=N failed=N … results=tests/….xml failing: …` |
+| `screenshot game\|scene [file.png] [w h]` | Saves a PNG | `saved shots/….png` |
+| `inspect <path> [component]` | A GameObject's components and serialized fields | Summary + `out/` file |
+| `lease …` | Reserves the whole Editor, see [Several agents](multiple-agents.md#the-editor-lease) | |
+| `claim` / `release` / `keys` / `changes` | Keys for scenes, prefabs and files, see [Several agents](multiple-agents.md#keys) | |
+| `menu <path>` | Runs a menu item. **Off** unless allowed in [Settings](settings.md) | |
+| `call <Type.Method>` | Calls a static method without parameters in the project's code. **Off** unless allowed; prefer `run` | The return value, or `ok` |
+
+## Project commands: `run`
+
+Mark a static method with `[UtilityTools.AgentCommand]` to let agents call it. It takes no parameters, or one `string`
+with the rest of the line. Its return value is the result; throw to fail.
+
+```csharp
+using UtilityTools;
+
+static class LevelCommands
+{
+    [AgentCommand("level.reset", "level.reset [index]")]
+    static string ResetLevel(string args) { /* … */ return "reset level 2"; }
+}
+```
+
+`run` lists them; `run level.reset 2` calls one. Only marked methods can run, so agents never run arbitrary code.
+
+This is also how agents change scenes and prefabs safely: they write a small editor script with an `[AgentCommand]`
+that loads the asset, changes it and saves it, all in one command, then `refresh` and `run` it.
+
+## Asking you for help
+
+`ask Start level 3 and drop a block on the edge — then press Done` shows a card at the top of the AI Console with
+**Done** / **Can't do it** and an optional note. The answer goes back to the agent with the ids of the logs written
+while you did it, so it reads exactly the reproduction and nothing else. While it waits, status shows `ask=pending`.
+
+## Tests
+
+`test` needs the Test Framework package. It reports `passed=… failed=… results=tests/….xml` plus the names of failing
+tests. After a Play Mode run it waits until Unity has put your scenes back.
+
+## Screenshots
+
+The agent reads the PNG to check layout and camera framing. In Play Mode, `screenshot game` captures the whole Game
+view including UI. With a size, or in Edit Mode, it renders the camera alone. Screenshots go to `shots/`.
+
+## Commands while another agent holds the Editor
+
+`status`, `show`, `mark`, `wait`, `lease`, `inspect`, `screenshot`, `claim`, `release`, `keys` and `changes` run even
+while another agent holds the [Editor lease](multiple-agents.md#the-editor-lease). Everything else waits in the queue.
+
+## Speed
+
+Measured on a real project (Unity 6, Windows):
+
+| What | Time |
+|------|------|
+| A simple command (`status`, `help`, `mark`), from writing the file to reading the answer | about 0.3 s |
+| Five commands in one file vs five files | 0.3 s vs 1.8 s |
+| `refresh` with nothing to compile | about 3 s |
+| A script compile | about 15–20 s |
+| Entering Play Mode | about 13–15 s |
+| Saving a change to a 5 MB prefab | about 3 s |

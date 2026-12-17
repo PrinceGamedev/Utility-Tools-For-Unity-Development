@@ -56,4 +56,5 @@ people pin the package and read the changelog entry for the features they use.
 3. In `CHANGELOG.md`, turn `## [Unreleased]` into `## [x.y.z] - YYYY-MM-DD` with one `### Feature x.y.z`
    section per changed feature.
 4. Update the pinned example in `README.md`.
-5. Merge to `main`, then tag: `git tag vX.Y.Z` and `git push origin vX.Y.Z`.
+5. Update the topic pages in `Documentation~/` for the features that changed (the README only links to them).
+6. Merge to `main`, then tag: `git tag vX.Y.Z` and `git push origin vX.Y.Z`.

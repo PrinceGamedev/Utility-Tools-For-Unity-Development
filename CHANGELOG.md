@@ -6,6 +6,39 @@ All notable changes to this package are documented here. Both the package and ea
 `## [x.y.z]` is the **package** release you install. Inside each release, `### Feature x.y.z` is that
 **feature's** own version; features not listed are unchanged.
 
+## [1.9.0] - 2026-12-17
+
+### AI Console 1.6.0
+Step 1 of the multi-agent design (`Documentation~/design/agent-resource-keys.md`): keys, so several agents can change one
+project without overwriting each other.
+- **`claim`, `release`, `keys`.** An agent takes the key of a scene, prefab, part of a prefab (`file#Path`), script,
+  folder or shared resource (`@play`) before changing it. One holder per key; a file overlaps its parts, two parts of one
+  prefab do not, so two agents can work on two screens of one prefab at once.
+- **A fair line.** Others wait first come, first served, and get the keys by themselves when it is their turn; a claim
+  takes all its keys together.
+- **No deadlock.** An agent holding keys is refused instead of waiting for more, so two agents can never wait on each
+  other. A random test of 6 agents for 2 hours (with crashes) checks it, and that nobody waits while what they need is free.
+- **Keys run out.** Default 10 minutes, renewed by every command of the holder, never past 30; a quiet waiter leaves the
+  line after 3 minutes. A crashed agent can't block the team.
+- **Power cuts.** `keys.json` is written straight to disk before a key counts as given; an unreadable file (zero bytes
+  after a cut, broken JSON) is moved aside and means "all keys free", never a guess at who held what.
+- **Unity enforces keys (step 2).** A save of what another agent holds is refused on every route (agent commands,
+  `SaveAsPrefabAsset`, the user's File › Save), and Unity shows the asset as locked. Two agents holding two parts of one
+  prefab may both save it. A save made from an old copy is **merged** object by object with what others saved meanwhile
+  (three-way: what the saver last saw, the file now, the save), so both agents' work is kept; it is undone only when the
+  merge isn't safe (the same object changed by both, a change inside the other's part, a link to an object the other
+  removed). Nobody's work is wiped either way.
+- **Look before you write.** While an agent holds a file, a save over a change it has not seen (git, another tool, the
+  user) is refused. `changes <file>` lists what changed since it last looked, object by object (added, removed,
+  renamed, moved, changed, nested prefab overrides, fields Unity added on save), with shared paths written once.
+- **Coordination.** Notes for an agent arrive with its next command's result: a prefab used in a scene it holds was
+  changed (with what changed), or a file it holds was changed outside Unity (a file watcher; scripts, which agents
+  edit directly, are left alone). A failed compile names the agent whose file broke it. The user's unsaved scene or
+  prefab counts as the user's key: agents can't claim it until it is saved or discarded.
+- **Stress test.** 5 simulated agents for 30 minutes on Block Stack (304 changes, 9 crashes, 26 saves from old copies:
+  13 merged, 2 undone): no change lost, no refused change written, never two holders of one thing, Editor healthy.
+- Status shows `keys=N waiting=N`. Agent section v8.
+
 ## [1.8.0] - 2026-12-17
 
 ### AI Console 1.5.0

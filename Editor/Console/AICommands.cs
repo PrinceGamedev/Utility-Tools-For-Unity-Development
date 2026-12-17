@@ -58,6 +58,24 @@ namespace UtilityTools.AIConsole
         }
 
         private static Batch s_Batch;
+        private static readonly List<string> s_SaveNotes = new List<string>();
+
+        /// <summary>The agent whose batch is running, or null (then changes come from the user).</summary>
+        internal static string CurrentAgent => s_Batch?.agent;
+
+        /// <summary>A save the running command made was refused or undone: its result says so and it fails.</summary>
+        internal static void NoteRefusedSave(string note)
+        {
+            if (s_Batch != null && !s_SaveNotes.Contains(note)) s_SaveNotes.Add(note);
+        }
+
+        private static readonly List<string> s_SaveInfo = new List<string>();
+
+        /// <summary>Something the running command's save led to (a merge): added to its result, which stays a success.</summary>
+        internal static void NoteSaveInfo(string note)
+        {
+            if (s_Batch != null && !s_SaveInfo.Contains(note)) s_SaveInfo.Add(note);
+        }
         private static double s_LastPoll;
         private static bool s_WarnedIo;
         private static int s_QueueLength;
@@ -226,6 +244,8 @@ namespace UtilityTools.AIConsole
             };
             for (int i = 0; i < lines.Count; i++)
                 s_Batch.commands.Add(new Command { n = i + 1, verb = lines[i].Verb, arg = lines[i].Arg, text = lines[i].Text });
+            ResourceKeyService.Renew(request.Agent); // any request shows the agent is alive: its keys last longer
+            KeyCoordination.Deliver(request.Agent); // notes for it go into its first command's result
 
             // The result says "running" before the request file disappears, so an agent that sees its file gone
             // never reads the previous batch's "done".
@@ -410,7 +430,7 @@ namespace UtilityTools.AIConsole
                     if (ConsoleStore.LastCompileTicks > c.baselineTicks)
                     {
                         int errors = ConsoleStore.CompileErrorCount;
-                        Finish(c, errors == 0, (errors == 0 ? "compiled" : $"compile failed: {errors} error(s) — read errors.md") + Took(elapsed));
+                        Finish(c, errors == 0, (errors == 0 ? "compiled" : $"compile failed: {errors} error(s) — read errors.md" + KeyCoordination.CompileErrorOwners(s_Batch.agent)) + Took(elapsed));
                     }
                     else if (!c.compileSeen && elapsed > CompileGrace)
                     {
@@ -538,6 +558,19 @@ namespace UtilityTools.AIConsole
 
         private static void Finish(Command c, bool ok, string result)
         {
+            if (s_SaveInfo.Count > 0)
+            {
+                result = (result ?? "") + " — " + string.Join("; ", s_SaveInfo);
+                s_SaveInfo.Clear();
+            }
+
+            if (s_SaveNotes.Count > 0)
+            {
+                ok = false;
+                result = (result ?? "") + " — but " + string.Join("; ", s_SaveNotes);
+                s_SaveNotes.Clear();
+            }
+
             c.state = ok ? "done" : "failed";
             c.result = KeepOnOneLine(c, result);
             Save();

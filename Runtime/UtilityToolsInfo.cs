@@ -9,7 +9,7 @@ namespace UtilityTools
     public static class UtilityToolsInfo
     {
         /// <summary>The installable release (package.json, git tag "v" + version).</summary>
-        public const string PackageVersion = "1.9.1";
+        public const string PackageVersion = "2.0.0";
 
         /// <summary>Each feature's own SemVer; bumped only when that feature changes.</summary>
         public static class Features

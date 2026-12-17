@@ -6,7 +6,7 @@ Package tests only compile when your project marks the package as testable. Add 
 `Packages/manifest.json`:
 
 ```json
-"testables": [ "com.gameyogi.utilitytools" ]
+"testables": [ "com.utilitytools.core" ]
 ```
 
 Then run them from **Window → General → Test Runner → EditMode**.

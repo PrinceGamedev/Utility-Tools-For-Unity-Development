@@ -73,6 +73,9 @@ namespace UtilityTools.AIConsole
             Register(new ScreenshotVerb());
             Register(new InspectVerb());
             Register(new CallVerb());
+            Register(new ClaimVerb());
+            Register(new ReleaseVerb());
+            Register(new KeysVerb());
         }
 
         /// <summary>Adds or replaces a verb. Optional assemblies (the test runner bridge) call this on load.</summary>

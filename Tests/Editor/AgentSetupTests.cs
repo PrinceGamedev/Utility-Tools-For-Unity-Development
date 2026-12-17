@@ -133,6 +133,14 @@ namespace UtilityTools.Tests
         public void ParseId(string arg, int expected) => Assert.AreEqual(expected, CommandLine.ParseId(arg));
 
         [Test]
+        public void Build_TellsAgentsToClaimBeforeChangingSharedFiles()
+        {
+            string block = AgentBlock.Build("Logs/AIConsole");
+            StringAssert.Contains("`claim <path> … [for <min>] [why <task>]`", block);
+            StringAssert.Contains("Holding keys, you can't wait for more", block);
+        }
+
+        [Test]
         public void Build_StopsWaitingWhenADialogBlocksUnity()
         {
             string Block = AgentBlock.Build("Logs/AIConsole");

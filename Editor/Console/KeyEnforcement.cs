@@ -3,7 +3,6 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Security.Cryptography;
 using System.Text;
 using UnityEditor;
 using UnityEngine;
@@ -114,8 +113,15 @@ namespace UtilityTools.AIConsole
         /// <summary>The file's content hash, ignoring line endings (git may turn LF into CRLF without changing anything).</summary>
         internal static string HashOf(string text)
         {
-            using (var md5 = MD5.Create())
-                return BitConverter.ToString(md5.ComputeHash(Encoding.UTF8.GetBytes(text.Replace("\r\n", "\n")))).Replace("-", "").Substring(0, 16);
+            // FNV-1a over the characters, skipping '\r': one pass, no copies (a 5 MB prefab in a few ms, also on Mono).
+            ulong hash = 14695981039346656037UL;
+            foreach (char c in text)
+            {
+                if (c == '\r') continue;
+                hash = (hash ^ c) * 1099511628211UL;
+            }
+
+            return hash.ToString("x16");
         }
 
         internal static bool TryReadAsset(string assetPath, out string text)
@@ -162,8 +168,10 @@ namespace UtilityTools.AIConsole
                 string current = null, seen = null, before = null;
                 if (file != null && state.held.Any(h => ResourceKeys.Overlaps(h.resource, file)) && TryReadAsset(path, out before))
                 {
-                    current = HashOf(before);
+                    // The "changed since you looked" check needs the hash only when the saver holds the whole file.
                     seen = KeyRevisions.SeenHash(actor, file);
+                    bool holdsWhole = state.held.Any(h => h.agent == actor && !IsPart(h.resource) && ResourceKeys.Overlaps(h.resource, file));
+                    if (seen != null && holdsWhole) current = HashOf(before);
                 }
 
                 var verdict = Decide(state, actor, path, current, seen, now, out string reason);

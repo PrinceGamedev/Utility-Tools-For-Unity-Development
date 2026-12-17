@@ -34,33 +34,141 @@ namespace UtilityTools.AIConsole
             return string.IsNullOrEmpty(path) ? null : System.IO.Path.GetFileNameWithoutExtension(path);
         };
 
-        private static readonly Regex Header = new Regex(@"^--- !u!(\d+) &(-?\d+)( stripped)?$", RegexOptions.Multiline);
         private static readonly Regex Field = new Regex(@"^  (\w+):", RegexOptions.Multiline);
-        private static readonly Regex GameObjectRef = new Regex(@"m_GameObject: \{fileID: (-?\d+)\}");
-        private static readonly Regex FatherRef = new Regex(@"m_Father: \{fileID: (-?\d+)\}");
-        private static readonly Regex NameField = new Regex(@"m_Name: (.*)");
-        private static readonly Regex InstanceRef = new Regex(@"m_PrefabInstance: \{fileID: (-?\d+)\}");
         private static readonly Regex TransformParent = new Regex(@"m_TransformParent: \{fileID: (-?\d+)\}");
         private static readonly Regex Modification = new Regex(@"propertyPath: (\S+)\s+value: (.*)");
-        private static readonly Regex ScriptGuid = new Regex(@"m_Script: \{fileID: -?\d+, guid: (\w+)");
+        private static readonly Regex ScriptGuid = new Regex(@"\{fileID: -?\d+, guid: (\w+)");
         private static readonly Regex SourcePrefab = new Regex(@"m_SourcePrefab: \{fileID: -?\d+, guid: (\w+)");
 
+        /// <summary>One YAML document (one object) of the file, as a range of the text.</summary>
         private sealed class Doc
         {
             public int Cls;
             public string Id;
-            public string Body;
             public bool Stripped;
+            public int Start; // first character of the body (after the header line)
+            public int End;
         }
 
+        /// <summary>
+        /// The file's objects, read lazily: only the objects that changed, and the chain of parents above them, are ever
+        /// looked into. A big prefab has tens of thousands of objects and a save usually changes a handful.
+        /// </summary>
         private sealed class Model
         {
+            public readonly string Text;
             public readonly Dictionary<string, Doc> Docs = new Dictionary<string, Doc>();
-            public readonly Dictionary<string, string> GoName = new Dictionary<string, string>();
-            public readonly Dictionary<string, string> GoOfTransform = new Dictionary<string, string>();
-            public readonly Dictionary<string, string> TransformOfGo = new Dictionary<string, string>();
-            public readonly Dictionary<string, string> Father = new Dictionary<string, string>();
-            public readonly Dictionary<string, string> OwnerGo = new Dictionary<string, string>();
+            private readonly Dictionary<string, string> m_TransformOfGo = new Dictionary<string, string>();
+
+            public Model(string text)
+            {
+                Text = text;
+                int i = text.StartsWith("--- !u!", StringComparison.Ordinal) ? 0 : text.IndexOf("\n--- !u!", StringComparison.Ordinal);
+                if (i > 0) i++;
+                while (i >= 0 && i < text.Length)
+                {
+                    int lineEnd = text.IndexOf('\n', i);
+                    if (lineEnd < 0) lineEnd = text.Length;
+                    int next = text.IndexOf("\n--- !u!", lineEnd, StringComparison.Ordinal);
+                    int bodyEnd = next < 0 ? text.Length : next + 1;
+                    var doc = ParseHeader(text, i, lineEnd);
+                    if (doc != null)
+                    {
+                        doc.Start = Math.Min(lineEnd + 1, text.Length);
+                        doc.End = bodyEnd;
+                        Docs[doc.Id] = doc;
+                    }
+
+                    i = next < 0 ? -1 : next + 1;
+                }
+            }
+
+            private static Doc ParseHeader(string text, int start, int end)
+            {
+                // --- !u!<class> &<id>[ stripped]
+                int amp = text.IndexOf('&', start, end - start);
+                if (amp < 0) return null;
+                int clsStart = start + 7;
+                if (!int.TryParse(text.Substring(clsStart, amp - 1 - clsStart).Trim(), out int cls)) return null;
+                int idEnd = text.IndexOf(' ', amp, end - amp);
+                if (idEnd < 0) idEnd = end;
+                return new Doc { Cls = cls, Id = text.Substring(amp + 1, idEnd - amp - 1).TrimEnd('\r'), Stripped = idEnd < end && text.IndexOf("stripped", idEnd, end - idEnd, StringComparison.Ordinal) >= 0 };
+            }
+
+            public string Body(Doc d) => Text.Substring(d.Start, d.End - d.Start);
+
+            public bool SameBody(Doc mine, Model other, Doc theirs) =>
+                mine.End - mine.Start == theirs.End - theirs.Start &&
+                string.CompareOrdinal(Text, mine.Start, other.Text, theirs.Start, mine.End - mine.Start) == 0;
+
+            /// <summary>The value after <c>  key: </c> at the top level of a document, or null.</summary>
+            public string Value(Doc d, string key)
+            {
+                string needle = "\n  " + key + ": ";
+                int at = Text.IndexOf(needle, d.Start - 1 < 0 ? 0 : d.Start - 1, d.End - (d.Start - 1 < 0 ? 0 : d.Start - 1), StringComparison.Ordinal);
+                if (at < 0) return null;
+                int from = at + needle.Length;
+                int eol = Text.IndexOf('\n', from, d.End - from);
+                return Text.Substring(from, (eol < 0 ? d.End : eol) - from).Trim();
+            }
+
+            public string Ref(Doc d, string key)
+            {
+                string v = Value(d, key);
+                if (v == null) return null;
+                int at = v.IndexOf("fileID: ", StringComparison.Ordinal);
+                if (at < 0) return null;
+                int from = at + 8, to = from;
+                while (to < v.Length && (char.IsDigit(v[to]) || v[to] == '-')) to++;
+                return v.Substring(from, to - from);
+            }
+
+            public bool IsGo(string id) => Docs.TryGetValue(id, out var d) && d.Cls == 1;
+            public string GoName(string go) => Docs.TryGetValue(go, out var d) ? Value(d, "m_Name") ?? "" : "?";
+            public string OwnerGo(Doc d) { string g = Ref(d, "m_GameObject"); return g == "0" ? null : g; }
+
+            public string GoOfTransform(string tr) =>
+                Docs.TryGetValue(tr, out var d) && !d.Stripped && (d.Cls == 4 || d.Cls == 224) ? OwnerGo(d) : null;
+
+            public string TransformOfGo(string go)
+            {
+                if (m_TransformOfGo.TryGetValue(go, out var tr)) return tr;
+                tr = null;
+                if (Docs.TryGetValue(go, out var d))
+                {
+                    // A GameObject lists its components; the first one is its Transform.
+                    int at = Text.IndexOf("component: {fileID: ", d.Start, d.End - d.Start, StringComparison.Ordinal);
+                    if (at >= 0)
+                    {
+                        int from = at + 20, to = from;
+                        while (to < d.End && (char.IsDigit(Text[to]) || Text[to] == '-')) to++;
+                        tr = Text.Substring(from, to - from);
+                    }
+                }
+
+                if (tr == null) tr = TransformsByGo().TryGetValue(go, out var found) ? found : null;
+                m_TransformOfGo[go] = tr;
+                return tr;
+            }
+
+            private Dictionary<string, string> m_TransformsByGo;
+
+            /// <summary>Fallback when a GameObject lists no components: every Transform, by its GameObject (built once).</summary>
+            private Dictionary<string, string> TransformsByGo()
+            {
+                if (m_TransformsByGo != null) return m_TransformsByGo;
+                m_TransformsByGo = new Dictionary<string, string>();
+                foreach (var d in Docs.Values)
+                {
+                    if (d.Stripped || d.Cls != 4 && d.Cls != 224) continue;
+                    string owner = OwnerGo(d);
+                    if (owner != null) m_TransformsByGo[owner] = d.Id;
+                }
+
+                return m_TransformsByGo;
+            }
+
+            public string Father(string tr) => Docs.TryGetValue(tr, out var d) ? Ref(d, "m_Father") : null;
 
             public string PathOf(string go)
             {
@@ -68,51 +176,58 @@ namespace UtilityTools.AIConsole
                 int guard = 0;
                 while (go != null && guard++ < 500)
                 {
-                    parts.Add(GoName.TryGetValue(go, out var n) ? n : "?");
-                    if (!TransformOfGo.TryGetValue(go, out var tr) || !Father.TryGetValue(tr, out var f) || f == "0") break;
+                    parts.Add(GoName(go));
+                    string tr = TransformOfGo(go);
+                    string f = tr == null ? null : Father(tr);
+                    if (f == null || f == "0") break;
                     go = null;
-                    while (!GoOfTransform.ContainsKey(f) && guard++ < 500)
+                    while (f != null && GoOfTransform(f) == null && guard++ < 500)
                     {
                         // The parent is inside a nested prefab: name the instance, then go on from where it sits.
                         parts.Add(InstanceName(f));
-                        var up = ParentOfInstance(f);
-                        if (up == null) { f = null; break; }
-                        f = up;
+                        f = ParentOfInstance(f);
                     }
 
-                    if (f != null) GoOfTransform.TryGetValue(f, out go);
+                    if (f != null) go = GoOfTransform(f);
                 }
 
                 parts.Reverse();
                 return string.Join("/", parts);
             }
 
-            public string InstanceDocOf(string strippedTransform)
+            private Doc InstanceDocOf(string strippedTransform)
             {
                 if (!Docs.TryGetValue(strippedTransform, out var d)) return null;
-                var m = InstanceRef.Match(d.Body);
-                return m.Success ? m.Groups[1].Value : null;
+                string inst = Ref(d, "m_PrefabInstance");
+                return inst != null && Docs.TryGetValue(inst, out var doc) ? doc : null;
             }
 
-            public string ParentOfInstance(string strippedTransform)
+            private string ParentOfInstance(string strippedTransform)
             {
-                string inst = InstanceDocOf(strippedTransform);
-                if (inst == null || !Docs.TryGetValue(inst, out var doc)) return null;
-                var p = TransformParent.Match(doc.Body);
-                return p.Success && p.Groups[1].Value != "0" ? p.Groups[1].Value : null;
+                var inst = InstanceDocOf(strippedTransform);
+                if (inst == null) return null;
+                string p = TransformParentOf(inst);
+                return p != null && p != "0" ? p : null;
+            }
+
+            private string TransformParentOf(Doc instance)
+            {
+                var m = TransformParent.Match(Body(instance));
+                return m.Success ? m.Groups[1].Value : null;
             }
 
             public string InstanceName(string strippedTransform)
             {
-                string inst = InstanceDocOf(strippedTransform);
-                return inst != null && Docs.TryGetValue(inst, out var doc) ? NameOfInstance(doc) : "?";
+                var inst = InstanceDocOf(strippedTransform);
+                return inst != null ? NameOfInstance(inst) : "?";
             }
 
             public string NameOfInstance(Doc instance)
             {
-                foreach (Match m in Modification.Matches(instance.Body))
+                string body = Body(instance);
+                foreach (Match m in Modification.Matches(body))
                     if (m.Groups[1].Value == "m_Name") return m.Groups[2].Value.Trim();
-                var src = SourcePrefab.Match(instance.Body);
+                var src = SourcePrefab.Match(body);
                 string name = src.Success ? NameOf(src.Groups[1].Value) : null;
                 return name ?? "(prefab " + instance.Id + ")";
             }
@@ -121,9 +236,24 @@ namespace UtilityTools.AIConsole
             public string PathOfInstance(Doc instance)
             {
                 string name = NameOfInstance(instance);
-                var p = TransformParent.Match(instance.Body);
-                if (p.Success && GoOfTransform.TryGetValue(p.Groups[1].Value, out var parentGo)) return PathOf(parentGo) + "/" + name;
-                return name;
+                string p = TransformParentOf(instance);
+                string parentGo = p == null ? null : GoOfTransform(p);
+                return parentGo != null ? PathOf(parentGo) + "/" + name : name;
+            }
+
+            public bool Under(string go, HashSet<string> set)
+            {
+                for (int guard = 0; guard < 500; guard++)
+                {
+                    string tr = TransformOfGo(go);
+                    string f = tr == null ? null : Father(tr);
+                    string parent = f == null || f == "0" ? null : GoOfTransform(f);
+                    if (parent == null) return false;
+                    if (set.Contains(parent)) return true;
+                    go = parent;
+                }
+
+                return false;
             }
         }
 
@@ -131,36 +261,47 @@ namespace UtilityTools.AIConsole
         internal static List<AssetChange> Diff(string before, string after)
         {
             // git may check a file out with CRLF while Unity saves LF: compare content, not line endings.
-            var a = Parse((before ?? "").Replace("\r\n", "\n"));
-            var b = Parse((after ?? "").Replace("\r\n", "\n"));
+            var a = new Model(Lf(before));
+            var b = new Model(Lf(after));
             var changes = new List<AssetChange>();
             void Add(string kind, string path, string detail = null) => changes.Add(new AssetChange { Kind = kind, Path = path, Detail = detail });
 
-            var added = new HashSet<string>(b.GoName.Keys.Where(k => !a.GoName.ContainsKey(k)));
-            var removed = new HashSet<string>(a.GoName.Keys.Where(k => !b.GoName.ContainsKey(k)));
-            foreach (var g in added) if (!Under(b, g, added)) Add("added", b.PathOf(g));
-            foreach (var g in removed) if (!Under(a, g, removed)) Add("removed", a.PathOf(g));
-
-            foreach (var g in b.GoName.Keys.Where(a.GoName.ContainsKey))
-            {
-                if (a.GoName[g] != b.GoName[g]) Add("renamed", b.PathOf(g), "from " + a.GoName[g]);
-                var fa = Fields(a.Docs[g].Body);
-                var fb = Fields(b.Docs[g].Body);
-                if (fa.TryGetValue("m_IsActive", out var x) && fb.TryGetValue("m_IsActive", out var y) && x != y)
-                    Add("changed", b.PathOf(g), y.Contains(": 1") ? "turned on" : "turned off");
-            }
-
+            // Only objects whose text differs are looked at; everything else is skipped in one comparison.
+            var changed = new List<(Doc da, Doc db)>();
+            var added = new HashSet<string>();
             foreach (var db in b.Docs.Values)
             {
-                if (db.Cls == 1 || db.Cls == 1001 || db.Stripped || !b.OwnerGo.TryGetValue(db.Id, out var owner) || added.Contains(owner)) continue;
-                if (!a.Docs.TryGetValue(db.Id, out var da))
+                if (!a.Docs.TryGetValue(db.Id, out var da)) { if (db.Cls == 1) added.Add(db.Id); changed.Add((null, db)); }
+                else if (!b.SameBody(db, a, da)) changed.Add((da, db));
+            }
+
+            var removed = new HashSet<string>(a.Docs.Values.Where(d => d.Cls == 1 && !b.Docs.ContainsKey(d.Id)).Select(d => d.Id));
+
+            foreach (var g in added) if (!b.Under(g, added)) Add("added", b.PathOf(g));
+            foreach (var g in removed) if (!a.Under(g, removed)) Add("removed", a.PathOf(g));
+
+            foreach (var (da, db) in changed)
+            {
+                if (da == null || db.Cls != 1) continue;
+                string oldName = a.Value(da, "m_Name"), newName = b.Value(db, "m_Name");
+                if (oldName != newName) Add("renamed", b.PathOf(db.Id), "from " + oldName);
+                string x = a.Value(da, "m_IsActive"), y = b.Value(db, "m_IsActive");
+                if (x != null && y != null && x != y) Add("changed", b.PathOf(db.Id), y == "1" ? "turned on" : "turned off");
+            }
+
+            foreach (var (da, db) in changed)
+            {
+                if (db.Cls == 1 || db.Cls == 1001 || db.Stripped) continue;
+                string owner = b.OwnerGo(db);
+                if (owner == null || added.Contains(owner)) continue;
+                if (da == null)
                 {
-                    Add("component added", b.PathOf(owner), ClassName(db));
+                    Add("component added", b.PathOf(owner), ClassName(b, db));
                     continue;
                 }
 
-                var fa = Fields(da.Body);
-                var fb = Fields(db.Body);
+                var fa = Fields(a.Body(da));
+                var fb = Fields(b.Body(db));
                 if (db.Cls == 4 || db.Cls == 224)
                 {
                     if (fa.TryGetValue("m_Father", out var pa) && fb.TryGetValue("m_Father", out var pb) && pa != pb)
@@ -175,29 +316,30 @@ namespace UtilityTools.AIConsole
 
                 var edited = fb.Keys.Where(k => fa.TryGetValue(k, out var v) && v != fb[k]).ToList();
                 var introduced = fb.Keys.Where(k => !fa.ContainsKey(k)).ToList();
-                if (edited.Count > 0) Add("changed", b.PathOf(owner), ClassName(db) + ": " + string.Join(", ", edited));
+                if (edited.Count > 0) Add("changed", b.PathOf(owner), ClassName(b, db) + ": " + string.Join(", ", edited));
                 // Fields a script gained since the file was last saved: Unity writes them on save, nobody edited them.
-                if (introduced.Count > 0) Add("unity", b.PathOf(owner), ClassName(db) + " fields written by Unity: " + string.Join(", ", introduced));
+                if (introduced.Count > 0) Add("unity", b.PathOf(owner), ClassName(b, db) + " fields written by Unity: " + string.Join(", ", introduced));
             }
 
             foreach (var da in a.Docs.Values)
             {
                 if (da.Cls == 1 || da.Cls == 1001 || da.Stripped || b.Docs.ContainsKey(da.Id)) continue;
-                if (!a.OwnerGo.TryGetValue(da.Id, out var owner) || removed.Contains(owner)) continue;
-                Add("component removed", a.PathOf(owner), ClassName(da));
+                string owner = a.OwnerGo(da);
+                if (owner == null || removed.Contains(owner)) continue;
+                Add("component removed", a.PathOf(owner), ClassName(a, da));
             }
 
-            foreach (var db in b.Docs.Values.Where(d => d.Cls == 1001))
+            foreach (var (da, db) in changed)
             {
-                if (!a.Docs.TryGetValue(db.Id, out var da))
+                if (db.Cls != 1001) continue;
+                if (da == null)
                 {
                     Add("added", b.PathOfInstance(db), "prefab");
                     continue;
                 }
 
-                if (da.Body == db.Body) continue;
-                var old = new HashSet<string>(Modification.Matches(da.Body).Cast<Match>().Select(m => m.Value));
-                var paths = Modification.Matches(db.Body).Cast<Match>().Where(m => !old.Contains(m.Value))
+                var old = new HashSet<string>(Modification.Matches(a.Body(da)).Cast<Match>().Select(m => m.Value));
+                var paths = Modification.Matches(b.Body(db)).Cast<Match>().Where(m => !old.Contains(m.Value))
                     .Select(m => m.Groups[1].Value).Distinct().ToList();
                 Add("override", b.PathOfInstance(db), paths.Count > 0 ? string.Join(", ", paths) : "overrides removed");
             }
@@ -207,6 +349,8 @@ namespace UtilityTools.AIConsole
 
             return changes;
         }
+
+        private static string Lf(string text) => string.IsNullOrEmpty(text) ? "" : text.IndexOf('\r') >= 0 ? text.Replace("\r\n", "\n") : text;
 
         /// <summary>
         /// The changes as short text for an agent: a path prefix shared by all lines is written once, so a change
@@ -247,67 +391,12 @@ namespace UtilityTools.AIConsole
             return n >= 2 ? string.Join("/", first.Take(n)) : "";
         }
 
-        private static Model Parse(string text)
-        {
-            var m = new Model();
-            var heads = Header.Matches(text);
-            for (int i = 0; i < heads.Count; i++)
-            {
-                int start = heads[i].Index + heads[i].Length;
-                int end = i + 1 < heads.Count ? heads[i + 1].Index : text.Length;
-                var d = new Doc
-                {
-                    Cls = int.Parse(heads[i].Groups[1].Value),
-                    Id = heads[i].Groups[2].Value,
-                    Stripped = heads[i].Groups[3].Success,
-                    Body = text.Substring(start, end - start)
-                };
-                m.Docs[d.Id] = d;
-            }
-
-            foreach (var d in m.Docs.Values)
-            {
-                if (d.Cls == 1)
-                {
-                    var n = NameField.Match(d.Body);
-                    m.GoName[d.Id] = n.Success ? n.Groups[1].Value.Trim() : "";
-                    continue;
-                }
-
-                var go = GameObjectRef.Match(d.Body);
-                if (go.Success && go.Groups[1].Value != "0") m.OwnerGo[d.Id] = go.Groups[1].Value;
-                if (d.Cls != 4 && d.Cls != 224) continue;
-                if (go.Success)
-                {
-                    m.GoOfTransform[d.Id] = go.Groups[1].Value;
-                    m.TransformOfGo[go.Groups[1].Value] = d.Id;
-                }
-
-                var f = FatherRef.Match(d.Body);
-                if (f.Success) m.Father[d.Id] = f.Groups[1].Value;
-            }
-
-            return m;
-        }
-
-        private static bool Under(Model m, string go, HashSet<string> set)
-        {
-            for (int guard = 0; guard < 500; guard++)
-            {
-                if (!m.TransformOfGo.TryGetValue(go, out var tr) || !m.Father.TryGetValue(tr, out var f) || f == "0" ||
-                    !m.GoOfTransform.TryGetValue(f, out var parent)) return false;
-                if (set.Contains(parent)) return true;
-                go = parent;
-            }
-
-            return false;
-        }
-
         private static string ParentPath(Model m, Doc transform)
         {
-            var f = FatherRef.Match(transform.Body);
-            if (!f.Success || f.Groups[1].Value == "0") return "(root)";
-            return m.GoOfTransform.TryGetValue(f.Groups[1].Value, out var parent) ? m.PathOf(parent) : m.InstanceName(f.Groups[1].Value);
+            string f = m.Ref(transform, "m_Father");
+            if (f == null || f == "0") return "(root)";
+            string parent = m.GoOfTransform(f);
+            return parent != null ? m.PathOf(parent) : m.InstanceName(f);
         }
 
         private static Dictionary<string, string> Fields(string body)
@@ -324,11 +413,11 @@ namespace UtilityTools.AIConsole
             return result;
         }
 
-        private static string ClassName(Doc d)
+        private static string ClassName(Model m, Doc d)
         {
             if (d.Cls == 114)
             {
-                var g = ScriptGuid.Match(d.Body);
+                var g = ScriptGuid.Match(m.Value(d, "m_Script") ?? "");
                 string name = g.Success ? NameOf(g.Groups[1].Value) : null;
                 return name ?? "MonoBehaviour";
             }

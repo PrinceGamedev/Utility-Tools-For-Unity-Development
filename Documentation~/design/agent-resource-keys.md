@@ -285,6 +285,17 @@ nested prefab names, fields written by Unity, shared path prefix written once).
 | X keeps an old copy of UI SCREENS, Y saves its screen, X saves the old copy | **X's save undone** (it would have removed Y's change in Y's screen); Y's change kept |
 | 3 agents on 3 screens of UI SCREENS, 10 changes each at once | **30 of 30 kept, 0 refused**; 6.8 s per change (3.2 s without the check after save) |
 
-Cost: the check after each save of a shared prefab (diff of 5.4 MB) more than doubles the time of a change there.
-Next: make that diff incremental or move it off the main thread; then E2 (prefab ↔ scene links), E7 (shared compile),
-E8 (user's open scene), and the file watcher for direct writes.
+Cost, first version: the check after each save of a shared prefab more than doubled the time of a change there.
+
+**Speed fix:** the diff now compares objects as raw text first and looks inside only the ones that differ (a save
+changes a handful of the ~50,000 objects in UI SCREENS), and the content fingerprint is a one-pass FNV hash computed
+only when needed instead of MD5. Same results as before on 50 random edit sets of UI SCREENS and ScoreMode (0
+differences); 88 ms → 5 ms per diff in .NET 8. In Unity, per change of UI SCREENS, measured inside the command:
+
+| | Per change |
+|-|-----------|
+| No keys (no checks) | 2.7 s |
+| Keys, first version | 6.8 s |
+| **Keys, after the fix** | **3.1 s** (30 of 30 kept, old-copy save still undone) |
+
+Next: E2 (prefab ↔ scene links), E7 (shared compile), E8 (user's open scene), and the file watcher for direct writes.

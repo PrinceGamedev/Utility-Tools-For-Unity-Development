@@ -20,6 +20,12 @@ background. Agents waited without knowing why.
   by default), an agent presses the button the user chose by writing its label to `dialog.txt`; the outcome is in
   `dialog-result.txt`. An answer written while no dialog is open is discarded, so it can never press a later
   dialog's button.
+- **Dialogs that keep coming back.** Each dialog is counted across sessions (`seen=` in the status). From the
+  second time, agents suggest fixing its cause for good; for dialogs known to repeat, the status carries the fix
+  (`fix=`), starting with the Input System package's restart prompt. If the user would rather not fix it, the
+  agent adds a line `remember` to its answer: from then on Unity gives that answer by itself and logs it. These
+  remembered answers are saved in the project settings, so the team shares them, and are listed in Project
+  Settings with a Forget button.
 - **Agent section v6.** The wait loop stops as soon as Unity is blocked and prints why. Agents are told to show
   the user the dialog and to press a button only when the user chose it.
 

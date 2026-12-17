@@ -393,6 +393,10 @@ Tell the user the dialog's text and buttons. Press a button only when they chose
 `{folder}/dialog.txt`; the outcome is in `{folder}/dialog-result.txt` (`pressed`, `failed: …`, or `refused` when
 Project Settings › Utility Tools › AI Console › Let agents answer dialogs is off). An answer written while no
 dialog is open is discarded. Reading dialogs works on Windows; elsewhere `state=busy` is reported instead.
+A dialog that keeps coming back (`seen=2` or more, counted across sessions in `{folder}/dialogs-seen.txt`): suggest
+fixing its cause for good (`fix=""…""` gives the fix for dialogs known to repeat). If the user would rather not, add a
+second line `remember` to dialog.txt (`No` then `remember`): from then on Unity gives that answer by itself and logs it.
+Remembered answers are listed, and can be forgotten, in Project Settings › Utility Tools › AI Console.
 `state=busy` (no dialog, still for 10 s or more): a long import, build or command; wait.
 `state=closed`, or nothing picked up within ~10 s without `blocked`/`busy`: Unity is closed — ask the user to open it.
 Commands can be turned off in Project Settings › Utility Tools › AI Console.

@@ -139,6 +139,8 @@ namespace UtilityTools.Tests
             StringAssert.Contains("grep -q '^state=blocked' $f/status.txt && break", Block);
             StringAssert.Contains("`Logs/AIConsole/dialog.txt`", Block);
             StringAssert.Contains("press one only if they choose it", Block);
+            StringAssert.Contains("suggest the permanent fix", Block);
+            StringAssert.Contains("add a line `remember`", Block);
         }
     }
 }

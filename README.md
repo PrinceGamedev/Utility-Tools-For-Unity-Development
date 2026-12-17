@@ -177,7 +177,14 @@ state=blocked for=12s dialog="Warning" text="This project is using the new input
 
 Agents tell you the text and buttons instead of waiting. With **Let agents answer dialogs** on (off by
 default), an agent can press the button you chose by writing its label to `Logs/AIConsole/dialog.txt`; the
-outcome goes to `dialog-result.txt`. With no dialog open and the Editor still for 10 s, the status is
+outcome goes to `dialog-result.txt`.
+
+A dialog that comes back every time (counted across sessions, `seen=3`) gets a suggestion to fix its cause
+for good; for dialogs known to repeat, `fix="…"` says how. If you'd rather not fix it, tell the agent to
+remember your answer: from then on Unity gives that answer by itself and logs it in the console. Remembered
+answers are listed under **Remembered dialog answers**, where **Forget** brings the question back.
+
+With no dialog open and the Editor still for 10 s, the status is
 `state=busy` (a long import, build or command). Reading dialogs works on Windows; elsewhere a blocked Editor
 shows as `busy`.
 

@@ -1,0 +1,43 @@
+# Running the tests
+
+## In the Test Runner
+
+Package tests only compile when your project marks the package as testable. Add this to your project's
+`Packages/manifest.json`:
+
+```json
+"testables": [ "com.gameyogi.utilitytools" ]
+```
+
+Then run them from **Window → General → Test Runner → EditMode**.
+
+## From an agent
+
+With the line above in place, an agent runs them through the AI Console:
+
+```
+test editmode UtilityTools
+```
+
+The result is `passed=… failed=…` with the names of failing tests, and the full report in
+`Logs/AIConsole/tests/`.
+
+## What they cover
+
+| Test file | Covers |
+|-----------|--------|
+| `AIConsoleTests`, `CompileIssueTests` | Capture, grouping, the files agents read |
+| `AgentQueueTests`, `AgentVerbTests`, `CallVerbTests` | The request queue and commands |
+| `AgentLeaseTests` | The Editor lease |
+| `AgentSetupTests` | The managed section in agent files, including its size budget |
+| `ResourceKeysTests` | Keys: overlaps, the line, no deadlock, expiry, and a 2-hour random simulation of 6 agents |
+| `KeyEnforcementTests`, `AssetMergeTests` | Refusing saves, "look before you write", merging old copies, the object-level diff |
+| `KeyCoordinationTests` | Compile errors by holder, the user's unsaved scene |
+| `EditorWatchdogTests`, `DialogMemoryTests` | Blocked / busy status, answering a real dialog box, remembered answers |
+| `WriteAtomicTests` | Answers are never left stuck when an agent reads them at the wrong moment |
+| `LogFilterTests`, `LogTagTests` | ULog tags and build filters |
+| `ButtonEditorTests` | The `[Button]` attribute |
+| `VersioningTests` | Version numbers match across files |
+
+The live experiments for several agents (stress test, crashes, power cuts, real agents) were run on a real project; how
+they were run and what they measured is in the [design document](design/agent-resource-keys.md).

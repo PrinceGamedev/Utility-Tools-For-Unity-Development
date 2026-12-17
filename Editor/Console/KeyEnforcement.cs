@@ -152,6 +152,8 @@ namespace UtilityTools.AIConsole
             public string MergeProblem;
         }
 
+        private static readonly Dictionary<string, (string saver, string before)> s_PrefabBefore =
+            new Dictionary<string, (string, string)>(StringComparer.OrdinalIgnoreCase);
         private static readonly Dictionary<string, PendingPartCheck> s_PartChecks = new Dictionary<string, PendingPartCheck>(StringComparer.OrdinalIgnoreCase);
         private static readonly Dictionary<string, string> s_SavedByAgents = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase); // file → agent
         private static bool s_Restoring;
@@ -196,6 +198,10 @@ namespace UtilityTools.AIConsole
                 }
 
                 if (file != null && actor != User) s_SavedByAgents[file] = actor;
+                if (file != null && file.EndsWith(".prefab", StringComparison.OrdinalIgnoreCase) && KeyCoordination.ScenesUsing(file, actor).Count > 0 &&
+                    (before != null || TryReadAsset(path, out before)))
+                    s_PrefabBefore[file] = (actor, before); // to tell the scenes' holders what changed
+                KeyCoordination.ExpectWrite(path);
                 allowed.Add(path);
             }
 
@@ -221,6 +227,8 @@ namespace UtilityTools.AIConsole
             {
                 string file = ResourceKeys.Normalize(path);
                 if (file == null) continue;
+                if (file.EndsWith(".unity", StringComparison.OrdinalIgnoreCase)) KeyCoordination.SceneSaved(file);
+                TellScenesAboutPrefab(path, file);
 
                 if (s_PartChecks.TryGetValue(file, out var check))
                 {
@@ -284,8 +292,22 @@ namespace UtilityTools.AIConsole
             return true;
         }
 
+        /// <summary>A prefab used in scenes other agents hold was saved: they hear what changed (T2).</summary>
+        private static void TellScenesAboutPrefab(string path, string file)
+        {
+            if (!s_PrefabBefore.TryGetValue(file, out var saved)) return;
+            s_PrefabBefore.Remove(file);
+            if (!TryReadAsset(path, out string after)) return;
+            var changes = AssetDiff.Diff(saved.before, after);
+            if (changes.Count == 0) return;
+            string summary = AssetDiff.Format(changes, 8).Replace("\n", " ");
+            foreach (var (scene, holder) in KeyCoordination.ScenesUsing(file, saved.saver))
+                KeyCoordination.Tell(holder, $"prefab {file}, used in your {scene}, was changed by {saved.saver}: {summary}");
+        }
+
         private static void Restore(string assetPath, string content)
         {
+            KeyCoordination.ExpectWrite(assetPath);
             s_Restoring = true;
             try
             {

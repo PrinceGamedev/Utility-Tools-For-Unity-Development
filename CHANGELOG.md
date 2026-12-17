@@ -31,6 +31,12 @@ project without overwriting each other.
 - **Look before you write.** While an agent holds a file, a save over a change it has not seen (git, another tool, the
   user) is refused. `changes <file>` lists what changed since it last looked, object by object (added, removed,
   renamed, moved, changed, nested prefab overrides, fields Unity added on save), with shared paths written once.
+- **Coordination.** Notes for an agent arrive with its next command's result: a prefab used in a scene it holds was
+  changed (with what changed), or a file it holds was changed outside Unity (a file watcher; scripts, which agents
+  edit directly, are left alone). A failed compile names the agent whose file broke it. The user's unsaved scene or
+  prefab counts as the user's key: agents can't claim it until it is saved or discarded.
+- **Stress test.** 5 simulated agents for 30 minutes on Block Stack (304 changes, 9 crashes, 26 saves from old copies:
+  13 merged, 2 undone): no change lost, no refused change written, never two holders of one thing, Editor healthy.
 - Status shows `keys=N waiting=N`. Agent section v8.
 
 ## [1.8.0] - 2026-12-17

@@ -193,6 +193,12 @@ release
 - Look before you write: an agent holding a file can't save over a change it hasn't seen (from git, another tool or
   you). `changes <file>` lists what changed since it last looked, object by object, and lets it save again.
 
+- An agent holding a scene hears when a prefab used in it changes, and when a file it holds is changed outside Unity
+  (another program, git). A failed compile names whose file broke it. A scene you have unsaved changes in can't be
+  claimed until you save or discard it.
+- Stress test: 5 agents for 30 minutes (304 changes, 9 crashes, 26 saves from old copies): no change lost, no two holders
+  of one thing, nobody waiting while what they need is free.
+
 The design and the experiments behind it: `Documentation~/design/agent-resource-keys.md`.
 
 ### When Unity stops answering — `state=blocked` / `state=busy`

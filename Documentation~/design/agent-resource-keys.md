@@ -1,6 +1,6 @@
 # Design: keys for scenes, prefabs and files — many agents, one Unity project
 
-Status: **steps 1–2 built (AI Console 1.6.0) — E1, E3, E4, E5, E6, E9, E10 done (sections 10–12)** · AI Console 1.5.0 as the base · 2026-12-17
+Status: **built (AI Console 1.6.0) — E1–E10 and the 30-minute stress test done (sections 10–13); only the session with real agents is left** · AI Console 1.5.0 as the base · 2026-12-17
 
 ## 1. Goal
 
@@ -310,3 +310,30 @@ held by someone else, both changed the same object, or the saver's change points
 | Package suite | 199 passed, 0 failed |
 
 Next: E2 (prefab ↔ scene links), E7 (shared compile), E8 (user's open scene), and the file watcher for direct writes.
+
+## 13. The rest built — E2, E7, E8, E9, file watcher — and the stress test (2026-12-17)
+
+| Check | Result |
+|-------|--------|
+| **E2** B holds ScoreMode (uses UI SCREENS); A changes its WinScreen | B's next command result carries a note: the prefab changed, by whom, and what |
+| **E7** B holds a script and breaks it; A runs `refresh` | "compile failed … errors in BrokenByB.cs (held by B); none in files you hold" |
+| **E8** the user has unsaved changes in Home; an agent claims Home | refused ("ask them to save or discard"); granted once the user is done |
+| **E9** ScoreMode changed outside Unity while B holds it | B told at once (file watcher); B's next save refused until it runs `changes` |
+| Package suite | 202 passed, 0 failed |
+
+The file watcher reports only files Unity saves itself (scenes, prefabs, assets…): scripts are edited directly by
+agents, by design, and are never flagged.
+
+**Stress test**, 5 simulated agents for 30 minutes: random claims of 1–2 of 3 screens and 3 scenes, 1–3 changes each,
+20% of screen changes from an old copy, 8% crashes (keys left to run out).
+
+| Invariant | Result |
+|-----------|--------|
+| I1 no lost change | **pass**: all 302 changes reported saved are in the files |
+| I2 no blind write | **pass**: the 2 undone saves are not in the files; 13 old copies merged |
+| Never two holders, nobody holds and waits | **pass** (checked every 3 s) |
+| I4 Editor healthy | **pass**: compiles, every scene and the prefab load |
+| Waits | 755 waits, longest 245 s: a1 behind a4, which crashed holding the scene (key ran out after 2 min), then a5 and a2 ahead in line — first come, first served as designed |
+
+Not done: a session with three real AI agents on real tasks (simulated agents send the same files as real ones; real
+ones add their own thinking time and mistakes).

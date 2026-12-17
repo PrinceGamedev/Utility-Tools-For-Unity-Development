@@ -245,6 +245,7 @@ namespace UtilityTools.AIConsole
             for (int i = 0; i < lines.Count; i++)
                 s_Batch.commands.Add(new Command { n = i + 1, verb = lines[i].Verb, arg = lines[i].Arg, text = lines[i].Text });
             ResourceKeyService.Renew(request.Agent); // any request shows the agent is alive: its keys last longer
+            KeyCoordination.Deliver(request.Agent); // notes for it go into its first command's result
 
             // The result says "running" before the request file disappears, so an agent that sees its file gone
             // never reads the previous batch's "done".
@@ -429,7 +430,7 @@ namespace UtilityTools.AIConsole
                     if (ConsoleStore.LastCompileTicks > c.baselineTicks)
                     {
                         int errors = ConsoleStore.CompileErrorCount;
-                        Finish(c, errors == 0, (errors == 0 ? "compiled" : $"compile failed: {errors} error(s) — read errors.md") + Took(elapsed));
+                        Finish(c, errors == 0, (errors == 0 ? "compiled" : $"compile failed: {errors} error(s) — read errors.md" + KeyCoordination.CompileErrorOwners(s_Batch.agent)) + Took(elapsed));
                     }
                     else if (!c.compileSeen && elapsed > CompileGrace)
                     {

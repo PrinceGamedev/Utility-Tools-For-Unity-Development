@@ -36,6 +36,14 @@ namespace UtilityTools.AIConsole
         internal static ClaimOutcome Claim(string agent, string arg, out string text)
         {
             ResourceKeys.ParseArgs(arg, out var resources, out int minutes, out string why);
+            string unsaved = KeyCoordination.UserBusyWith(KeyCoordination.UnsavedInEditor(), resources);
+            if (unsaved != null)
+            {
+                // The user's unsaved work counts as the user's key: an agent must not change it underneath them.
+                text = $"refused: the user has unsaved changes in {unsaved} — ask them to save or discard them (`ask Save {unsaved}`), then claim again";
+                return ClaimOutcome.Refused;
+            }
+
             var outcome = ResourceKeys.Claim(State, agent, resources, minutes, why, DateTime.UtcNow, out text);
             // A key counts as given only once it is on disk: a power cut must not hand it to two agents.
             Save(outcome == ClaimOutcome.Granted ? "◆ Keys: " + agent + " — " + text : null);

@@ -68,6 +68,21 @@ namespace UtilityTools.Tests
         }
 
         [Test]
+        public void AWindowWithoutButtons_IsUnitysProgressBar_NotAQuestion()
+        {
+            var progress = new OpenDialog { Title = "Hold on...", Text = "Importing assets" };
+            Assert.IsTrue(EditorWatchdog.IsProgress(progress));
+            var question = new OpenDialog { Title = "Warning", Text = "Restart?" };
+            question.Buttons.Add("Yes");
+            Assert.IsFalse(EditorWatchdog.IsProgress(question));
+            Assert.IsFalse(EditorWatchdog.IsProgress(null));
+
+            string line = EditorWatchdog.FormatBusy(3, Now, "Hold on...: Importing assets");
+            StringAssert.StartsWith("state=busy for=3s progress=\"Hold on...: Importing assets\"", line);
+            StringAssert.Contains("keep waiting", line);
+        }
+
+        [Test]
         public void Answer_IsRefusedWhileTheSettingIsOff()
         {
             bool pressed = false;

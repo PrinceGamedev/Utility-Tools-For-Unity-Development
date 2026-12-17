@@ -6,6 +6,15 @@ All notable changes to this package are documented here. Both the package and ea
 `## [x.y.z]` is the **package** release you install. Inside each release, `### Feature x.y.z` is that
 **feature's** own version; features not listed are unchanged.
 
+## [1.9.1] - 2026-12-17
+
+### AI Console 1.6.1
+Found by the first session with three real AI agents working at once.
+- **Unity's progress window is "busy", not "blocked".** While Unity imported assets, its "Hold on… Importing assets"
+  window was reported as `state=blocked` (a dialog with no buttons), so the agents' wait loop stopped early and they had
+  to poll again. A window without buttons is now reported as `state=busy progress="…"`: it closes by itself, agents keep
+  waiting, and it no longer counts as a dialog that keeps coming back.
+
 ## [1.9.0] - 2026-12-17
 
 ### AI Console 1.6.0

@@ -408,6 +408,10 @@ reading never needs one. `claim <resource> [<resource> …] [for <minutes>] [why
 - Look before you write: while you hold a file, a save over a change you have not seen (another tool, git, the user)
   is refused. `changes <file>` lists what changed since you last looked (added, removed, moved, changed objects by
   hierarchy path) and marks it seen; then save again.
+- Notes for you arrive with your next command's result (`note: …`): a prefab used in a scene you hold was changed (and
+  what changed), or a file you hold was changed outside Unity (another program, git).
+- A failed compile names whose files broke it: `errors in Grid.cs (held by B); none in files you hold`.
+- A scene or prefab the user has unsaved changes in can't be claimed: `ask` the user to save or discard first.
 
 **When Unity stops answering — status.txt says why**
 A dialog box (`EditorUtility.DisplayDialog`, a package asking to restart, …) stops the whole Editor until someone

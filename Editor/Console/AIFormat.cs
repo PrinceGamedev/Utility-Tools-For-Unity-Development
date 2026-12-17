@@ -401,8 +401,10 @@ reading never needs one. `claim <resource> [<resource> …] [for <minutes>] [why
 - Keys run out: every command you send renews yours, never past 30 minutes after they were given.
 - `keys` lists who holds what and who waits; `{folder}/keys.json` holds the same, and status shows `keys=N waiting=N`.
 - Unity enforces keys: a save of what another agent holds is refused (your command fails and says by whom); so is
-  the user's File › Save. Two agents holding two parts of one prefab may both save it, but a save that changed
-  anything inside the other's part is undone: load, change and save your part in one command.
+  the user's File › Save. Two agents holding two parts of one prefab may both save it. A save made from an old copy
+  (opened before the other agent saved) is merged: your changes in your part and theirs in theirs are both kept, and
+  the result says `merged`. It is undone only when it can't be merged safely (you changed their part, both of you
+  changed the same object, or your change points at something they removed); best: load, change and save in one command.
 - Look before you write: while you hold a file, a save over a change you have not seen (another tool, git, the user)
   is refused. `changes <file>` lists what changed since you last looked (added, removed, moved, changed objects by
   hierarchy path) and marks it seen; then save again.

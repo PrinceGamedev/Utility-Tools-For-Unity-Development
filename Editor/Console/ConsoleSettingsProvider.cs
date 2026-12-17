@@ -515,7 +515,12 @@ namespace UtilityTools.AIConsole
                 s.aiAllowCallCommands = EditorGUILayout.Toggle(new GUIContent("Allow call commands",
                     "`call <Type.Method>` runs a static method without parameters from the project's own code, " +
                     "through the queue and the Editor lease. Off by default; `run` with [AgentCommand] is safer."), s.aiAllowCallCommands);
+                s.aiAllowDialogAnswers = EditorGUILayout.Toggle(new GUIContent("Let agents answer dialogs",
+                    "A dialog box stops the Editor until it is answered. Agents always see its text and buttons in status.txt; " +
+                    "with this on they can press the button you choose by writing its label to dialog.txt. Off by default."), s.aiAllowDialogAnswers);
             }
+
+            DrawRememberedDialogAnswers(s);
 
             s_ShowSection = EditorGUILayout.Foldout(s_ShowSection, "Preview section", true);
             if (s_ShowSection)
@@ -532,6 +537,32 @@ namespace UtilityTools.AIConsole
             {
                 ConsoleUserSettings.instance.agentSetupDismissed = false;
                 ConsoleUserSettings.instance.SaveAndNotify();
+            }
+        }
+
+        private static void DrawRememberedDialogAnswers(ConsoleProjectSettings s)
+        {
+            if (s.dialogRules.Count == 0) return;
+            EditorGUILayout.Space(4);
+            EditorGUILayout.LabelField(new GUIContent("Remembered dialog answers",
+                "Unity answers these dialogs by itself, because you chose the same answer every time over fixing what shows them."),
+                EditorStyles.miniBoldLabel);
+            for (int i = 0; i < s.dialogRules.Count; i++)
+            {
+                var rule = s.dialogRules[i];
+                if (rule == null) continue;
+                string start = rule.textStartsWith ?? "";
+                string shown = start.Length > 60 ? start.Substring(0, 60) + "…" : start;
+                using (new EditorGUILayout.HorizontalScope())
+                {
+                    EditorGUILayout.LabelField(new GUIContent($"{rule.title}: \"{shown}\" → {rule.button}", start), EditorStyles.wordWrappedMiniLabel);
+                    if (GUILayout.Button(new GUIContent("Forget", "Ask about this dialog again"), GUILayout.Width(70)))
+                    {
+                        s.dialogRules.RemoveAt(i);
+                        s.SaveAndNotify();
+                        GUIUtility.ExitGUI();
+                    }
+                }
             }
         }
 

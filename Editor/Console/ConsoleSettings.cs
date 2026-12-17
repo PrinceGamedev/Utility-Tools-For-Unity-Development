@@ -96,6 +96,9 @@ namespace UtilityTools.AIConsole
         public bool aiCommandsEnabled = true;
         public bool aiAllowMenuCommands;
         public bool aiAllowCallCommands;
+        public bool aiAllowDialogAnswers;
+        /// <summary>Dialogs answered the same way every time (the user chose that over fixing their cause).</summary>
+        public List<DialogRule> dialogRules = new List<DialogRule>();
         public bool agentAutoUpdate = true;
 
         public static event Action Changed;

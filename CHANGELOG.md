@@ -6,6 +6,15 @@ All notable changes to this package are documented here. Both the package and ea
 `## [x.y.z]` is the **package** release you install. Inside each release, `### Feature x.y.z` is that
 **feature's** own version; features not listed are unchanged.
 
+## [2.0.1] - 2026-12-18
+
+### AI Console 1.6.2
+Found by a token benchmark (120 checks in Unity, 144 agent runs).
+- **`errors.md` lists every compile error.** It used to stop at "Groups in errors.md" (10 by default), so with 20
+  compile errors an agent saw only the first 10 (the heading still said 20). Every compile error must be fixed before
+  anything runs, so all of them are now listed, up to 200; past that, a last line says how many more there are and
+  where to find them (`session.jsonl`, `"k":"compile-error"`). "Groups in errors.md" now limits runtime error groups only.
+
 ## [2.0.0] - 2026-12-17
 
 **Breaking: the package has a new ID.** It was `com.gameyogi.utilitytools`; it is now **`com.utilitytools.core`**, and the

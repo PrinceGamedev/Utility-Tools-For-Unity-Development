@@ -26,6 +26,17 @@ The Console replacement that people and AI agents both read, and the file interf
 | [Editor tools](editor-tools.md) | Scene switcher, shortcuts, time scale, asset actions |
 | [Running the tests](testing.md) | How to run the package's tests and what they cover |
 
+## Examples
+
+Real workflows, with the prompts that were used.
+
+| Page | What it shows |
+|------|----------------|
+| [Fix compile and runtime errors](examples/fix-errors.md) | Read status, fix, refresh, play, and ask you to reproduce a bug |
+| [Build a UI screen from a reference image](examples/ui-setup-from-reference.md) | Mock-up and sprites in, finished screen out, with a skill file to copy |
+| [Take store screenshots without UI](examples/store-screenshots.md) | Exact store sizes, no UI, interesting moments from different levels |
+| [Several agents at once](examples/several-agents.md) | Hello, keys, messages, refused duplicate names, handover |
+
 ## Background
 
 | Page | What it covers |

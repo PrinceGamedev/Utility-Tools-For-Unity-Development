@@ -11,7 +11,7 @@ Thanks for helping. Every kind of help counts, including bug reports, questions 
 | Benchmark numbers from your project, machine or agent | Open an issue with the **Benchmark result** form |
 | A fix or a feature you've built | Send a pull request (see below) |
 
-Not sure if something is a bug? Open an issue anyway.
+Not sure if something is a bug? Open an issue anyway, or email **gamedeveloper.prince@gmail.com**.
 
 ## Set up for development
 

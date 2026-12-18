@@ -91,6 +91,61 @@ namespace UtilityTools.Tests
             }
         }
 
+        private static List<ConsoleEntry> CompileErrors(int count)
+        {
+            var list = new List<ConsoleEntry>();
+            for (int i = 0; i < count; i++)
+                list.Add(new ConsoleEntry
+                {
+                    kind = EntryKind.CompileError, file = "Assets/Broken.cs", line = i + 1, column = 5,
+                    message = $"Assets/Broken.cs({i + 1},5): error CS0103: The name 'Missing{i}' does not exist"
+                });
+            return list;
+        }
+
+        // Found by the token benchmark: with 20 compile errors errors.md listed only the first 10 ("Groups in errors.md").
+        [Test]
+        public void IssuesDigest_ListsEveryCompileError_NotOnlyTheGroupLimit()
+        {
+            var saved = new List<ConsoleEntry>(ConsoleStore.CompileIssues);
+            try
+            {
+                ConsoleStore.SetCompileIssues(CompileErrors(25));
+                string digest = AIFormat.IssuesDigest(topGroups: 10, userFrames: 3);
+
+                StringAssert.Contains("## Compile errors (25)", digest);
+                for (int i = 0; i < 25; i++) StringAssert.Contains($"'Missing{i}'", digest);
+                StringAssert.DoesNotContain(" more: search session.jsonl", digest);
+            }
+            finally
+            {
+                ConsoleStore.SetCompileIssues(saved);
+                ConsoleStore.ForgetDismissedCompileIssues();
+            }
+        }
+
+        [Test]
+        public void IssuesDigest_CapsAFloodOfCompileErrors_AndSaysHowManyMore()
+        {
+            var saved = new List<ConsoleEntry>(ConsoleStore.CompileIssues);
+            try
+            {
+                int total = AIFormat.MaxCompileErrorsListed + 5;
+                ConsoleStore.SetCompileIssues(CompileErrors(total));
+                string digest = AIFormat.IssuesDigest(topGroups: 10, userFrames: 3);
+
+                StringAssert.Contains($"## Compile errors ({total})", digest);
+                StringAssert.Contains($"'Missing{AIFormat.MaxCompileErrorsListed - 1}'", digest);
+                StringAssert.DoesNotContain($"'Missing{AIFormat.MaxCompileErrorsListed}'", digest);
+                StringAssert.Contains("- … 5 more: search session.jsonl for \"k\":\"compile-error\"", digest);
+            }
+            finally
+            {
+                ConsoleStore.SetCompileIssues(saved);
+                ConsoleStore.ForgetDismissedCompileIssues();
+            }
+        }
+
         [TestCase("Library/ScriptAssemblies/Assembly-CSharp.dll", "Assembly-CSharp")]
         [TestCase("UtilityTools.Editor.dll", "UtilityTools.Editor")]
         [TestCase("Game", "Game")]

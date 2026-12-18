@@ -47,7 +47,7 @@ plus **Logs without a tag** and **Errors and exceptions (any tag)**. See
 | Write AI files | Writes `status.txt`, `errors.md`, `session.jsonl` and the rest for agents |
 | Folder (project-relative) | Default `Logs/AIConsole` (git-ignored by Unity's default `.gitignore`) |
 | Include info logs in session.jsonl | Off = only warnings, errors, compile messages and markers |
-| Groups in errors.md | How many error groups are listed (warnings get half) |
+| Groups in errors.md | How many runtime error groups are listed (warnings get half). Compile errors are always listed in full (up to 200) |
 | Frames per group | Project stack frames shown per error group |
 | Rotate session.jsonl at (MB) | Starts a new file when it gets this big |
 

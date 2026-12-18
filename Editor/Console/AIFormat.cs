@@ -18,6 +18,9 @@ namespace UtilityTools.AIConsole
         public const int SchemaVersion = 1;
         private const int MaxMessageChars = 2000;
         private const int MaxDigestLineChars = 200;
+        // Every compile error must be fixed before anything runs, so errors.md lists them all; this only guards
+        // against a pathological flood (a broken shared file can produce thousands).
+        internal const int MaxCompileErrorsListed = 200;
         private const int MaxJsonFrames = 8;
 
         public static string Iso(long ticks) =>
@@ -84,9 +87,12 @@ namespace UtilityTools.AIConsole
             if (compileErrors.Count > 0)
             {
                 sb.Append("\n## Compile errors (").Append(compileErrors.Count).Append(")\n");
-                foreach (var e in compileErrors.Take(topGroups))
+                foreach (var e in compileErrors.Take(MaxCompileErrorsListed))
                     sb.Append("- #").Append(e.id).Append(' ').Append(e.file).Append(':').Append(e.line)
                         .Append(':').Append(e.column).Append(" — ").Append(Clip(CompilerText(e), MaxDigestLineChars)).Append('\n');
+                if (compileErrors.Count > MaxCompileErrorsListed)
+                    sb.Append("- … ").Append(compileErrors.Count - MaxCompileErrorsListed)
+                        .Append(" more: search session.jsonl for \"k\":\"compile-error\"\n");
             }
 
             AppendGroups(sb, "Errors", g => g.Latest.IsError && !g.Latest.IsCompile, topGroups, userFrames);

@@ -17,6 +17,10 @@ namespace UtilityTools.AIConsole
         public string lastCommand;
         public bool lastFailed;
         public List<string> saved = new List<string>(); // newest last
+        public string session;    // code of the session using this name (from a `session <code>` line)
+        public string handover;   // what the last session left for the next one (`handover <text>`)
+        public long handoverTicks;
+        public string lastState;  // compile/error state after its last batch, e.g. "ok" or "2 compile errors"
     }
 
     [Serializable]
@@ -71,8 +75,10 @@ namespace UtilityTools.AIConsole
     {
         /// <summary>No command for this long and no keys: the agent is shown as gone.</summary>
         internal static readonly TimeSpan ActiveFor = TimeSpan.FromMinutes(30);
-        /// <summary>Gone agents are dropped from the file after this long.</summary>
-        internal static readonly TimeSpan ForgetAfter = TimeSpan.FromHours(4);
+        /// <summary>Gone agents (and their handovers) are dropped from the file after this long.</summary>
+        internal static readonly TimeSpan ForgetAfter = TimeSpan.FromDays(7);
+        internal const int MaxHandoverChars = 400;
+        internal const int PastWorkShown = 2;
         internal const int MaxMessages = 20;
         internal const int MessagesShown = 8;
         internal const int MaxSaved = 6;
@@ -102,10 +108,104 @@ namespace UtilityTools.AIConsole
             a.lastFailed = false;
         }
 
-        internal static void Finished(BoardState state, string agent, bool failed)
+        internal static void Finished(BoardState state, string agent, bool failed, string endState = null)
         {
             var a = Find(state, agent);
-            if (a != null) a.lastFailed = failed;
+            if (a == null) return;
+            a.lastFailed = failed;
+            if (endState != null) a.lastState = endState;
+        }
+
+        /// <summary>
+        /// Checks the session code of a request. A name in use by another session that is still active is refused,
+        /// so two sessions never share keys, messages and a board row; a name whose session has been gone for a while
+        /// is taken over (<paramref name="note"/> says so, with its handover). No code: no check (older agents).
+        /// </summary>
+        internal static string CheckSession(BoardState state, string agent, string code, DateTime now, KeyState keys, out string note)
+        {
+            note = null;
+            if (string.IsNullOrEmpty(code) || string.IsNullOrEmpty(agent)) return null;
+            var a = Find(state, agent);
+            if (a == null)
+            {
+                a = Ensure(state, agent, now);
+                a.session = code;
+                return null;
+            }
+
+            if (string.IsNullOrEmpty(a.session) || a.session == code)
+            {
+                a.session = code;
+                return null;
+            }
+
+            if (IsActive(a, now, keys))
+                return $"refused: the agent name `{agent}` is in use by another session (last command {Ago(a.lastTicks, now)}" +
+                       (string.IsNullOrEmpty(a.task) ? "" : $", task \"{a.task}\"") + ") — pick another name for your request files";
+
+            note = $"note: took over the name `{agent}` from an earlier session (last seen {Ago(a.lastTicks, now)})" +
+                   (string.IsNullOrEmpty(a.handover) ? "" : $"; it left: \"{a.handover}\"");
+            a.session = code;
+            return null;
+        }
+
+        /// <summary>What this session leaves for the next one working on the task.</summary>
+        internal static string Handover(BoardState state, string agent, string text, DateTime now)
+        {
+            text = Clip(OneLine(text), MaxHandoverChars);
+            if (text.Length == 0) return null;
+            var a = Ensure(state, agent, now);
+            a.handover = text;
+            a.handoverTicks = now.Ticks;
+            a.lastTicks = now.Ticks;
+            return "saved — a later session gets it with `hello` on the same task (kept 7 days)";
+        }
+
+        /// <summary>Earlier work on the same task (or by the same name): its handover, what it saved, how it ended.</summary>
+        internal static List<string> PastWork(BoardState state, string agent, string task, DateTime now, KeyState keys)
+        {
+            var words = Words(task);
+            return state.agents
+                .Where(a => !string.IsNullOrEmpty(a.handover) || a.saved.Count > 0)
+                // A handover counts even while its session still looks active: it was often written just before closing.
+                .Where(a => a.name == agent
+                    ? !string.IsNullOrEmpty(a.handover)
+                    : TaskMatches(words, Words(a.task)) && (!string.IsNullOrEmpty(a.handover) || !IsActive(a, now, keys)))
+                .OrderByDescending(a => Math.Max(a.lastTicks, a.handoverTicks))
+                .Take(PastWorkShown)
+                .Select(a => DescribePast(a, now))
+                .ToList();
+        }
+
+        private static string DescribePast(BoardAgent a, DateTime now)
+        {
+            var parts = new List<string>();
+            if (!string.IsNullOrEmpty(a.handover)) parts.Add("left: \"" + a.handover + "\"");
+            if (a.saved.Count > 0) parts.Add("saved " + string.Join(", ", Enumerable.Reverse(a.saved).Select(ShortPath)));
+            if (!string.IsNullOrEmpty(a.lastState)) parts.Add("ended with " + a.lastState);
+            return $"{a.name} ({(string.IsNullOrEmpty(a.task) ? "no task" : a.task)}, {Ago(Math.Max(a.lastTicks, a.handoverTicks), now)}): " + string.Join("; ", parts);
+        }
+
+        internal static HashSet<string> Words(string text)
+        {
+            var set = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            if (string.IsNullOrEmpty(text)) return set;
+            var word = new StringBuilder();
+            foreach (char ch in text + " ")
+            {
+                if (char.IsLetterOrDigit(ch)) { word.Append(char.ToLowerInvariant(ch)); continue; }
+                if (word.Length >= 4) set.Add(word.ToString());
+                word.Clear();
+            }
+            return set;
+        }
+
+        /// <summary>Same task: they share a word of 4+ letters, and at least 40% of the shorter task's words.</summary>
+        internal static bool TaskMatches(HashSet<string> a, HashSet<string> b)
+        {
+            if (a.Count == 0 || b.Count == 0) return false;
+            int shared = a.Count(b.Contains);
+            return shared > 0 && shared * 10 >= Math.Min(a.Count, b.Count) * 4;
         }
 
         /// <summary>
@@ -121,6 +221,8 @@ namespace UtilityTools.AIConsole
                 now - new DateTime(a.lastTicks, DateTimeKind.Utc) < TimeSpan.FromMinutes(10))
                 warning = $" (note: `{agent}` was working on \"{a.task}\" {Ago(a.lastTicks, now)} — if that wasn't you, pick another agent name)";
 
+            var past = PastWork(state, agent, task.Length > 0 ? task : a?.task, now, keys);
+
             a = Ensure(state, agent, now);
             a.lastTicks = now.Ticks;
             if (task.Length > 0) a.task = task;
@@ -130,7 +232,8 @@ namespace UtilityTools.AIConsole
                 ? "no other agents are active"
                 : "other agents: " + string.Join("; ", others.Select(o => o.name + " (" + (string.IsNullOrEmpty(o.task) ? "no task given" : o.task) +
                                                                     KeysText(keys, o.name, ", holds ") + ")"));
-            return (task.Length > 0 ? "hello " + agent + ": \"" + a.task + "\"" : "hello " + agent) + " — " + who + warning;
+            string earlier = past.Count == 0 ? "" : " — earlier work on this: " + string.Join(" | ", past);
+            return (task.Length > 0 ? "hello " + agent + ": \"" + a.task + "\"" : "hello " + agent) + " — " + who + earlier + warning;
         }
 
         /// <summary>A message to one agent or to every other active agent; delivered with its next command.</summary>
@@ -235,6 +338,14 @@ namespace UtilityTools.AIConsole
             var gone = state.agents.Where(a => !IsActive(a, now, live.Keys)).OrderByDescending(a => a.lastTicks).Take(5).ToList();
             if (gone.Count > 0)
                 sb.Append("\nRecently gone: ").Append(string.Join(", ", gone.Select(a => a.name + " (" + Ago(a.lastTicks, now) + ")"))).Append('\n');
+
+            var handed = state.agents.Where(a => !string.IsNullOrEmpty(a.handover))
+                .OrderByDescending(a => a.handoverTicks).Take(5).ToList();
+            if (handed.Count > 0)
+            {
+                sb.Append("\n## Handovers (newest first)\n");
+                foreach (var a in handed) sb.Append("- ").Append(DescribePast(a, now)).Append('\n');
+            }
 
             if (state.messages.Count > 0)
             {

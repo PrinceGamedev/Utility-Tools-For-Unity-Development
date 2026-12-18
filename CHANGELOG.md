@@ -22,8 +22,14 @@ were doing. The new agents board shows them to each other, and to you.
 - **Errors come to the agent.** When something is wrong, `status.txt` lists up to 5 compile errors and the 3 newest error
   groups on short lines under the status line, and says how many more are in `errors.md`. Every command answer ends with
   the status, so after `refresh` an agent sees what broke without reading another file (one step less per fix).
+- **Several sessions on one project.** Each session picks its own agent name and a session code (a line `session <code>` in
+  every request). If another session still uses the name, Unity refuses the request instead of letting the two share
+  keys, messages and a board row; a name gone for 30 minutes is taken over. The examples no longer use one shared name.
+- **Handover between sessions.** `handover <done; left>` leaves a note for the next session. `hello` with a similar task
+  shows earlier work: the note, files saved and how the last command ended. Kept 7 days and listed in `agents.md`.
 - The AI Console window's status bar shows **● N agents**: hover for the list, click for one line per agent.
-- The managed section in agent files (v9) tells agents to start with `hello`; run **Set up** to update it.
+- The managed section in agent files (v11) tells agents to pick a unique name and session code, start with `hello` and
+  end with `handover`; run **Set up** to update it.
 
 ## [2.0.1] - 2026-12-18
 

@@ -25,21 +25,17 @@ namespace UtilityTools.AIConsole
     {
         // ---------- Notes for agents ----------
 
-        private static readonly Dictionary<string, List<string>> s_Inbox = new Dictionary<string, List<string>>(StringComparer.Ordinal);
-
+        // Kept by the agents board, on disk, so a domain reload between the event and the agent's next command loses nothing.
         internal static void Tell(string agent, string note)
         {
             if (string.IsNullOrEmpty(agent) || agent == KeyEnforcement.User) return;
-            if (!s_Inbox.TryGetValue(agent, out var notes)) s_Inbox[agent] = notes = new List<string>();
-            if (!notes.Contains(note)) notes.Add(note);
+            AgentBoardService.AddNote(agent, note);
         }
 
         /// <summary>Called when the agent's batch starts: its notes go into the result of its first command.</summary>
         internal static void Deliver(string agent)
         {
-            if (agent == null || !s_Inbox.TryGetValue(agent, out var notes) || notes.Count == 0) return;
-            foreach (var note in notes) AICommands.NoteSaveInfo("note: " + note);
-            notes.Clear();
+            if (agent != null) AgentBoardService.Deliver(agent);
         }
 
         // ---------- Compile errors, by key holder (T7) ----------

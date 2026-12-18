@@ -96,6 +96,7 @@ namespace UtilityTools.AIConsole
             try { KeyRevisions.Sync(State); } // a new holder's "seen" copy is taken when it gets the key
             catch (Exception e) { Debug.LogWarning("[UtilityTools] AI Console could not keep key snapshots: " + e.Message); }
             if (!string.IsNullOrEmpty(marker)) ConsoleCapture.AddMarker(marker);
+            AgentBoardService.MarkDirty(); // the board shows keys too
             AIBridge.Flush(true); // status.txt shows keys=…
         }
 

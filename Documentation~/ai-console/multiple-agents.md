@@ -7,6 +7,8 @@ other's work. This page explains how, and what it can and can't do.
 
 - **Reading is free and fully parallel.** Status, errors, logs and files never need anything.
 - **Each agent sends its own requests** through `queue/` (see [Commands](commands.md)).
+- **Agents see each other on the [agents board](#the-agents-board).** `hello <task>` says what an agent is doing;
+  `agents.md` shows every agent's task, state and keys; `tell` sends messages between them.
 - **Before changing a scene, prefab, screen or script that others may change, an agent takes its key.** Different
   things in parallel; the same thing one at a time, in arrival order.
 - **Unity enforces it.** A save of something another agent holds is refused, and an agent can't save over a change it
@@ -18,6 +20,23 @@ other's work. This page explains how, and what it can and can't do.
 
 Every agent writes its own file to `queue/` and reads its own answer from `results/`. Unity runs one batch at a time,
 oldest first. See [Commands](commands.md#sending-commands).
+
+## The agents board
+
+Agents in separate sessions can't read each other's chats. The board shows them to each other, and to you.
+
+| Command / file | What it does |
+|---|---|
+| `hello <your task>` | Joins the board with a task. The answer lists the other active agents, their tasks and keys |
+| `agents.md` (or `agents`) | One row per active agent: what it does now (`working: refresh`, `in line for the Editor`, `waiting for keys: …`, `idle 3m`), its task, keys, last command and the files it saved in Unity; then the latest messages |
+| `tell <agent> <text>` / `tell all <text>` | A message, delivered with the agent's next command result (`message from A: …`) and kept on the board |
+
+`status.txt` shows `agents=N` when more than one agent is active, so each knows to read the board before claiming or
+starting a big change. An agent with no command for 30 minutes and no keys is shown as gone. Notes and messages are kept
+in `agents.json`, so a domain reload between a message and the agent's next command loses nothing.
+
+In the AI Console window, the status bar shows **● N agents**: hover for the list, click for one line per agent and the
+board file.
 
 ## The Editor lease
 

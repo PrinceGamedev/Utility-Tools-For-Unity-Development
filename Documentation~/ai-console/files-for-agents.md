@@ -23,6 +23,7 @@ state=errors mode=play compile=ok compiled_at=2026-10-28T12:01:33.120Z compile_e
 | `last_id` | The newest entry id |
 | `queue`, `lease` | Requests waiting; who holds the Editor lease (see [Several agents](multiple-agents.md)) |
 | `keys`, `waiting` | Keys held and agents waiting, shown only when there are any |
+| `agents` | Active agents, shown only when more than one: read `agents.md` |
 | `ask=pending` | An agent asked you something and you haven't answered yet |
 | `commands=running` | A batch is running |
 
@@ -64,6 +65,7 @@ Search it for `"id":812`, or read the lines after a known `last_id`. Never read 
 | `out/` | Long command output (inspect, run, changes) |
 | `shots/`, `tests/` | Screenshots and test results |
 | `lease.json`, `keys.json` | Who holds the Editor lease and which keys (see [Several agents](multiple-agents.md)) |
+| `agents.md`, `agents.json` | The [agents board](multiple-agents.md#the-agents-board): who works on what, messages between agents |
 | `dialog.txt`, `dialog-result.txt`, `dialogs-seen.txt` | Answering dialogs (see [Dialogs and a busy Editor](dialogs-and-busy.md)) |
 
 ## Why files and not a server

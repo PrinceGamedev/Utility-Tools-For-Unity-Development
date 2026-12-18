@@ -6,6 +6,22 @@ All notable changes to this package are documented here. Both the package and ea
 `## [x.y.z]` is the **package** release you install. Inside each release, `### Feature x.y.z` is that
 **feature's** own version; features not listed are unchanged.
 
+## [2.1.0] - 2026-12-18
+
+### AI Console 1.7.0
+**Agents see each other.** Agents in separate sessions couldn't read each other's chats, so each guessed what the others
+were doing. The new agents board shows them to each other, and to you.
+- **`hello <your task>`** joins the board. The answer lists the other active agents, their tasks and keys. It warns when
+  the agent name was just used by another session with a different task.
+- **`agents.md`** (or `agents`): one row per active agent — what it does now (`working: refresh`, `in line for the Editor`,
+  `waiting for keys: …`, `idle 3m`), its task, keys, last command and the files it saved in Unity — then the latest
+  messages. `status.txt` shows `agents=N` when more than one agent is active.
+- **`tell <agent|all> <text>`** sends a message, delivered with the agent's next command result and kept on the board.
+- Notes for agents (a prefab used in your scene changed, a file you hold changed outside Unity) are now kept on disk in
+  `agents.json`, so a domain reload before the agent's next command no longer loses them.
+- The AI Console window's status bar shows **● N agents**: hover for the list, click for one line per agent.
+- The managed section in agent files (v9) tells agents to start with `hello`; run **Set up** to update it.
+
 ## [2.0.1] - 2026-12-18
 
 ### AI Console 1.6.2

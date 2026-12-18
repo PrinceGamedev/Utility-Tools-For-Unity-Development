@@ -1,0 +1,27 @@
+name: Benchmark result
+description: Share numbers from your own project, machine or agent
+labels: [benchmark]
+body:
+  - type: markdown
+    attributes:
+      value: "Thanks! Results from other setups make the [benchmarks](https://github.com/PrinceGamedev/Utility-Tools-For-Unity-Development/blob/main/Documentation~/benchmarks.md) more trustworthy. Bad results are just as welcome as good ones."
+  - type: textarea
+    id: setup
+    attributes:
+      label: Setup
+      description: Unity version, project size, OS, RAM, agent and model.
+    validations:
+      required: true
+  - type: textarea
+    id: method
+    attributes:
+      label: What you measured and how
+    validations:
+      required: true
+  - type: textarea
+    id: results
+    attributes:
+      label: Results
+      description: Numbers, with and without the AI Console if you have both.
+    validations:
+      required: true

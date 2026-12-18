@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="400" viewBox="0 0 760 400" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+<rect x="0.5" y="0.5" width="759" height="399" rx="10" fill="#ffffff" stroke="#d9d9d9"/>
+<text x="24.0" y="36.0" font-size="19" fill="#191919" text-anchor="start" font-weight="600">How often old, already-fixed errors show up</text>
+<text x="24.0" y="60.0" font-size="13" fill="#666666" text-anchor="start" font-weight="400">120 checks across real compile and runtime errors (lower is better)</text>
+<line x1="70" x2="730" y1="338.0" y2="338.0" stroke="#e6e6e6" stroke-width="1"/>
+<text x="62.0" y="342.0" font-size="11.5" fill="#666666" text-anchor="end" font-weight="400">0</text>
+<line x1="70" x2="730" y1="284.5" y2="284.5" stroke="#e6e6e6" stroke-width="1"/>
+<text x="62.0" y="288.5" font-size="11.5" fill="#666666" text-anchor="end" font-weight="400">30</text>
+<line x1="70" x2="730" y1="231.0" y2="231.0" stroke="#e6e6e6" stroke-width="1"/>
+<text x="62.0" y="235.0" font-size="11.5" fill="#666666" text-anchor="end" font-weight="400">60</text>
+<line x1="70" x2="730" y1="177.5" y2="177.5" stroke="#e6e6e6" stroke-width="1"/>
+<text x="62.0" y="181.5" font-size="11.5" fill="#666666" text-anchor="end" font-weight="400">90</text>
+<line x1="70" x2="730" y1="124.0" y2="124.0" stroke="#e6e6e6" stroke-width="1"/>
+<text x="62.0" y="128.0" font-size="11.5" fill="#666666" text-anchor="end" font-weight="400">120</text>
+<line x1="70" x2="730" y1="338" y2="338" stroke="#bdbdbd" stroke-width="1"/>
+<text x="24.0" y="110.0" font-size="11.5" fill="#666666" text-anchor="start" font-weight="400">of 120 checks</text>
+
+<text x="152.5" y="331.0" font-size="12.5" fill="#191919" text-anchor="middle" font-weight="600">0</text>
+<text x="152.5" y="360.0" font-size="13" fill="#191919" text-anchor="middle" font-weight="400">AI Console</text>
+<path d="M289.5,338.0 V277.8 Q289.5,273.8 293.5,273.8 H341.5 Q345.5,273.8 345.5,277.8 V338.0 Z" fill="#f47230"/>
+<text x="317.5" y="266.8" font-size="12.5" fill="#191919" text-anchor="middle" font-weight="600">36</text>
+<text x="317.5" y="360.0" font-size="13" fill="#191919" text-anchor="middle" font-weight="400">Last 200 lines</text>
+<path d="M454.5,338.0 V131.6 Q454.5,127.6 458.5,127.6 H506.5 Q510.5,127.6 510.5,131.6 V338.0 Z" fill="#f47230"/>
+<text x="482.5" y="120.6" font-size="12.5" fill="#191919" text-anchor="middle" font-weight="600">118</text>
+<text x="482.5" y="360.0" font-size="13" fill="#191919" text-anchor="middle" font-weight="400">grep for errors</text>
+<path d="M619.5,338.0 V131.6 Q619.5,127.6 623.5,127.6 H671.5 Q675.5,127.6 675.5,131.6 V338.0 Z" fill="#f47230"/>
+<text x="647.5" y="120.6" font-size="12.5" fill="#191919" text-anchor="middle" font-weight="600">118</text>
+<text x="647.5" y="360.0" font-size="13" fill="#191919" text-anchor="middle" font-weight="400">Whole log</text>
+<text x="24.0" y="386.0" font-size="11.5" fill="#666666" text-anchor="start" font-weight="400">An agent that sees a fixed error tries to fix it again. The AI Console only shows what is true now.</text>
+</svg>

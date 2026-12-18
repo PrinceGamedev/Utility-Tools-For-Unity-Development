@@ -10,7 +10,8 @@ The main tool is the **AI Console**. It works with any agent that can read and w
 Cursor, Copilot, Gemini, Aider and others. The package also includes ULog logging and a few small Editor tools.
 
 > **Free and open source (MIT).** Please try it and tell me what breaks, what's missing, or what you'd change:
-> [open an issue](https://github.com/PrinceGamedev/Utility-Tools-For-Unity-Development/issues). Every suggestion is read.
+> [open an issue](https://github.com/PrinceGamedev/Utility-Tools-For-Unity-Development/issues) or email
+> **gamedeveloper.prince@gmail.com**. Every suggestion is read.
 
 ---
 
@@ -69,12 +70,46 @@ Several agents can work in one project at once:
 | **🎮 Drive Unity** | 20+ commands: `refresh`, `play` / `stop`, `test`, `screenshot`, `inspect`, `scene open`, and `run` for your own `[AgentCommand]` methods… |
 | **👥 Work together** | Several agents in one project. Each has its own queue. They share an Editor lease and **keys** for scenes, prefabs and files, and an **agents board** with messages, session names and handover notes |
 | **🚧 Never stuck** | Says when Unity is blocked or busy (a dialog, a compile, an import). Agents can answer dialogs, and the answers can be remembered |
-| **🙋 Ask you** | `ask` shows a card in the window and waits for your reply |
+| **🙋 Ask you, and record** | For jobs that are costly or confusing for an agent, it asks you to do them, and gets back the logs written while you did. See below |
 | **⚡ One-click setup** | Writes a short section into `CLAUDE.md`, `AGENTS.md`, `GEMINI.md`, Copilot and Cursor rules |
+
+### 🙋 When a job is easier for you, the agent asks you
+
+Some jobs burn tokens or go wrong when an agent tries them through code, for example:
+- setting up a UI layout;
+- dragging references in the Inspector;
+- playing a level to reproduce a bug;
+- judging whether something *feels* right.
+
+For those, the agent sends one line:
+
+```
+ask Start level 3 and drop a block on the edge, then press Done
+```
+
+1. A card with that instruction appears at the top of the AI Console, with **Done**, **Can't do it** and an optional note.
+2. You do the job in Unity as usual.
+3. While you work, the console **records every log** you trigger.
+4. When you press **Done**, the agent gets your note plus exactly those logs (`logs=#a..#b`). It reads your
+   reproduction and nothing else.
+
+You do the quick job that would cost the agent many turns, and the agent still sees what happened.
+
+### 💡 Examples
+
+Real workflows, with the prompts that were used:
+
+| Example | What it shows |
+|---|---|
+| [Fix compile and runtime errors](Documentation~/examples/fix-errors.md) | The everyday loop: read one status line, fix, `refresh`, play and check. Ask you to reproduce a bug, and get back only those logs |
+| [Build a UI screen from a reference image](Documentation~/examples/ui-setup-from-reference.md) | Give the agent the artist's mock-up and sprites. It builds the screen with a builder script, checks it with screenshots, and asks you only for what needs a human eye. Includes a skill file you can copy |
+| [Take store screenshots without UI](Documentation~/examples/store-screenshots.md) | The agent studies the game, picks levels and moments, hides the UI and captures every store size. Taken from three real games |
+| [Several agents at once](Documentation~/examples/several-agents.md) | Three windows on one project: hello, keys before shared files, messages, a refused duplicate name, handover to the next session |
 
 **For you,** it replaces Unity's Console window:
 - search, tags and grouped repeats;
 - double-click a row to open the code;
+- **Copy for AI** on any log, to paste into a chat;
 - which agent is doing what, live.
 
 Tested on Unity 6 (6000.1). APIs target Unity **2021.3+**. The AI Console is Editor-only. Only the small
@@ -148,7 +183,7 @@ Full documentation, one page per topic: **[Documentation~/README.md](Documentati
 | [Files for agents](Documentation~/ai-console/files-for-agents.md) | [The `[Button]` attribute](Documentation~/button.md) |
 | [Setting up agents](Documentation~/ai-console/agent-setup.md) | [Editor tools](Documentation~/editor-tools.md) |
 | [Commands](Documentation~/ai-console/commands.md) | [Running the tests](Documentation~/testing.md) |
-| [Several agents at once](Documentation~/ai-console/multiple-agents.md) | [**Benchmarks**](Documentation~/benchmarks.md) |
+| [Several agents at once](Documentation~/ai-console/multiple-agents.md) | [**Benchmarks**](Documentation~/benchmarks.md) · [**Examples**](#-examples) |
 | [Dialogs and a busy Editor](Documentation~/ai-console/dialogs-and-busy.md) | [Design: several agents in one project](Documentation~/design/agent-resource-keys.md) |
 | [Settings](Documentation~/ai-console/settings.md) | [Versioning](VERSIONING.md) |
 | [Troubleshooting](Documentation~/ai-console/troubleshooting.md) | [Changelog](CHANGELOG.md) |
@@ -162,6 +197,7 @@ This project is open to everyone. What helps most right now:
 - **Try it and report what happens:** bugs, confusing parts, and which agent and Unity version you use. Use
   [Issues](https://github.com/PrinceGamedev/Utility-Tools-For-Unity-Development/issues).
 - **Share your numbers:** benchmark results from other projects, machines or agents.
+- **Tell me directly:** email **gamedeveloper.prince@gmail.com**.
 - **Suggest or build features:** [CONTRIBUTING.md](CONTRIBUTING.md) explains how to set up, test and send a pull request.
 
 ## 📦 Structure

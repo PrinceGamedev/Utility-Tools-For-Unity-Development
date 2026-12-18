@@ -61,6 +61,7 @@ namespace UtilityTools.AIConsole
             sb.Append(" unity=").Append(Application.unityVersion);
             sb.Append(" updated=").Append(IsoNow());
             sb.Append('\n');
+            if (editorRunning && (ConsoleStore.CompileErrorCount > 0 || ConsoleStore.ErrorCount > 0)) sb.Append(CurrentProblemLines());
             return sb.ToString();
         }
 
@@ -171,6 +172,58 @@ namespace UtilityTools.AIConsole
             string m = e.message ?? "";
             int i = m.IndexOf("): ", StringComparison.Ordinal);
             return i > 0 && i < 260 ? m.Substring(i + 3) : m;
+        }
+
+        // ---------- Problems under the status line ----------
+        internal const int StatusCompileLines = 5;
+        internal const int StatusGroupLines = 3;
+        private const int ProblemLineChars = 160;
+
+        /// <summary>
+        /// A few short lines under the status line when something is wrong, so an agent learns what broke from the file
+        /// (or command answer) it reads anyway; errors.md stays the full list. Empty when there is nothing to show.
+        /// </summary>
+        internal static string ProblemLines(IReadOnlyList<ConsoleEntry> compileErrors, IEnumerable<EntryGroup> errorGroups,
+            int maxCompile = StatusCompileLines, int maxGroups = StatusGroupLines)
+        {
+            var sb = new StringBuilder();
+            foreach (var e in compileErrors.Take(maxCompile))
+                sb.Append("- ").Append(e.file).Append(':').Append(e.line).Append(':').Append(e.column).Append(' ')
+                    .Append(Clip(CompilerText(e), ProblemLineChars)).Append('\n');
+
+            var groups = errorGroups.OrderByDescending(g => g.Latest.id).ToList();
+            foreach (var g in groups.Take(maxGroups))
+            {
+                var e = g.Latest;
+                sb.Append("- ").Append(e.KindName);
+                if (g.Count > 1) sb.Append(" ×").Append(g.Count);
+                sb.Append(' ').Append(Clip(e.FirstLine, ProblemLineChars));
+                foreach (var f in e.Frames)
+                {
+                    if (!f.IsUser || f.File == null) continue;
+                    sb.Append(" (").Append(f.File).Append(':').Append(f.Line).Append(')');
+                    break;
+                }
+                sb.Append('\n');
+            }
+
+            int moreCompile = Math.Max(0, compileErrors.Count - maxCompile), moreGroups = Math.Max(0, groups.Count - maxGroups);
+            if (moreCompile > 0 || moreGroups > 0)
+            {
+                var more = new List<string>();
+                if (moreCompile > 0) more.Add(moreCompile + " more compile error" + (moreCompile == 1 ? "" : "s"));
+                if (moreGroups > 0) more.Add(moreGroups + " more error group" + (moreGroups == 1 ? "" : "s"));
+                sb.Append("- … ").Append(string.Join(", ", more)).Append(" in errors.md\n");
+            }
+
+            return sb.ToString();
+        }
+
+        private static string CurrentProblemLines()
+        {
+            var compileErrors = ConsoleStore.CompileIssues.Where(e => e.kind == EntryKind.CompileError).ToList();
+            var groups = ConsoleStore.Groups.Values.Where(g => g.Latest.IsError && !g.Latest.IsCompile);
+            return ProblemLines(compileErrors, groups);
         }
 
         // ---------- Copy for AI ----------
@@ -322,8 +375,11 @@ Utility Tools {UtilityToolsInfo.PackageVersion} · AI Console {UtilityToolsInfo.
 Live data from the Unity Editor. Cheapest first:
 
 1. `{folder}/status.txt` — one line: state (ok|errors|compiling|compile-failed|closed), mode, compile,
-   compile_errors, errors, warnings, last_id, updated. Check this before anything else.
-2. `{folder}/errors.md` — only when status shows problems: compile errors, then error/warning groups
+   compile_errors, errors, warnings, last_id, updated. Check this before anything else. When something is wrong,
+   up to 5 compile errors and the 3 newest error groups follow on short lines (`- Assets/Grid.cs:12:5 error CS0103: …`),
+   then `- … N more … in errors.md` if there are more. Every command answer ends with the same status, so after
+   `refresh` you see what broke without opening another file.
+2. `{folder}/errors.md` — the full list: every compile error, then error/warning groups
    (newest first). `#id` = entry id, `×N` = repeats, `at` lines are frames in project code only.
 3. `{folder}/session.jsonl` — one JSON object per entry, for details: search for `""id"":812` or read
    lines after a known last_id. Keys: id, t (UTC), k (log|warning|error|exception|assert|

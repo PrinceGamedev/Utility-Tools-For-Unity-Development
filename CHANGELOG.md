@@ -19,6 +19,9 @@ were doing. The new agents board shows them to each other, and to you.
 - **`tell <agent|all> <text>`** sends a message, delivered with the agent's next command result and kept on the board.
 - Notes for agents (a prefab used in your scene changed, a file you hold changed outside Unity) are now kept on disk in
   `agents.json`, so a domain reload before the agent's next command no longer loses them.
+- **Errors come to the agent.** When something is wrong, `status.txt` lists up to 5 compile errors and the 3 newest error
+  groups on short lines under the status line, and says how many more are in `errors.md`. Every command answer ends with
+  the status, so after `refresh` an agent sees what broke without reading another file (one step less per fix).
 - The AI Console window's status bar shows **● N agents**: hover for the list, click for one line per agent.
 - The managed section in agent files (v9) tells agents to start with `hello`; run **Set up** to update it.
 

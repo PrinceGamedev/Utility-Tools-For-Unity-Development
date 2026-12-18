@@ -333,7 +333,7 @@ namespace UtilityTools.AIConsole
                         if (EditorApplication.isPlaying) { Finish(c, true, "already in Play Mode"); return; }
                         if (ConsoleStore.CompileErrorCount > 0 || EditorUtility.scriptCompilationFailed)
                         {
-                            Finish(c, false, "compile errors block Play Mode — read errors.md");
+                            Finish(c, false, "compile errors block Play Mode — listed under status below");
                             return;
                         }
                         Save();
@@ -436,7 +436,7 @@ namespace UtilityTools.AIConsole
                     if (ConsoleStore.LastCompileTicks > c.baselineTicks)
                     {
                         int errors = ConsoleStore.CompileErrorCount;
-                        Finish(c, errors == 0, (errors == 0 ? "compiled" : $"compile failed: {errors} error(s) — read errors.md" + KeyCoordination.CompileErrorOwners(s_Batch.agent)) + Took(elapsed));
+                        Finish(c, errors == 0, (errors == 0 ? "compiled" : $"compile failed: {errors} error(s) — listed under status below" + KeyCoordination.CompileErrorOwners(s_Batch.agent)) + Took(elapsed));
                     }
                     else if (!c.compileSeen && elapsed > CompileGrace)
                     {
@@ -452,7 +452,7 @@ namespace UtilityTools.AIConsole
                     if (EditorApplication.isPlaying && !EditorApplication.isCompiling)
                         Finish(c, true, "mode=play" + Took(elapsed));
                     else if (!EditorApplication.isPlayingOrWillChangePlaymode && elapsed > TimeSpan.FromSeconds(3))
-                        Finish(c, false, "Unity did not enter Play Mode — read errors.md");
+                        Finish(c, false, "Unity did not enter Play Mode — errors under status below");
                     else if (elapsed > TimeSpan.FromMinutes(2))
                         Finish(c, false, "timed out entering Play Mode");
                     return;

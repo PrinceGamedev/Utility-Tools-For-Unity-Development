@@ -23,7 +23,7 @@ namespace UtilityTools.AIConsole
     internal static class AgentBlock
     {
         /// <summary>Bump when the section's wording changes; installed sections then show as outdated.</summary>
-        internal const int Version = 9;
+        internal const int Version = 10;
 
         internal const string BeginPrefix = "<!-- utilitytools:ai-console:begin";
         internal const string End = "<!-- utilitytools:ai-console:end -->";
@@ -41,8 +41,8 @@ $@"## Unity Editor console (Utility Tools AI Console)
 
 Unity mirrors its console and compile state into `{f}/`. Read these instead of asking the user for logs.
 
-- `status.txt` — one line (`state=ok|errors|compiling|compile-failed|closed|blocked|busy`, counts, `last_id`, `queue`, `lease`). Read it first and after every C# change.
-- `errors.md` — only when status shows problems: compile errors, then grouped errors/warnings.
+- `status.txt` — one line (`state=ok|errors|compiling|compile-failed|closed|blocked|busy`, counts, `last_id`, `queue`, `lease`) + short error lines when not ok. Read it first and after C# changes.
+- `errors.md` — the full error list with stack frames.
 - `session.jsonl` — one JSON entry per line; search it (`""id"":812`), never read it whole.
 
 Drive the Editor with your own request file, never a shared one: write `{f}/queue/<agent>_<n>.txt` (write `.tmp`, then rename), one command per line. The answer is `{f}/results/<same name>`; it is finished when it starts with `state=done`.
@@ -56,7 +56,7 @@ Commands: `refresh` (import+compile) · `compile` · `clear` · `play` · `stop`
 - Several agents: send `hello <your task>` first (lists who does what); `{f}/agents.md` shows everyone; `tell <agent|all> <text>` messages them.
 - Multi-step work (play → test → stop): `lease take <minutes> <task>` first (max 15), `lease release` after. Others' changing commands wait meanwhile.
 - Before changing a scene, prefab, prefab part (`file#Path`) or script others may touch: `claim <path> … [for <min>] [why <task>]`; `release` after. `waiting` → repeat the claim every ~10 s. Holding keys, you can't wait for more: release, then claim all at once.
-- Debug loop: edit → `refresh` → `errors.md` if not ok → fix.
+- Debug loop: edit → `refresh` → the answer ends with status and its errors → fix.
 - Need the user? `ask <short instruction>` (Done / Can't in the AI Console), then wait.
 - `state=blocked`: a Unity dialog stops everything. Tell the user its text and buttons; press one only if they choose it, by writing its label to `{f}/dialog.txt`. `seen=2` or more: it keeps coming back: suggest the permanent fix (`fix=`); if they'd rather not, add a line `remember` to answer it so every time. `busy`: Unity is working; wait. `closed`: ask the user to open Unity.
 - Logging, tags and each command's detail: `{f}/AI-README.md`.

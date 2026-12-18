@@ -57,8 +57,27 @@ namespace UtilityTools.AIConsole
 
         internal static void Finished(string agent, bool failed)
         {
-            AgentBoard.Finished(State, agent, failed);
+            int compile = ConsoleStore.CompileErrorCount, errors = ConsoleStore.ErrorCount;
+            string end = compile == 0 && errors == 0 ? "no errors"
+                : string.Join(", ", new[] { compile > 0 ? compile + " compile error" + (compile == 1 ? "" : "s") : null,
+                                            errors > 0 ? errors + " error" + (errors == 1 ? "" : "s") : null }.Where(x => x != null));
+            AgentBoard.Finished(State, agent, failed, end);
             MarkDirty();
+        }
+
+        /// <summary>Null when the request may run; otherwise why not (another session uses the name).</summary>
+        internal static string CheckSession(string agent, string code, out string note)
+        {
+            string refusal = AgentBoard.CheckSession(State, agent, code, DateTime.UtcNow, ResourceKeyService.State, out note);
+            MarkDirty();
+            return refusal;
+        }
+
+        internal static string Handover(string agent, string text)
+        {
+            string answer = AgentBoard.Handover(State, agent, text, DateTime.UtcNow);
+            if (answer != null) MarkDirty();
+            return answer;
         }
 
         internal static string Hello(string agent, string task)
@@ -222,6 +241,21 @@ namespace UtilityTools.AIConsole
         public AgentVerbResult Start(AgentVerbCall call)
         {
             string text = AgentBoardService.Tell(call.Agent, call.Arg);
+            return text == null ? AgentVerbResult.Failure("usage: " + Usage) : AgentVerbResult.Success(text);
+        }
+
+        public AgentVerbResult Check(AgentVerbCall call) => AgentVerbResult.Failure("interrupted");
+    }
+
+    internal sealed class HandoverVerb : IAgentVerb
+    {
+        public string Name => "handover";
+        public string Usage => "handover <what is done, what is left> — for the next session on this task (shown by hello)";
+        public bool ReadOnly => true;
+
+        public AgentVerbResult Start(AgentVerbCall call)
+        {
+            string text = AgentBoardService.Handover(call.Agent, call.Arg);
             return text == null ? AgentVerbResult.Failure("usage: " + Usage) : AgentVerbResult.Success(text);
         }
 

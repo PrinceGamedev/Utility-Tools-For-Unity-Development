@@ -432,12 +432,15 @@ PowerShell:
 **Several agents — queue/ → results/**
 Agents working at the same time must not share commands.txt. Each agent writes its own request file
 `{folder}/queue/<agent>_<anything>.txt` (write `<name>.tmp`, then rename; `.tmp` files are ignored).
-The agent id is the text before the first `_`. Unity runs one batch at a time, oldest file first, and writes the
+The agent id is the text before the first `_`: pick one no other session uses (`ui-4821`), and a random session code
+(`s7f3k`) you put on a line `session <code>` in every request. Two sessions using one name would share keys, messages and
+a board row; with the code, Unity refuses the second (`refused: the agent name … is in use by another session`), and a
+name whose session has been gone 30 minutes is taken over. Unity runs one batch at a time, oldest file first, and writes the
 answer to `{folder}/results/<same name>`: same format as results.txt, with `agent=… request=…` on line 1.
 Your batch is finished when your request file is gone and your answer starts with `state=done`. Answers older
 than a day are deleted; `{folder}/history.jsonl` keeps one line per finished batch.
 Wait for your answer (bash, polls 5 times a second):
-`f={folder}; r=myagent_$(date +%s).txt; printf 'refresh\n' > $f/queue/$r.tmp && mv $f/queue/$r.tmp $f/queue/$r; for i in $(seq 600); do grep -q '^state=done' $f/results/$r 2>/dev/null && break; grep -q '^state=blocked' $f/status.txt && break; sleep 0.2; done; cat $f/results/$r 2>/dev/null; grep -h '^state=b' $f/status.txt`
+`f={folder}; r=ui-4821_$(date +%s).txt; printf 'session s7f3k\nrefresh\n' > $f/queue/$r.tmp && mv $f/queue/$r.tmp $f/queue/$r; for i in $(seq 600); do grep -q '^state=done' $f/results/$r 2>/dev/null && break; grep -q '^state=blocked' $f/status.txt && break; sleep 0.2; done; cat $f/results/$r 2>/dev/null; grep -h '^state=b' $f/status.txt`
 Several commands in one request file cost one round trip instead of one per command.
 
 **Agents board — who is working on what**
@@ -450,8 +453,12 @@ Agents in separate sessions can't see each other's chats; the board shows them t
   claiming or starting a big change.
 - `tell <agent> <text>` or `tell all <text>`: they get it with their next command's result (`message from A: …`), and it
   stays on the board. Warn before touching shared code, hand work over, or ask who is changing a file.
-- Use a name no other session uses; `hello` warns when your name was just used with a different task. An agent with no
-  command for 30 minutes and no keys is shown as gone.
+- Use a name no other session uses, with a session code (see above). An agent with no command for 30 minutes and no
+  keys is shown as gone.
+- **Before you stop**, `handover <what is done; what is left>` (`handover menu sounds done; game-over sounds left, see
+  AudioManager.cs`). A later session that says `hello` with a similar task, or takes over your name, gets it with your
+  saved files and how your last command ended (`ended with 2 compile errors`). `agents.md` lists recent handovers; they
+  are kept 7 days.
 
 **Editor lease** — exclusive use for multi-step work (play → test → stop). `lease take <minutes> <task>` (max
 {AgentLease.MaxMinutes}); `lease release` when done. While another agent holds it, batches that do anything beyond

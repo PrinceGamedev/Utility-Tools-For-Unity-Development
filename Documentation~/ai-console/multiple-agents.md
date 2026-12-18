@@ -30,6 +30,22 @@ Agents in separate sessions can't read each other's chats. The board shows them 
 | `hello <your task>` | Joins the board with a task. The answer lists the other active agents, their tasks and keys |
 | `agents.md` (or `agents`) | One row per active agent: what it does now (`working: refresh`, `in line for the Editor`, `waiting for keys: …`, `idle 3m`), its task, keys, last command and the files it saved in Unity; then the latest messages |
 | `tell <agent> <text>` / `tell all <text>` | A message, delivered with the agent's next command result (`message from A: …`) and kept on the board |
+| `handover <done; left>` | A note for the next session on the task. `hello` with a similar task shows it, with the files saved and how the last command ended |
+
+### Several sessions at once
+
+Each Claude Code (or other agent) window is its own agent. Give each a **different name** and a **session code** (a line
+`session <code>` in every request). Two windows using the same name would otherwise count as one agent: one's keys would
+cover the other, and messages would go to both. With the code, Unity refuses the second window (`refused: the agent name
+ui-4821 is in use by another session`) until the first has been gone 30 minutes; then the name is taken over and the
+newcomer is told what the old session left.
+
+### One session after another
+
+A new session starts blind. `handover` closes the gap: before stopping, a session writes what is done and what is left.
+A later `hello fixing the grid merge` finds earlier work on a similar task (shared words in the task) or by the same name
+and answers with it, for example `earlier work on this: ui-4821 (fix grid merge, 2h ago): left: "merge animation done;
+undo still broken"; saved Grid.prefab; ended with no errors`. Handovers are listed in `agents.md` and kept 7 days.
 
 `status.txt` shows `agents=N` when more than one agent is active, so each knows to read the board before claiming or
 starting a big change. An agent with no command for 30 minutes and no keys is shown as gone. Notes and messages are kept

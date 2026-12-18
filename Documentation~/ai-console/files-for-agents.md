@@ -29,7 +29,19 @@ state=errors mode=play compile=ok compiled_at=2026-10-28T12:01:33.120Z compile_e
 
 It costs about 30–45 tokens. Read it before anything else, and after every C# change.
 
-### 2. `errors.md` — only when status shows problems
+When something is wrong, short lines follow the first one: up to 5 compile errors and the 3 newest error groups, then
+`- … N more … in errors.md` if there are more:
+
+```
+state=compile-failed mode=edit compile=failed … compile_errors=2 errors=0 …
+- Assets/Grid.cs:12:5 error CS0103: The name 'cellSize' does not exist in the current context
+- Assets/Grid.cs:30:9 error CS1002: ; expected
+```
+
+Every command answer ends with the same status, so after `refresh` an agent sees what broke without opening another
+file.
+
+### 2. `errors.md` — the full list, when status has more than it shows
 
 Every compile error first (up to 200; beyond that a line says how many more), then error and warning groups, newest first:
 - `#id` is the entry id (the same as in the window);

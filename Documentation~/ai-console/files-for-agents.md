@@ -30,7 +30,7 @@ It costs about 30–45 tokens. Read it before anything else, and after every C# 
 
 ### 2. `errors.md` — only when status shows problems
 
-Compile errors first, then error and warning groups, newest first:
+Every compile error first (up to 200; beyond that a line says how many more), then error and warning groups, newest first:
 - `#id` is the entry id (the same as in the window);
 - `×N` is how many times it repeated;
 - `at` lines are stack frames in project code only, so the agent doesn't read engine internals.

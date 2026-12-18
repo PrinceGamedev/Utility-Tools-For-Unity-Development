@@ -440,7 +440,7 @@ namespace UtilityTools.AIConsole
                     new GUIContent("Include info logs in session.jsonl", "Off = only warnings, errors, compile messages and markers."),
                     s.aiIncludeInfoLogs);
                 s.aiTopGroups = Mathf.Clamp(EditorGUILayout.IntField(
-                    new GUIContent("Groups in errors.md", "Error groups listed (warnings get half)."), s.aiTopGroups), 1, 100);
+                    new GUIContent("Groups in errors.md", "Runtime error groups listed (warnings get half). Compile errors are always listed in full."), s.aiTopGroups), 1, 100);
                 s.aiUserFrames = Mathf.Clamp(EditorGUILayout.IntField(
                     new GUIContent("Frames per group", "Project-code stack frames shown per error group."), s.aiUserFrames), 1, 10);
                 s.aiMaxFileMB = Mathf.Clamp(EditorGUILayout.IntField(

@@ -30,6 +30,7 @@ The Console replacement that people and AI agents both read, and the file interf
 
 | Page | What it covers |
 |------|----------------|
+| [Benchmarks](benchmarks.md) | Measured results: correct answers, tokens, turns, Editor overhead, with real examples |
 | [Design: several agents in one project](design/agent-resource-keys.md) | Why keys work the way they do, with every experiment and measurement |
 | [Versioning](../VERSIONING.md) | How package and feature versions are numbered |
 | [Changelog](../CHANGELOG.md) | What changed in each release |

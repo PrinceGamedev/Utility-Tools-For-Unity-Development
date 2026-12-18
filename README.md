@@ -1,16 +1,84 @@
 # Utility Tools for Unity 🎮
 
-A lightweight collection of Unity Editor productivity tools:
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE.md)
+[![Unity 2021.3+](https://img.shields.io/badge/Unity-2021.3%2B-black.svg?logo=unity)](#-installation)
+[![Release](https://img.shields.io/github/v/tag/PrinceGamedev/Utility-Tools-For-Unity-Development?label=release)](https://github.com/PrinceGamedev/Utility-Tools-For-Unity-Development/tags)
 
-- **🤖 AI Console:** a replacement for Unity's Console that people *and* AI agents can read. Agents read Unity's state
-  and drive the Editor through plain files, with no MCP server, so it costs few tokens and works with any agent
-  (Claude Code, Codex, Cursor, Copilot, Gemini…). Several agents can work on one project at the same time without
-  overwriting each other.
-- **📝 ULog:** logging by system, with on/off switches, tags, and everyday logs compiled out of release builds.
-- **✨ `[Button]`:** clickable Inspector buttons for any method.
-- **🧰 Editor tools:** scene switcher, shortcuts, time scale, asset actions.
+**Let AI coding agents see and drive the Unity Editor: right answers, fewer tokens, no MCP server.**
 
-Tested on Unity 6 (6000.1). APIs target Unity **2021.3+**.
+The main tool is the **AI Console**. It works with any agent that can read and write files: Claude Code, Codex,
+Cursor, Copilot, Gemini, Aider and others. The package also includes ULog logging and a few small Editor tools.
+
+> **Free and open source (MIT).** Please try it and tell me what breaks, what's missing, or what you'd change:
+> [open an issue](https://github.com/PrinceGamedev/Utility-Tools-For-Unity-Development/issues). Every suggestion is read.
+
+---
+
+## 🤔 Why
+
+AI agents can't see Unity. To find out what's wrong, they read `Editor.log`, which is huge and keeps errors you
+already fixed. So they guess, try to fix errors that are already fixed, and burn tokens.
+
+The **AI Console** gives them a short status file that is always current, and a way to send Unity commands
+(refresh, play, run tests, select…). Measured with 144 real agent runs:
+
+| | Reading Unity's log | With the AI Console |
+|---|---|---|
+| Correct answers | 25 / 72 | **72 / 72** |
+| Billed tokens per task | 804K | **215K** (−73%) |
+| Turns per task | 8.4 | **2.8** |
+| Old, already-fixed errors shown | 118 / 120 checks | **0 / 120** |
+| Editor slowdown | — | **none measured** |
+
+![Correct answers by log size](Documentation~/images/benchmarks/accuracy-by-log-size.svg)
+
+Full method, more charts and the limits of the tests: **[Benchmarks](Documentation~/benchmarks.md)**.
+
+## ⚙️ How it works
+
+```mermaid
+flowchart LR
+    A[AI agent] -- "1. reads" --> S["Logs/AIConsole/status.txt<br/>one line + current errors"]
+    A -- "2. writes a command file" --> Q["queue/agent_1.txt<br/>refresh · play · test …"]
+    Q --> U[Unity Editor<br/>AI Console]
+    U -- "3. writes the answer" --> R["results/agent_1.txt"]
+    U -- keeps current --> S
+    R --> A
+```
+
+What an agent reads after it breaks a script:
+
+```
+state=compile-failed mode=edit compile=failed compile_errors=1 errors=0 warnings=0 queue=0 lease=free …
+- Assets/Scripts/Player.cs:42:13 error CS0103: The name 'speed' does not exist in the current context
+```
+
+That's about 150 tokens, where the log costs thousands.
+
+Several agents can work in one project at once:
+
+- each one has its own command queue;
+- each one takes **keys** before it edits a shared scene or prefab;
+- they all see each other on a shared **agents board**.
+
+## 🤖 What the AI Console does
+
+| | |
+|---|---|
+| **👀 See Unity** | `status.txt`: one line plus the current errors. `errors.md`: current errors, grouped, with stack traces. `session.jsonl`: the full log, for searching |
+| **🎮 Drive Unity** | 20+ commands: `refresh`, `play` / `stop`, `test`, `screenshot`, `inspect`, `scene open`, and `run` for your own `[AgentCommand]` methods… |
+| **👥 Work together** | Several agents in one project. Each has its own queue. They share an Editor lease and **keys** for scenes, prefabs and files, and an **agents board** with messages, session names and handover notes |
+| **🚧 Never stuck** | Says when Unity is blocked or busy (a dialog, a compile, an import). Agents can answer dialogs, and the answers can be remembered |
+| **🙋 Ask you** | `ask` shows a card in the window and waits for your reply |
+| **⚡ One-click setup** | Writes a short section into `CLAUDE.md`, `AGENTS.md`, `GEMINI.md`, Copilot and Cursor rules |
+
+**For you,** it replaces Unity's Console window:
+- search, tags and grouped repeats;
+- double-click a row to open the code;
+- which agent is doing what, live.
+
+Tested on Unity 6 (6000.1). APIs target Unity **2021.3+**. The AI Console is Editor-only. Only the small
+`[AgentCommand]` attribute goes into your game.
 
 ---
 
@@ -52,10 +120,21 @@ Download or clone the repo and copy the package folder into your project's `Asse
 1. **Open the AI Console:** **Tools → Utility Tools → AI Console** (`Ctrl+Shift+Alt+C`).
 2. **Let your AI agents use it:** on the *Let AI agents use this console* card, press **Set up**. This adds a short
    section to `CLAUDE.md` / `AGENTS.md` that tells agents how to read Unity and send it commands. Commit those files.
-3. **Log by system:** `static readonly LogChannel Log = new LogChannel("Spawn");` then `Log.Info("Spawned", ("count", 3));`.
-4. **Add an Inspector button:** put `[Button]` on any method of a `MonoBehaviour`.
+3. **Ask your agent something:** *"Fix the compile errors"* or *"Play the scene and tell me what breaks."* The section
+   from step 2 tells it what to do.
 
-Try the samples: **Package Manager → Utility Tools → Samples** (Button Demo, Logging Demo).
+---
+
+## 🧰 Also included
+
+| Tool | What it does |
+|---|---|
+| **📝 ULog** | Logging by system, with on/off switches and tags. Everyday logs are compiled out of release builds. `Log.Info("Spawned", ("count", 3));` |
+| **✨ `[Button]`** | Put `[Button]` on any method to get a clickable button in the Inspector |
+| **🗂️ Editor tools** | Scene switcher, shortcuts, time scale, asset actions |
+
+Only these (ULog, `[Button]`) and `[AgentCommand]` ship in your game builds: about 1,000 lines. Try them in the samples:
+**Package Manager → Utility Tools → Samples**.
 
 ---
 
@@ -69,12 +148,21 @@ Full documentation, one page per topic: **[Documentation~/README.md](Documentati
 | [Files for agents](Documentation~/ai-console/files-for-agents.md) | [The `[Button]` attribute](Documentation~/button.md) |
 | [Setting up agents](Documentation~/ai-console/agent-setup.md) | [Editor tools](Documentation~/editor-tools.md) |
 | [Commands](Documentation~/ai-console/commands.md) | [Running the tests](Documentation~/testing.md) |
-| [Several agents at once](Documentation~/ai-console/multiple-agents.md) | [Design: several agents in one project](Documentation~/design/agent-resource-keys.md) |
-| [Dialogs and a busy Editor](Documentation~/ai-console/dialogs-and-busy.md) | [Versioning](VERSIONING.md) |
-| [Settings](Documentation~/ai-console/settings.md) | [Changelog](CHANGELOG.md) |
-| [Troubleshooting](Documentation~/ai-console/troubleshooting.md) | |
+| [Several agents at once](Documentation~/ai-console/multiple-agents.md) | [**Benchmarks**](Documentation~/benchmarks.md) |
+| [Dialogs and a busy Editor](Documentation~/ai-console/dialogs-and-busy.md) | [Design: several agents in one project](Documentation~/design/agent-resource-keys.md) |
+| [Settings](Documentation~/ai-console/settings.md) | [Versioning](VERSIONING.md) |
+| [Troubleshooting](Documentation~/ai-console/troubleshooting.md) | [Changelog](CHANGELOG.md) |
 
 ---
+
+## 🤝 Contributing and feedback
+
+This project is open to everyone. What helps most right now:
+
+- **Try it and report what happens:** bugs, confusing parts, and which agent and Unity version you use. Use
+  [Issues](https://github.com/PrinceGamedev/Utility-Tools-For-Unity-Development/issues).
+- **Share your numbers:** benchmark results from other projects, machines or agents.
+- **Suggest or build features:** [CONTRIBUTING.md](CONTRIBUTING.md) explains how to set up, test and send a pull request.
 
 ## 📦 Structure
 
@@ -93,11 +181,11 @@ without any extra setup.
 
 ## 🔢 Versions
 
-The **package version** (e.g. `1.9.1`) is what you install and pin. **Each feature has its own version** (AI Console,
+The **package version** (e.g. `2.1.0`) is what you install and pin. **Each feature has its own version** (AI Console,
 ULog, `[Button]`…), which changes only when that feature changes; the [changelog](CHANGELOG.md) lists each release's
 changes under the features they affect. See the installed versions in **Tools → Utility Tools → About**. Rules:
 [VERSIONING.md](VERSIONING.md).
 
 ## 📜 License
 
-MIT, see [LICENSE.md](LICENSE.md).
+MIT, see [LICENSE.md](LICENSE.md). Free to use in any project, including commercial games.

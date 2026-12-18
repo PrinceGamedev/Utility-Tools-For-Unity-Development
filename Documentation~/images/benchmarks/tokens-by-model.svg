@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="400" viewBox="0 0 760 400" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+<rect x="0.5" y="0.5" width="759" height="399" rx="10" fill="#ffffff" stroke="#d9d9d9"/>
+<text x="24.0" y="36.0" font-size="19" fill="#191919" text-anchor="start" font-weight="600">Tokens per task: AI Console vs reading Unity's log</text>
+<text x="24.0" y="60.0" font-size="13" fill="#666666" text-anchor="start" font-weight="400">Average billed input tokens to answer one question (lower is better)</text>
+<rect x="24" y="76" width="12" height="12" rx="3" fill="#257de0"/>
+<text x="42.0" y="87.0" font-size="13" fill="#191919" text-anchor="start" font-weight="400">AI Console</text>
+<rect x="138.0" y="76" width="12" height="12" rx="3" fill="#f47230"/>
+<text x="156.0" y="87.0" font-size="13" fill="#191919" text-anchor="start" font-weight="400">Raw Editor.log</text>
+<line x1="70" x2="730" y1="338.0" y2="338.0" stroke="#e6e6e6" stroke-width="1"/>
+<text x="62.0" y="342.0" font-size="11.5" fill="#666666" text-anchor="end" font-weight="400">0</text>
+<line x1="70" x2="730" y1="284.5" y2="284.5" stroke="#e6e6e6" stroke-width="1"/>
+<text x="62.0" y="288.5" font-size="11.5" fill="#666666" text-anchor="end" font-weight="400">250K</text>
+<line x1="70" x2="730" y1="231.0" y2="231.0" stroke="#e6e6e6" stroke-width="1"/>
+<text x="62.0" y="235.0" font-size="11.5" fill="#666666" text-anchor="end" font-weight="400">500K</text>
+<line x1="70" x2="730" y1="177.5" y2="177.5" stroke="#e6e6e6" stroke-width="1"/>
+<text x="62.0" y="181.5" font-size="11.5" fill="#666666" text-anchor="end" font-weight="400">750K</text>
+<line x1="70" x2="730" y1="124.0" y2="124.0" stroke="#e6e6e6" stroke-width="1"/>
+<text x="62.0" y="128.0" font-size="11.5" fill="#666666" text-anchor="end" font-weight="400">1M</text>
+<line x1="70" x2="730" y1="338" y2="338" stroke="#bdbdbd" stroke-width="1"/>
+<text x="24.0" y="110.0" font-size="11.5" fill="#666666" text-anchor="start" font-weight="400">tokens</text>
+<path d="M123.0,338.0 V272.0 Q123.0,268.0 127.0,268.0 H175.0 Q179.0,268.0 179.0,272.0 V338.0 Z" fill="#257de0"/>
+<text x="151.0" y="261.0" font-size="12.5" fill="#191919" text-anchor="middle" font-weight="600">327K</text>
+<path d="M181.0,338.0 V141.7 Q181.0,137.7 185.0,137.7 H233.0 Q237.0,137.7 237.0,141.7 V338.0 Z" fill="#f47230"/>
+<text x="209.0" y="130.7" font-size="12.5" fill="#191919" text-anchor="middle" font-weight="600">936K</text>
+<text x="180.0" y="360.0" font-size="13" fill="#191919" text-anchor="middle" font-weight="400">Haiku</text>
+<path d="M343.0,338.0 V283.6 Q343.0,279.6 347.0,279.6 H395.0 Q399.0,279.6 399.0,283.6 V338.0 Z" fill="#257de0"/>
+<text x="371.0" y="272.6" font-size="12.5" fill="#191919" text-anchor="middle" font-weight="600">273K</text>
+<path d="M401.0,338.0 V189.9 Q401.0,185.9 405.0,185.9 H453.0 Q457.0,185.9 457.0,189.9 V338.0 Z" fill="#f47230"/>
+<text x="429.0" y="178.9" font-size="12.5" fill="#191919" text-anchor="middle" font-weight="600">711K</text>
+<text x="400.0" y="360.0" font-size="13" fill="#191919" text-anchor="middle" font-weight="400">Sonnet</text>
+<path d="M563.0,338.0 V278.1 Q563.0,274.1 567.0,274.1 H615.0 Q619.0,274.1 619.0,278.1 V338.0 Z" fill="#257de0"/>
+<text x="591.0" y="267.1" font-size="12.5" fill="#191919" text-anchor="middle" font-weight="600">298K</text>
+<path d="M621.0,338.0 V178.5 Q621.0,174.5 625.0,174.5 H673.0 Q677.0,174.5 677.0,178.5 V338.0 Z" fill="#f47230"/>
+<text x="649.0" y="167.5" font-size="12.5" fill="#191919" text-anchor="middle" font-weight="600">764K</text>
+<text x="620.0" y="360.0" font-size="13" fill="#191919" text-anchor="middle" font-weight="400">Opus</text>
+<text x="24.0" y="386.0" font-size="11.5" fill="#666666" text-anchor="start" font-weight="400">Same 144 runs. Overall: 299K vs 804K billed tokens (−63%), 4.0 vs 8.4 turns.</text>
+</svg>

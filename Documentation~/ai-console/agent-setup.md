@@ -36,7 +36,7 @@ there, and has **Add** / **Update** / **Remove** buttons. **Preview section** sh
 Only the text between these markers is ever written or replaced; the rest of the file is yours:
 
 ```
-<!-- utilitytools:ai-console:begin v8 — managed by Utility Tools … -->
+<!-- utilitytools:ai-console:begin v11 — managed by Utility Tools … -->
 …
 <!-- utilitytools:ai-console:end -->
 ```

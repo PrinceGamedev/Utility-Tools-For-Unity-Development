@@ -103,7 +103,7 @@ namespace UtilityTools.AIConsole
         private readonly long[] _timelineStart = new long[TimelineBuckets];
         private ListView _list;
         private ScrollView _details;
-        private Label _statusLeft, _statusAi;
+        private Label _statusLeft, _statusAi, _statusAgents;
         private Label _emptyList;
 
         // Layout: body = list host | splitter | details pane (column or row depending on dock).
@@ -193,6 +193,7 @@ namespace UtilityTools.AIConsole
             ConsoleStore.Cleared += MarkDirty;
             ConsoleProjectSettings.Changed += MarkDirty;
             AICommands.Changed += MarkDirty;
+            AgentBoardService.Changed += MarkDirty;
             AgentSetup.Changed += OnAgentFilesChanged;
             OnAgentFilesChanged();
             root.schedule.Execute(Tick).Every(100);
@@ -208,6 +209,7 @@ namespace UtilityTools.AIConsole
             ConsoleStore.Cleared -= MarkDirty;
             ConsoleProjectSettings.Changed -= MarkDirty;
             AICommands.Changed -= MarkDirty;
+            AgentBoardService.Changed -= MarkDirty;
             AgentSetup.Changed -= OnAgentFilesChanged;
         }
 
@@ -1986,6 +1988,23 @@ namespace UtilityTools.AIConsole
             _statusLeft.AddToClassList("aic-statusbar__left");
             bar.Add(_statusLeft);
 
+            // Who is working on what: hover for the list, click for one line per agent and the board file.
+            _statusAgents = new Label();
+            _statusAgents.AddToClassList("aic-statusbar__ai");
+            _statusAgents.AddToClassList("aic-statusbar__ai--on");
+            _statusAgents.AddManipulator(new ContextualMenuManipulator(evt =>
+            {
+                var live = AgentBoardService.Live();
+                var now = System.DateTime.UtcNow;
+                foreach (var a in AgentBoard.Active(AgentBoardService.State, now, live.Keys))
+                    evt.menu.AppendAction(AgentLine(a, live, now).Replace("/", "\\"), _ => { }, DropdownMenuAction.Status.Disabled);
+                evt.menu.AppendSeparator();
+                evt.menu.AppendAction("Open agents board (" + AgentBoardService.BoardFile + ")",
+                    _ => EditorUtility.OpenWithDefaultApp(System.IO.Path.Combine(AIBridge.FullFolder, AgentBoardService.BoardFile)));
+            }) { activators = { new ManipulatorActivationFilter { button = MouseButton.LeftMouse } } });
+            _statusAgents.style.display = DisplayStyle.None;
+            bar.Add(_statusAgents);
+
             _statusAi = new Label
             {
                 tooltip = $"AI bridge files. Click for options.\nAI Console {UtilityToolsInfo.Features.AIConsole} · " +
@@ -2022,12 +2041,32 @@ namespace UtilityTools.AIConsole
                 ? $"● AI files  {AIBridge.Folder}" + (AIBridge.LastWriteUtc == default ? "" : $"  · {AIBridge.LastWriteUtc.ToLocalTime():HH:mm:ss}")
                 : "○ AI files off";
 
+            UpdateAgentsStatus();
+
             // A new title repaints the dock area's tab strip: only when the count changes.
             int errors = ConsoleStore.ErrorCount + ConsoleStore.CompileErrorCount;
             if (errors == _titleErrors) return;
             _titleErrors = errors;
             titleContent = new GUIContent(errors > 0 ? $"AI Console ({errors})" : "AI Console", s_WindowIcon,
                 errors > 0 ? errors + " errors" : "AI Console");
+        }
+
+        private static string AgentLine(BoardAgent a, BoardLive live, System.DateTime now) =>
+            a.name + " — " + AgentBoard.StateOf(a, live, now) + (string.IsNullOrEmpty(a.task) ? "" : " — " + a.task) +
+            AgentBoard.KeysText(live.Keys, a.name, " — holds ");
+
+        private void UpdateAgentsStatus()
+        {
+            if (_statusAgents == null) return;
+            var live = AgentBoardService.Live();
+            var now = System.DateTime.UtcNow;
+            var active = AIBridge.Enabled ? AgentBoard.Active(AgentBoardService.State, now, live.Keys) : new System.Collections.Generic.List<BoardAgent>();
+            _statusAgents.style.display = active.Count > 0 ? DisplayStyle.Flex : DisplayStyle.None;
+            if (active.Count == 0) return;
+            _statusAgents.text = active.Count == 1 ? "● 1 agent" : $"● {active.Count} agents";
+            var lines = new System.Text.StringBuilder();
+            foreach (var a in active) lines.Append(AgentLine(a, live, now)).Append('\n');
+            _statusAgents.tooltip = lines + "\nClick for the list and the board file.";
         }
 
         // ---------- Details ----------

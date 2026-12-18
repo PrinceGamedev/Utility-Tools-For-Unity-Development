@@ -53,7 +53,7 @@ namespace UtilityTools.AIConsole
             if (mode != "editmode" && mode != "playmode") return AgentVerbResult.Failure("usage: " + Usage);
             if (EditorApplication.isPlayingOrWillChangePlaymode) return AgentVerbResult.Failure("stop Play Mode first");
             if (RunnerSceneOpen()) return AgentVerbResult.Failure("a previous test run is still restoring your scenes — retry in a few seconds");
-            if (EditorUtility.scriptCompilationFailed) return AgentVerbResult.Failure("compile errors — read errors.md");
+            if (EditorUtility.scriptCompilationFailed) return AgentVerbResult.Failure("compile errors — listed under status below");
             if (mode == "playmode" && AnySceneDirty())
                 return AgentVerbResult.Failure("unsaved scene changes would block the Play Mode run — save them first");
 

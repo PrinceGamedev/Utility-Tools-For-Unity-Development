@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using System.Text;
 using UnityEditor;
 using UnityEditor.Compilation;
@@ -54,6 +55,7 @@ namespace UtilityTools.AIConsole
             public string agent = AgentQueue.LegacyAgent;
             public string request = CommandsFile; // file name in queue/, or commands.txt
             public bool legacy = true;
+            public bool refused; // another session uses the agent name: nothing ran, the board is left alone
             public List<Command> commands = new List<Command>();
         }
 
@@ -62,6 +64,9 @@ namespace UtilityTools.AIConsole
 
         /// <summary>The agent whose batch is running, or null (then changes come from the user).</summary>
         internal static string CurrentAgent => s_Batch?.agent;
+
+        /// <summary>The line of the command running now, for the agents board; null when idle.</summary>
+        internal static string CurrentCommandText => Current()?.text;
 
         /// <summary>A save the running command made was refused or undone: its result says so and it fails.</summary>
         internal static void NoteRefusedSave(string note)
@@ -181,6 +186,7 @@ namespace UtilityTools.AIConsole
                 s_Lease = AgentLease.Load(AIBridge.FullFolder);
                 var pending = AgentQueue.Pending(AIBridge.FullFolder);
                 s_QueueLength = pending.Count;
+                AgentBoardService.SetInLine(pending.Select(p => p.Agent));
 
                 if (queueBefore != s_QueueLength || holderBefore != ActiveHolder()) AIBridge.Flush(true); // keep status.txt's queue/lease current
                 return pending;
@@ -206,7 +212,7 @@ namespace UtilityTools.AIConsole
                 var lines = CommandLine.Parse(text);
                 if (!AgentLease.Allows(s_Lease, request.Agent, lines, nowUtc)) continue;
 
-                StartBatch(request, lines);
+                StartBatch(request, lines, CommandLine.SessionOf(text));
                 return;
             }
         }
@@ -230,7 +236,7 @@ namespace UtilityTools.AIConsole
             }
         }
 
-        private static void StartBatch(AgentRequest request, List<CommandLine> lines)
+        private static void StartBatch(AgentRequest request, List<CommandLine> lines, string session = null)
         {
             int number = SessionState.GetInt(SeqKey, 0) + 1;
             SessionState.SetInt(SeqKey, number);
@@ -244,8 +250,25 @@ namespace UtilityTools.AIConsole
             };
             for (int i = 0; i < lines.Count; i++)
                 s_Batch.commands.Add(new Command { n = i + 1, verb = lines[i].Verb, arg = lines[i].Arg, text = lines[i].Text });
-            ResourceKeyService.Renew(request.Agent); // any request shows the agent is alive: its keys last longer
-            KeyCoordination.Deliver(request.Agent); // notes for it go into its first command's result
+            // Another session using this agent name must not renew its keys or read its notes: refuse the whole request.
+            string refusal = null, takeover = null;
+            if (!request.Legacy) refusal = AgentBoardService.CheckSession(request.Agent, session, out takeover);
+            if (refusal != null)
+            {
+                s_Batch.refused = true;
+                foreach (var c in s_Batch.commands)
+                {
+                    c.state = "failed";
+                    c.result = refusal;
+                }
+            }
+            else
+            {
+                ResourceKeyService.Renew(request.Agent); // any request shows the agent is alive: its keys last longer
+                AgentBoardService.Seen(request.Agent, string.Join("; ", lines.Select(l => l.Text)));
+                if (takeover != null) NoteSaveInfo(takeover);
+                KeyCoordination.Deliver(request.Agent); // notes for it go into its first command's result
+            }
 
             // The result says "running" before the request file disappears, so an agent that sees its file gone
             // never reads the previous batch's "done".
@@ -327,7 +350,7 @@ namespace UtilityTools.AIConsole
                         if (EditorApplication.isPlaying) { Finish(c, true, "already in Play Mode"); return; }
                         if (ConsoleStore.CompileErrorCount > 0 || EditorUtility.scriptCompilationFailed)
                         {
-                            Finish(c, false, "compile errors block Play Mode — read errors.md");
+                            Finish(c, false, "compile errors block Play Mode — listed under status below");
                             return;
                         }
                         Save();
@@ -430,7 +453,7 @@ namespace UtilityTools.AIConsole
                     if (ConsoleStore.LastCompileTicks > c.baselineTicks)
                     {
                         int errors = ConsoleStore.CompileErrorCount;
-                        Finish(c, errors == 0, (errors == 0 ? "compiled" : $"compile failed: {errors} error(s) — read errors.md" + KeyCoordination.CompileErrorOwners(s_Batch.agent)) + Took(elapsed));
+                        Finish(c, errors == 0, (errors == 0 ? "compiled" : $"compile failed: {errors} error(s) — listed under status below" + KeyCoordination.CompileErrorOwners(s_Batch.agent)) + Took(elapsed));
                     }
                     else if (!c.compileSeen && elapsed > CompileGrace)
                     {
@@ -446,7 +469,7 @@ namespace UtilityTools.AIConsole
                     if (EditorApplication.isPlaying && !EditorApplication.isCompiling)
                         Finish(c, true, "mode=play" + Took(elapsed));
                     else if (!EditorApplication.isPlayingOrWillChangePlaymode && elapsed > TimeSpan.FromSeconds(3))
-                        Finish(c, false, "Unity did not enter Play Mode — read errors.md");
+                        Finish(c, false, "Unity did not enter Play Mode — errors under status below");
                     else if (elapsed > TimeSpan.FromMinutes(2))
                         Finish(c, false, "timed out entering Play Mode");
                     return;
@@ -608,6 +631,7 @@ namespace UtilityTools.AIConsole
             AIBridge.Flush(true); // status / errors.md current before the agent reads them
             WriteResults(batch, done: true);
             RecordHistory(batch);
+            if (!batch.refused) AgentBoardService.Finished(batch.agent, batch.commands.Any(c => c.state == "failed"));
             Changed?.Invoke();
         }
 

@@ -56,10 +56,12 @@ namespace UtilityTools.AIConsole
                 if (AgentLease.IsActive(lease, DateTime.UtcNow)) sb.Append(" lease=").Append(lease.agent).Append(" lease_until=").Append(lease.expires);
                 else sb.Append(" lease=free");
                 sb.Append(ResourceKeyService.StatusField);
+                sb.Append(AgentBoardService.StatusField);
             }
             sb.Append(" unity=").Append(Application.unityVersion);
             sb.Append(" updated=").Append(IsoNow());
             sb.Append('\n');
+            if (editorRunning && (ConsoleStore.CompileErrorCount > 0 || ConsoleStore.ErrorCount > 0)) sb.Append(CurrentProblemLines());
             return sb.ToString();
         }
 
@@ -170,6 +172,58 @@ namespace UtilityTools.AIConsole
             string m = e.message ?? "";
             int i = m.IndexOf("): ", StringComparison.Ordinal);
             return i > 0 && i < 260 ? m.Substring(i + 3) : m;
+        }
+
+        // ---------- Problems under the status line ----------
+        internal const int StatusCompileLines = 5;
+        internal const int StatusGroupLines = 3;
+        private const int ProblemLineChars = 160;
+
+        /// <summary>
+        /// A few short lines under the status line when something is wrong, so an agent learns what broke from the file
+        /// (or command answer) it reads anyway; errors.md stays the full list. Empty when there is nothing to show.
+        /// </summary>
+        internal static string ProblemLines(IReadOnlyList<ConsoleEntry> compileErrors, IEnumerable<EntryGroup> errorGroups,
+            int maxCompile = StatusCompileLines, int maxGroups = StatusGroupLines)
+        {
+            var sb = new StringBuilder();
+            foreach (var e in compileErrors.Take(maxCompile))
+                sb.Append("- ").Append(e.file).Append(':').Append(e.line).Append(':').Append(e.column).Append(' ')
+                    .Append(Clip(CompilerText(e), ProblemLineChars)).Append('\n');
+
+            var groups = errorGroups.OrderByDescending(g => g.Latest.id).ToList();
+            foreach (var g in groups.Take(maxGroups))
+            {
+                var e = g.Latest;
+                sb.Append("- ").Append(e.KindName);
+                if (g.Count > 1) sb.Append(" ×").Append(g.Count);
+                sb.Append(' ').Append(Clip(e.FirstLine, ProblemLineChars));
+                foreach (var f in e.Frames)
+                {
+                    if (!f.IsUser || f.File == null) continue;
+                    sb.Append(" (").Append(f.File).Append(':').Append(f.Line).Append(')');
+                    break;
+                }
+                sb.Append('\n');
+            }
+
+            int moreCompile = Math.Max(0, compileErrors.Count - maxCompile), moreGroups = Math.Max(0, groups.Count - maxGroups);
+            if (moreCompile > 0 || moreGroups > 0)
+            {
+                var more = new List<string>();
+                if (moreCompile > 0) more.Add(moreCompile + " more compile error" + (moreCompile == 1 ? "" : "s"));
+                if (moreGroups > 0) more.Add(moreGroups + " more error group" + (moreGroups == 1 ? "" : "s"));
+                sb.Append("- … ").Append(string.Join(", ", more)).Append(" in errors.md\n");
+            }
+
+            return sb.ToString();
+        }
+
+        private static string CurrentProblemLines()
+        {
+            var compileErrors = ConsoleStore.CompileIssues.Where(e => e.kind == EntryKind.CompileError).ToList();
+            var groups = ConsoleStore.Groups.Values.Where(g => g.Latest.IsError && !g.Latest.IsCompile);
+            return ProblemLines(compileErrors, groups);
         }
 
         // ---------- Copy for AI ----------
@@ -321,8 +375,11 @@ Utility Tools {UtilityToolsInfo.PackageVersion} · AI Console {UtilityToolsInfo.
 Live data from the Unity Editor. Cheapest first:
 
 1. `{folder}/status.txt` — one line: state (ok|errors|compiling|compile-failed|closed), mode, compile,
-   compile_errors, errors, warnings, last_id, updated. Check this before anything else.
-2. `{folder}/errors.md` — only when status shows problems: compile errors, then error/warning groups
+   compile_errors, errors, warnings, last_id, updated. Check this before anything else. When something is wrong,
+   up to 5 compile errors and the 3 newest error groups follow on short lines (`- Assets/Grid.cs:12:5 error CS0103: …`),
+   then `- … N more … in errors.md` if there are more. Every command answer ends with the same status, so after
+   `refresh` you see what broke without opening another file.
+2. `{folder}/errors.md` — the full list: every compile error, then error/warning groups
    (newest first). `#id` = entry id, `×N` = repeats, `at` lines are frames in project code only.
 3. `{folder}/session.jsonl` — one JSON object per entry, for details: search for `""id"":812` or read
    lines after a known last_id. Keys: id, t (UTC), k (log|warning|error|exception|assert|
@@ -375,13 +432,33 @@ PowerShell:
 **Several agents — queue/ → results/**
 Agents working at the same time must not share commands.txt. Each agent writes its own request file
 `{folder}/queue/<agent>_<anything>.txt` (write `<name>.tmp`, then rename; `.tmp` files are ignored).
-The agent id is the text before the first `_`. Unity runs one batch at a time, oldest file first, and writes the
+The agent id is the text before the first `_`: pick one no other session uses (`ui-4821`), and a random session code
+(`s7f3k`) you put on a line `session <code>` in every request. Two sessions using one name would share keys, messages and
+a board row; with the code, Unity refuses the second (`refused: the agent name … is in use by another session`), and a
+name whose session has been gone 30 minutes is taken over. Unity runs one batch at a time, oldest file first, and writes the
 answer to `{folder}/results/<same name>`: same format as results.txt, with `agent=… request=…` on line 1.
 Your batch is finished when your request file is gone and your answer starts with `state=done`. Answers older
 than a day are deleted; `{folder}/history.jsonl` keeps one line per finished batch.
 Wait for your answer (bash, polls 5 times a second):
-`f={folder}; r=myagent_$(date +%s).txt; printf 'refresh\n' > $f/queue/$r.tmp && mv $f/queue/$r.tmp $f/queue/$r; for i in $(seq 600); do grep -q '^state=done' $f/results/$r 2>/dev/null && break; grep -q '^state=blocked' $f/status.txt && break; sleep 0.2; done; cat $f/results/$r 2>/dev/null; grep -h '^state=b' $f/status.txt`
+`f={folder}; r=ui-4821_$(date +%s).txt; printf 'session s7f3k\nrefresh\n' > $f/queue/$r.tmp && mv $f/queue/$r.tmp $f/queue/$r; for i in $(seq 600); do grep -q '^state=done' $f/results/$r 2>/dev/null && break; grep -q '^state=blocked' $f/status.txt && break; sleep 0.2; done; cat $f/results/$r 2>/dev/null; grep -h '^state=b' $f/status.txt`
 Several commands in one request file cost one round trip instead of one per command.
+
+**Agents board — who is working on what**
+Agents in separate sessions can't see each other's chats; the board shows them to each other.
+- Start with `hello <your task>` (`hello fixing the merge animation in Grid.cs`). The answer lists the other active
+  agents with their tasks and keys. Send it again when your task changes.
+- `{folder}/agents.md` (or the `agents` command): one row per active agent — what it does now (`working: refresh`,
+  `in line for the Editor`, `waiting for keys: …`, `idle 3m`), its task, keys, last command and the files it saved in
+  Unity — then the latest messages. status shows `agents=N` when more than one is active: read the board before
+  claiming or starting a big change.
+- `tell <agent> <text>` or `tell all <text>`: they get it with their next command's result (`message from A: …`), and it
+  stays on the board. Warn before touching shared code, hand work over, or ask who is changing a file.
+- Use a name no other session uses, with a session code (see above). An agent with no command for 30 minutes and no
+  keys is shown as gone.
+- **Before you stop**, `handover <what is done; what is left>` (`handover menu sounds done; game-over sounds left, see
+  AudioManager.cs`). A later session that says `hello` with a similar task, or takes over your name, gets it with your
+  saved files and how your last command ended (`ended with 2 compile errors`). `agents.md` lists recent handovers; they
+  are kept 7 days.
 
 **Editor lease** — exclusive use for multi-step work (play → test → stop). `lease take <minutes> <task>` (max
 {AgentLease.MaxMinutes}); `lease release` when done. While another agent holds it, batches that do anything beyond

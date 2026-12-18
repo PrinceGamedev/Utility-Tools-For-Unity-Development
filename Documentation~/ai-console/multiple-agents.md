@@ -7,6 +7,8 @@ other's work. This page explains how, and what it can and can't do.
 
 - **Reading is free and fully parallel.** Status, errors, logs and files never need anything.
 - **Each agent sends its own requests** through `queue/` (see [Commands](commands.md)).
+- **Agents see each other on the [agents board](#the-agents-board).** `hello <task>` says what an agent is doing;
+  `agents.md` shows every agent's task, state and keys; `tell` sends messages between them.
 - **Before changing a scene, prefab, screen or script that others may change, an agent takes its key.** Different
   things in parallel; the same thing one at a time, in arrival order.
 - **Unity enforces it.** A save of something another agent holds is refused, and an agent can't save over a change it
@@ -18,6 +20,39 @@ other's work. This page explains how, and what it can and can't do.
 
 Every agent writes its own file to `queue/` and reads its own answer from `results/`. Unity runs one batch at a time,
 oldest first. See [Commands](commands.md#sending-commands).
+
+## The agents board
+
+Agents in separate sessions can't read each other's chats. The board shows them to each other, and to you.
+
+| Command / file | What it does |
+|---|---|
+| `hello <your task>` | Joins the board with a task. The answer lists the other active agents, their tasks and keys |
+| `agents.md` (or `agents`) | One row per active agent: what it does now (`working: refresh`, `in line for the Editor`, `waiting for keys: …`, `idle 3m`), its task, keys, last command and the files it saved in Unity; then the latest messages |
+| `tell <agent> <text>` / `tell all <text>` | A message, delivered with the agent's next command result (`message from A: …`) and kept on the board |
+| `handover <done; left>` | A note for the next session on the task. `hello` with a similar task shows it, with the files saved and how the last command ended |
+
+### Several sessions at once
+
+Each Claude Code (or other agent) window is its own agent. Give each a **different name** and a **session code** (a line
+`session <code>` in every request). Two windows using the same name would otherwise count as one agent: one's keys would
+cover the other, and messages would go to both. With the code, Unity refuses the second window (`refused: the agent name
+ui-4821 is in use by another session`) until the first has been gone 30 minutes; then the name is taken over and the
+newcomer is told what the old session left.
+
+### One session after another
+
+A new session starts blind. `handover` closes the gap: before stopping, a session writes what is done and what is left.
+A later `hello fixing the grid merge` finds earlier work on a similar task (shared words in the task) or by the same name
+and answers with it, for example `earlier work on this: ui-4821 (fix grid merge, 2h ago): left: "merge animation done;
+undo still broken"; saved Grid.prefab; ended with no errors`. Handovers are listed in `agents.md` and kept 7 days.
+
+`status.txt` shows `agents=N` when more than one agent is active, so each knows to read the board before claiming or
+starting a big change. An agent with no command for 30 minutes and no keys is shown as gone. Notes and messages are kept
+in `agents.json`, so a domain reload between a message and the agent's next command loses nothing.
+
+In the AI Console window, the status bar shows **● N agents**: hover for the list, click for one line per agent and the
+board file.
 
 ## The Editor lease
 

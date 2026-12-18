@@ -46,7 +46,7 @@ namespace UtilityTools.AIConsole
                 int errors = ConsoleStore.CompileErrorCount;
                 return errors == 0
                     ? AgentVerbResult.Success("resolved; compiled" + took)
-                    : AgentVerbResult.Failure($"resolved; compile failed: {errors} error(s) — read errors.md{took}");
+                    : AgentVerbResult.Failure($"resolved; compile failed: {errors} error(s) — listed under status below{took}");
             }
 
             bool compileSeen = call.Data.EndsWith("+", StringComparison.Ordinal);

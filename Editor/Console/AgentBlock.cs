@@ -23,7 +23,7 @@ namespace UtilityTools.AIConsole
     internal static class AgentBlock
     {
         /// <summary>Bump when the section's wording changes; installed sections then show as outdated.</summary>
-        internal const int Version = 8;
+        internal const int Version = 11;
 
         internal const string BeginPrefix = "<!-- utilitytools:ai-console:begin";
         internal const string End = "<!-- utilitytools:ai-console:end -->";
@@ -39,26 +39,27 @@ namespace UtilityTools.AIConsole
             return Normalize(Begin + "\n" +
 $@"## Unity Editor console (Utility Tools AI Console)
 
-Unity mirrors its console and compile state into `{f}/`. Read these instead of asking the user for logs.
+Unity writes its console and compile state to `{f}/`; read it instead of asking the user for logs.
 
-- `status.txt` — one line (`state=ok|errors|compiling|compile-failed|closed|blocked|busy`, counts, `last_id`, `queue`, `lease`). Read it first and after every C# change.
-- `errors.md` — only when status shows problems: compile errors, then grouped errors/warnings.
-- `session.jsonl` — one JSON entry per line; search it (`""id"":812`), never read it whole. `#812` from the user is an entry id.
+- `status.txt` — one line (`state=ok|errors|compiling|compile-failed|closed|blocked|busy`, counts, `last_id`, `queue`, `lease`) + short error lines when not ok. Read it first and after C# changes.
+- `errors.md` — the full error list with stack frames.
+- `session.jsonl` — every entry; search it (`""id"":812`), never read it whole.
 
-Drive the Editor with your own request file, never a shared one: write `{f}/queue/<agent>_<n>.txt` (write `.tmp`, then rename), one command per line. The answer is `{f}/results/<same name>`; it is finished when it starts with `state=done`.
+Drive the Editor with your own request file, never a shared one: write `{f}/queue/<agent>_<n>.txt` (write `.tmp`, then rename), one command per line. Pick a unique name and session code once (`ui-4821`, `s7f3k`); use both always. The answer is `{f}/results/<same name>`; done when it starts with `state=done`.
 
 ```
-f={f}; r=myagent_$(date +%s).txt; printf 'refresh\n' > $f/queue/$r.tmp && mv $f/queue/$r.tmp $f/queue/$r; for i in $(seq 600); do grep -q '^state=done' $f/results/$r 2>/dev/null && break; grep -q '^state=blocked' $f/status.txt && break; sleep 0.2; done; cat $f/results/$r 2>/dev/null; grep -h '^state=b' $f/status.txt
+f={f}; r=ui-4821_$(date +%s).txt; printf 'session s7f3k\nrefresh\n' > $f/queue/$r.tmp && mv $f/queue/$r.tmp $f/queue/$r; for i in $(seq 600); do grep -q '^state=done' $f/results/$r 2>/dev/null && break; grep -q '^state=blocked' $f/status.txt && break; sleep 0.2; done; cat $f/results/$r 2>/dev/null; grep -h '^state=b' $f/status.txt
 ```
 
-Commands: `refresh` (import+compile) · `compile` · `clear` · `play` · `stop` · `pause` · `resume` · `wait <s>` · `mark <label>` · `show <id>` · `ask <text>` · `scene` · `packages` · `run [<id>]` · `test editmode|playmode` · `screenshot` · `inspect <path>` · `claim` · `release` · `keys` · `changes <file>` · `help`. Several commands in one file save round trips.
+Commands: `refresh` (import+compile) · `compile` · `clear` · `play` · `stop` · `wait <s>` · `ask <text>` · `run [<id>]` · `test editmode|playmode` · `screenshot` · `inspect <path>` · `claim` · `release` · `changes <file>` · `help` (all). Several per file save round trips.
 
-- Multi-step work (play → test → stop): `lease take <minutes> <task>` first (max 15), `lease release` after. Others' changing commands wait meanwhile.
-- Before changing a scene, prefab, prefab part (`file#Path`) or script others may touch: `claim <path> … [for <min>] [why <task>]`; `release` after. `waiting` → repeat the claim every ~10 s. Holding keys, you can't wait for more: release, then claim all at once. Saves of what others hold are refused.
-- Debug loop: edit → `refresh` → `errors.md` if not ok → fix.
-- Need the user? `ask <short instruction>` shows Done / Can't in the AI Console; wait again for the answer.
-- `state=blocked`: a Unity dialog stops everything. Tell the user its text and buttons; press one only if they choose it, by writing its label to `{f}/dialog.txt`. `seen=2` or more: it keeps coming back: suggest the permanent fix (`fix=`); if they'd rather not, add a line `remember` to answer it so every time. `busy`: Unity is working; wait. `closed`: ask the user to open Unity.
-- Logging, tags and each command's detail: `{f}/AI-README.md`.
+- Start with `hello <your task>` (who does what, and earlier sessions' notes); `{f}/agents.md` shows everyone; `tell <agent|all> <text>` messages them; before you stop, `handover <done; left>`.
+- Multi-step work (play → test → stop): `lease take <minutes> <task>` first (max 15), `lease release` after.
+- Before changing a scene, prefab, prefab part (`file#Path`) or script others may touch: `claim <path> … [for <min>] [why <task>]`; `release` after. `waiting` → repeat the claim every ~10 s. Holding keys, you can't wait for more: release, then claim all at once.
+- Debug loop: edit → `refresh` → fix the errors listed under the answer's status.
+- Need the user? `ask <instruction>` (Done / Can't in the AI Console).
+- `state=blocked`: a Unity dialog stops everything. Tell the user its text and buttons; press one only if they choose it, by writing its label to `{f}/dialog.txt`. `seen=2`+: it keeps returning: suggest the permanent fix (`fix=`), or add a line `remember` to answer it so every time. `busy`: Unity is working; wait. `closed`: ask the user to open Unity.
+- Logging, tags, every command: `{f}/AI-README.md`.
 " + End + "\n");
         }
 
@@ -150,8 +151,32 @@ Commands: `refresh` (import+compile) · `compile` · `clear` · `play` · `stop`
             { "refresh", "compile", "clear", "play", "stop", "pause", "resume", "wait", "mark", "show", "ask", "lease", "status", "menu", "help" };
 
         /// <summary>
+        /// The session code from a <c>session &lt;code&gt;</c> line, or null. It tells two sessions that picked the same
+        /// agent name apart; the line is not a command.
+        /// </summary>
+        internal static string SessionOf(string text)
+        {
+            if (string.IsNullOrEmpty(text)) return null;
+            foreach (string raw in text.Replace("\r\n", "\n").Split('\n'))
+                if (IsSessionLine(raw.Trim().Trim('`').Trim(), out string code)) return code;
+            return null;
+        }
+
+        private static bool IsSessionLine(string line, out string code)
+        {
+            code = null;
+            if (!line.StartsWith("session", StringComparison.OrdinalIgnoreCase) || line.Length < 9) return false;
+            char sep = line[7];
+            if (sep != ' ' && sep != '=' && sep != '\t') return false;
+            code = line.Substring(8).Trim();
+            if (code.Length == 0 || code.Length > 64 || code.IndexOf(' ') >= 0) code = null;
+            return code != null;
+        }
+
+        /// <summary>
         /// Splits commands.txt into commands. Blank lines and lines starting with <c>//</c> are skipped;
         /// a leading <c>/</c> or <c>-</c> and surrounding backticks are tolerated (agents add them).
+        /// A <c>session &lt;code&gt;</c> line is read by <see cref="SessionOf"/>, not run.
         /// </summary>
         internal static List<CommandLine> Parse(string text)
         {
@@ -162,6 +187,7 @@ Commands: `refresh` (import+compile) · `compile` · `clear` · `play` · `stop`
             {
                 string line = raw.Trim().Trim('`').Trim();
                 if (line.Length == 0 || line.StartsWith("//", StringComparison.Ordinal)) continue;
+                if (IsSessionLine(line, out _)) continue;
                 if (line[0] == '/' || line[0] == '-') line = line.Substring(1).TrimStart();
                 if (line.Length == 0) continue;
 

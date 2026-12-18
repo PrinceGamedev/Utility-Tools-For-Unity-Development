@@ -11,12 +11,15 @@ Each agent writes its own request file, so no batch is lost and nobody reads som
 
 1. Write the commands, one per line, to `Logs/AIConsole/queue/<agent>_<anything>.txt`. Write it as `<name>.tmp` first,
    then rename it, so Unity never reads half a file. The agent id is the text before the first `_`.
+   **Each session picks its own name** (`ui-4821`, not `myagent`) and a random **session code** it puts on a line
+   `session <code>` in every request. If another session still uses that name, Unity refuses the request instead of
+   letting two sessions share keys and messages; a name whose session has been gone for 30 minutes is taken over.
 2. Unity runs one batch at a time, oldest file first, and writes the answer to `Logs/AIConsole/results/<same name>`.
 3. The batch is finished when the answer starts with `state=done`.
 
 ```bash
-f=Logs/AIConsole; r=myagent_$(date +%s).txt
-printf 'refresh\n' > $f/queue/$r.tmp && mv $f/queue/$r.tmp $f/queue/$r
+f=Logs/AIConsole; r=ui-4821_$(date +%s).txt
+printf 'session s7f3k\nrefresh\n' > $f/queue/$r.tmp && mv $f/queue/$r.tmp $f/queue/$r
 for i in $(seq 600); do grep -q '^state=done' $f/results/$r 2>/dev/null && break; grep -q '^state=blocked' $f/status.txt && break; sleep 0.2; done
 cat $f/results/$r 2>/dev/null; grep -h '^state=b' $f/status.txt
 ```
@@ -35,7 +38,7 @@ Write the commands to `Logs/AIConsole/commands.txt`. Unity takes the file (it di
 ### The answer
 
 ```
-state=done batch=4 picked_up=2026-10-28T12:01:30.511Z agent=myagent request=myagent_1730116890.txt
+state=done batch=4 picked_up=2026-10-28T12:01:30.511Z agent=ui-4821 request=ui-4821_1730116890.txt
 #1 refresh -> done: compiled (3.2s)
 #2 play -> done: mode=play (1.4s)
 #3 wait 5 -> done: waited 5s
@@ -70,6 +73,7 @@ line per finished batch.
 | `inspect <path> [component]` | A GameObject's components and serialized fields | Summary + `out/` file |
 | `lease …` | Reserves the whole Editor, see [Several agents](multiple-agents.md#the-editor-lease) | |
 | `claim` / `release` / `keys` / `changes` | Keys for scenes, prefabs and files, see [Several agents](multiple-agents.md#keys) | |
+| `hello <task>` / `tell <agent\|all> <text>` / `agents` / `handover <text>` | The [agents board](multiple-agents.md#the-agents-board): say what you work on, message others, see who does what, leave notes for the next session | `hello A: "…" — other agents: … — earlier work on this: …` |
 | `menu <path>` | Runs a menu item. **Off** unless allowed in [Settings](settings.md) | |
 | `call <Type.Method>` | Calls a static method without parameters in the project's code. **Off** unless allowed; prefer `run` | The return value, or `ok` |
 
@@ -111,7 +115,7 @@ view including UI. With a size, or in Edit Mode, it renders the camera alone. Sc
 
 ## Commands while another agent holds the Editor
 
-`status`, `show`, `mark`, `wait`, `lease`, `inspect`, `screenshot`, `claim`, `release`, `keys` and `changes` run even
+`status`, `show`, `mark`, `wait`, `lease`, `inspect`, `screenshot`, `claim`, `release`, `keys`, `changes`, `hello`, `tell`, `agents` and `handover` run even
 while another agent holds the [Editor lease](multiple-agents.md#the-editor-lease). Everything else waits in the queue.
 
 ## Speed

@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using System.Text;
 using UnityEditor;
 using UnityEditor.Compilation;
@@ -62,6 +63,9 @@ namespace UtilityTools.AIConsole
 
         /// <summary>The agent whose batch is running, or null (then changes come from the user).</summary>
         internal static string CurrentAgent => s_Batch?.agent;
+
+        /// <summary>The line of the command running now, for the agents board; null when idle.</summary>
+        internal static string CurrentCommandText => Current()?.text;
 
         /// <summary>A save the running command made was refused or undone: its result says so and it fails.</summary>
         internal static void NoteRefusedSave(string note)
@@ -181,6 +185,7 @@ namespace UtilityTools.AIConsole
                 s_Lease = AgentLease.Load(AIBridge.FullFolder);
                 var pending = AgentQueue.Pending(AIBridge.FullFolder);
                 s_QueueLength = pending.Count;
+                AgentBoardService.SetInLine(pending.Select(p => p.Agent));
 
                 if (queueBefore != s_QueueLength || holderBefore != ActiveHolder()) AIBridge.Flush(true); // keep status.txt's queue/lease current
                 return pending;
@@ -245,6 +250,7 @@ namespace UtilityTools.AIConsole
             for (int i = 0; i < lines.Count; i++)
                 s_Batch.commands.Add(new Command { n = i + 1, verb = lines[i].Verb, arg = lines[i].Arg, text = lines[i].Text });
             ResourceKeyService.Renew(request.Agent); // any request shows the agent is alive: its keys last longer
+            AgentBoardService.Seen(request.Agent, string.Join("; ", lines.Select(l => l.Text)));
             KeyCoordination.Deliver(request.Agent); // notes for it go into its first command's result
 
             // The result says "running" before the request file disappears, so an agent that sees its file gone
@@ -608,6 +614,7 @@ namespace UtilityTools.AIConsole
             AIBridge.Flush(true); // status / errors.md current before the agent reads them
             WriteResults(batch, done: true);
             RecordHistory(batch);
+            AgentBoardService.Finished(batch.agent, batch.commands.Any(c => c.state == "failed"));
             Changed?.Invoke();
         }
 

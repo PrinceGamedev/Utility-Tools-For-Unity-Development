@@ -454,7 +454,12 @@ namespace UtilityTools.AIConsole
     /// <summary>Unity's side: refuses saves and edits of what another agent holds.</summary>
     internal sealed class KeyGuard : AssetModificationProcessor
     {
-        private static string[] OnWillSaveAssets(string[] paths) => KeyEnforcement.FilterSaves(paths);
+        private static string[] OnWillSaveAssets(string[] paths)
+        {
+            var allowed = KeyEnforcement.FilterSaves(paths);
+            AgentBoardService.SavedBy(AICommands.CurrentAgent, allowed); // the board shows what each agent saved
+            return allowed;
+        }
 
         private static bool IsOpenForEdit(string assetPath, out string message) => KeyEnforcement.IsOpenForEdit(assetPath, out message);
     }

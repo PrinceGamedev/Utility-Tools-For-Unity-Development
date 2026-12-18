@@ -70,6 +70,7 @@ line per finished batch.
 | `inspect <path> [component]` | A GameObject's components and serialized fields | Summary + `out/` file |
 | `lease …` | Reserves the whole Editor, see [Several agents](multiple-agents.md#the-editor-lease) | |
 | `claim` / `release` / `keys` / `changes` | Keys for scenes, prefabs and files, see [Several agents](multiple-agents.md#keys) | |
+| `hello <task>` / `tell <agent\|all> <text>` / `agents` | The [agents board](multiple-agents.md#the-agents-board): say what you work on, message others, see who does what | `hello A: "…" — other agents: …` |
 | `menu <path>` | Runs a menu item. **Off** unless allowed in [Settings](settings.md) | |
 | `call <Type.Method>` | Calls a static method without parameters in the project's code. **Off** unless allowed; prefer `run` | The return value, or `ok` |
 
@@ -111,7 +112,7 @@ view including UI. With a size, or in Edit Mode, it renders the camera alone. Sc
 
 ## Commands while another agent holds the Editor
 
-`status`, `show`, `mark`, `wait`, `lease`, `inspect`, `screenshot`, `claim`, `release`, `keys` and `changes` run even
+`status`, `show`, `mark`, `wait`, `lease`, `inspect`, `screenshot`, `claim`, `release`, `keys`, `changes`, `hello`, `tell` and `agents` run even
 while another agent holds the [Editor lease](multiple-agents.md#the-editor-lease). Everything else waits in the queue.
 
 ## Speed

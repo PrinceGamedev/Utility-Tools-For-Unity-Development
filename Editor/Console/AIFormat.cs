@@ -56,6 +56,7 @@ namespace UtilityTools.AIConsole
                 if (AgentLease.IsActive(lease, DateTime.UtcNow)) sb.Append(" lease=").Append(lease.agent).Append(" lease_until=").Append(lease.expires);
                 else sb.Append(" lease=free");
                 sb.Append(ResourceKeyService.StatusField);
+                sb.Append(AgentBoardService.StatusField);
             }
             sb.Append(" unity=").Append(Application.unityVersion);
             sb.Append(" updated=").Append(IsoNow());
@@ -382,6 +383,19 @@ than a day are deleted; `{folder}/history.jsonl` keeps one line per finished bat
 Wait for your answer (bash, polls 5 times a second):
 `f={folder}; r=myagent_$(date +%s).txt; printf 'refresh\n' > $f/queue/$r.tmp && mv $f/queue/$r.tmp $f/queue/$r; for i in $(seq 600); do grep -q '^state=done' $f/results/$r 2>/dev/null && break; grep -q '^state=blocked' $f/status.txt && break; sleep 0.2; done; cat $f/results/$r 2>/dev/null; grep -h '^state=b' $f/status.txt`
 Several commands in one request file cost one round trip instead of one per command.
+
+**Agents board — who is working on what**
+Agents in separate sessions can't see each other's chats; the board shows them to each other.
+- Start with `hello <your task>` (`hello fixing the merge animation in Grid.cs`). The answer lists the other active
+  agents with their tasks and keys. Send it again when your task changes.
+- `{folder}/agents.md` (or the `agents` command): one row per active agent — what it does now (`working: refresh`,
+  `in line for the Editor`, `waiting for keys: …`, `idle 3m`), its task, keys, last command and the files it saved in
+  Unity — then the latest messages. status shows `agents=N` when more than one is active: read the board before
+  claiming or starting a big change.
+- `tell <agent> <text>` or `tell all <text>`: they get it with their next command's result (`message from A: …`), and it
+  stays on the board. Warn before touching shared code, hand work over, or ask who is changing a file.
+- Use a name no other session uses; `hello` warns when your name was just used with a different task. An agent with no
+  command for 30 minutes and no keys is shown as gone.
 
 **Editor lease** — exclusive use for multi-step work (play → test → stop). `lease take <minutes> <task>` (max
 {AgentLease.MaxMinutes}); `lease release` when done. While another agent holds it, batches that do anything beyond

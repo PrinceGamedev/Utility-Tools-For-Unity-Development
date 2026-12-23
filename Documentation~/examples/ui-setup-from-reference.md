@@ -58,8 +58,8 @@ static class ShopScreenBuilder
 }
 ```
 
-A screenshot for checking UI needs **Play Mode**. In Edit Mode, `screenshot` renders the camera only, without a
-Screen Space Overlay canvas. Have the agent `ask` you to set the Game view to the reference size (for example
+`screenshot game` includes the UI in Edit Mode too, so layout can be checked without `play`. Use **Play Mode** for
+anything a script builds or moves at runtime. Have the agent `ask` you to set the Game view to the reference size (for example
 1125×2436) once, before it compares.
 
 ## What went wrong, so your agent can avoid it

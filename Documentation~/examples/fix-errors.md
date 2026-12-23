@@ -37,9 +37,9 @@ refresh
 Unity writes the answer to `Logs/AIConsole/results/<same name>`:
 
 ```
-state=done batch=4 … agent=fix-2210 request=fix-2210_1.txt
+state=done
 #1 refresh -> done: compiled (3.2s)
-status: state=ok mode=edit compile=ok … compile_errors=0 errors=0 warnings=0 …
+status: state=ok mode=edit
 ```
 
 If the fix broke something else, the answer says `compile failed: N error(s)` and lists them under the status, so the

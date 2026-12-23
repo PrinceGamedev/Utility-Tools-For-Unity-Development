@@ -689,10 +689,12 @@ namespace UtilityTools.AIConsole
         private static string FormatResults(Batch batch, bool done)
         {
             var sb = new StringBuilder(256);
-            sb.Append("state=").Append(done ? "done" : "running")
-              .Append(" batch=").Append(batch.number)
-              .Append(" picked_up=").Append(new DateTime(batch.pickedUpTicks, DateTimeKind.Utc).ToString("yyyy-MM-ddTHH:mm:ss.fffZ", CultureInfo.InvariantCulture));
-            if (!batch.legacy) sb.Append(" agent=").Append(batch.agent).Append(" request=").Append(batch.request);
+            sb.Append("state=").Append(done ? "done" : "running");
+            // results.txt is one shared file, so its batch number stays: it tells one answer from the next.
+            bool brief = done && !batch.legacy && AIFormat.AllOk;
+            if (!brief)
+                sb.Append(" batch=").Append(batch.number).Append(" picked_up=").Append(AIFormat.Iso(batch.pickedUpTicks));
+            if (!brief && !batch.legacy) sb.Append(" agent=").Append(batch.agent).Append(" request=").Append(batch.request);
             sb.Append('\n');
             if (batch.commands.Count == 0) sb.Append("(no commands — write one per line, e.g. `refresh`)\n");
             foreach (var c in batch.commands)
@@ -702,7 +704,7 @@ namespace UtilityTools.AIConsole
                 sb.Append('\n');
             }
 
-            if (done) sb.Append("status: ").Append(AIFormat.Status(editorRunning: true));
+            if (done) sb.Append("status: ").Append(AIFormat.AnswerStatus());
             return sb.ToString();
         }
 

@@ -25,19 +25,7 @@ namespace UtilityTools.AIConsole
                 return AgentVerbResult.Failure("call commands are off (Project Settings › Utility Tools › AI Console › AI agents)");
 
             var method = Resolve(ProjectAssemblies(), call.Arg, out string problem);
-            if (method == null) return AgentVerbResult.Failure(problem);
-
-            object value;
-            try
-            {
-                value = method.Invoke(null, null);
-            }
-            catch (TargetInvocationException e) when (e.InnerException != null)
-            {
-                return AgentVerbResult.Failure(e.InnerException.GetType().Name + ": " + e.InnerException.Message);
-            }
-
-            return AgentVerbResult.Success(value == null ? "ok" : value.ToString());
+            return method == null ? AgentVerbResult.Failure(problem) : ProjectMethod.Call(method);
         }
 
         public AgentVerbResult Check(AgentVerbCall call) => AgentVerbResult.Failure("interrupted");

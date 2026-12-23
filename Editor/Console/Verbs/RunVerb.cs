@@ -32,8 +32,8 @@ namespace UtilityTools.AIConsole
             if (matches.Count > 1) return AgentVerbResult.Failure($"`{id}` is defined twice: " + string.Join(", ", matches.Select(m => m.Where)));
             if (matches[0].Problem != null) return AgentVerbResult.Failure(matches[0].Where + ": " + matches[0].Problem);
 
-            object value = Invoke(matches[0].Method, rest);
-            return AgentVerbResult.Success(value == null ? "ok" : value.ToString());
+            var method = matches[0].Method;
+            return method.GetParameters().Length == 1 ? ProjectMethod.Call(method, rest) : ProjectMethod.Call(method);
         }
 
         public AgentVerbResult Check(AgentVerbCall call) => AgentVerbResult.Failure("interrupted");
@@ -77,12 +77,6 @@ namespace UtilityTools.AIConsole
             if (parameters.Length > 1 || parameters.Length == 1 && parameters[0].ParameterType != typeof(string))
                 return "the method must take no parameters or one string";
             return null;
-        }
-
-        private static object Invoke(MethodInfo method, string rest)
-        {
-            var args = method.GetParameters().Length == 1 ? new object[] { rest } : Array.Empty<object>();
-            return method.Invoke(null, args);
         }
 
         private static string List(List<Entry> commands)

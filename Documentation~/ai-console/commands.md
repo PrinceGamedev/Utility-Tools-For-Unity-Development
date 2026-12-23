@@ -38,13 +38,18 @@ Write the commands to `Logs/AIConsole/commands.txt`. Unity takes the file (it di
 ### The answer
 
 ```
-state=done batch=4 picked_up=2026-10-28T12:01:30.511Z agent=ui-4821 request=ui-4821_1730116890.txt
+state=done
 #1 refresh -> done: compiled (3.2s)
 #2 play -> done: mode=play (1.4s)
 #3 wait 5 -> done: waited 5s
 #4 stop -> done: mode=edit (0.6s)
-status: state=ok mode=edit compile=ok … errors=0 warnings=0 last_id=231 …
+status: state=ok mode=edit
 ```
+
+When all is well the answer is this short. The status line adds `warnings`, `queue`, `lease`, `keys`, `waiting` and
+`agents` only when there are any; `status.txt` always has every field. When something is wrong, the first line also
+has `batch`, `picked_up`, `agent` and `request`, and the full status follows with the errors under it. (`results.txt`
+always keeps `batch` and `picked_up`, because every batch rewrites that one file.)
 
 Each line is `#k <command> -> queued|running|done|failed: <result>`. Output longer than a line goes to
 `Logs/AIConsole/out/` and the result names the file. Answers older than a day are deleted; `history.jsonl` keeps one
@@ -67,7 +72,7 @@ line per finished batch.
 | `status` | Nothing; the batch ends with the status line | |
 | `scene` / `scene open <path> [force]` | Lists open scenes / opens one (`force` discards unsaved changes) | `opened …` |
 | `packages resolve` | Re-reads `Packages/manifest.json`, waits for any compile | `resolved; compiled` |
-| `run` / `run <id> [args]` | Lists / calls the project's agent commands | The method's return value |
+| `run` / `run <id> [args]` | Lists / calls the project's agent commands | The method's return value, or the error with its file and line |
 | `test editmode\|playmode [filter]` | Runs Unity tests; filter = regex on the full test name | `passed=N failed=N … results=tests/….xml failing: …` |
 | `screenshot game\|scene [file.png] [w h]` | Saves a PNG | `saved shots/….png` |
 | `inspect <path> [component]` | A GameObject's components and serialized fields | Summary + `out/` file |
@@ -92,6 +97,13 @@ static class LevelCommands
 }
 ```
 
+When the method throws, the answer names the line in your project, and the exception is logged like any other, so
+`errors.md` has all its frames:
+
+```
+#1 run level.reset 9 -> failed: NullReferenceException: Object reference not set to an instance of an object (Assets/Editor/LevelCommands.cs:12 LevelCommands.ResetLevel)
+```
+
 `run` lists them; `run level.reset 2` calls one. Only marked methods can run, so agents never run arbitrary code.
 
 This is also how agents change scenes and prefabs safely: they write a small editor script with an `[AgentCommand]`
@@ -110,8 +122,11 @@ tests. After a Play Mode run it waits until Unity has put your scenes back.
 
 ## Screenshots
 
-The agent reads the PNG to check layout and camera framing. In Play Mode, `screenshot game` captures the whole Game
-view including UI. With a size, or in Edit Mode, it renders the camera alone. Screenshots go to `shots/`.
+The agent reads the PNG to check layout and camera framing. `screenshot game` captures the whole Game view
+including UI, at the Game view's own resolution, in Play Mode and in Edit Mode; the open scene is not changed. In Edit
+Mode a Game view must be open (it may be a hidden tab), and what scripts only build in Play Mode doesn't show. With a
+size, and for `scene`, it renders the camera alone, without overlay UI. When the UI is missing, the answer says why and
+what to do. Screenshots go to `shots/`.
 
 ## Commands while another agent holds the Editor
 

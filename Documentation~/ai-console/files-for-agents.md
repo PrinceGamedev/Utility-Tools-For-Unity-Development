@@ -38,8 +38,9 @@ state=compile-failed mode=edit compile=failed … compile_errors=2 errors=0 …
 - Assets/Grid.cs:30:9 error CS1002: ; expected
 ```
 
-Every command answer ends with the same status, so after `refresh` an agent sees what broke without opening another
-file.
+Every command answer ends with the same status and lines, so after `refresh` an agent sees what broke without opening
+another file. When nothing is wrong, the answer has a [shorter status](commands.md#the-answer); `status.txt` itself
+always has every field.
 
 ### 2. `errors.md` — the full list, when status has more than it shows
 

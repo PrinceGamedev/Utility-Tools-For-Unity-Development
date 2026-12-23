@@ -6,6 +6,21 @@ All notable changes to this package are documented here. Both the package and ea
 `## [x.y.z]` is the **package** release you install. Inside each release, `### Feature x.y.z` is that
 **feature's** own version; features not listed are unchanged.
 
+## [Unreleased]
+
+### AI Console 1.8.0
+Three weak spots found by comparing the AI Console with other ways of driving Unity.
+- **A command that throws says where.** `run <id>` (and `call`) now answers
+  `failed: NullReferenceException: … (Assets/Editor/Levels.cs:12 Levels.Reset)`, and names the root cause of a wrapped
+  exception. The exception is also logged, so it is in `errors.md` and `session.jsonl` with its frames. Before, only
+  the message was reported, and nothing was logged. A command that throws on purpose now shows as an error too.
+- **Short answers when all is well.** The answer starts with just `state=done` and ends `status: state=ok mode=edit`,
+  plus warnings, queue, lease, keys and agents only when there are any. `status.txt` keeps every field, and an answer
+  with errors is as detailed as before. Scripts that read `last_id` or `errors=0` from an ok answer should read
+  `status.txt`.
+- **`screenshot game` includes the UI in Edit Mode**, at the Game view's resolution and without changing the open
+  scene. When it can't (no Game view open, or a size was given), the answer says why and what to do.
+
 ## [2.1.0] - 2026-12-18
 
 ### AI Console 1.7.0

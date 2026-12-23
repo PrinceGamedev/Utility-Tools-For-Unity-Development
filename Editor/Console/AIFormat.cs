@@ -40,7 +40,7 @@ namespace UtilityTools.AIConsole
 
             var sb = new StringBuilder(200);
             sb.Append("state=").Append(state);
-            sb.Append(" mode=").Append(EditorApplication.isPlaying ? (EditorApplication.isPaused ? "paused" : "play") : "edit");
+            sb.Append(" mode=").Append(Mode());
             sb.Append(" compile=").Append(CompileName(compile));
             if (ConsoleStore.LastCompileTicks > 0) sb.Append(" compiled_at=").Append(Iso(ConsoleStore.LastCompileTicks));
             sb.Append(" compile_errors=").Append(ConsoleStore.CompileErrorCount);
@@ -64,6 +64,34 @@ namespace UtilityTools.AIConsole
             if (editorRunning && (ConsoleStore.CompileErrorCount > 0 || ConsoleStore.ErrorCount > 0)) sb.Append(CurrentProblemLines());
             return sb.ToString();
         }
+
+        /// <summary>True when nothing is wrong in Unity, so a command answer can be short.</summary>
+        internal static bool AllOk => ConsoleStore.Compile == ConsoleStore.CompileState.Ok && ConsoleStore.CompileErrorCount == 0 &&
+                                      ConsoleStore.ErrorCount == 0;
+
+        /// <summary>
+        /// The status at the end of a command answer: as in status.txt when something is wrong, otherwise only what an
+        /// agent acts on (<c>state=ok mode=edit</c>, and warnings, queue, lease, keys, agents when there are any).
+        /// </summary>
+        internal static string AnswerStatus()
+        {
+            if (!AllOk) return Status(editorRunning: true);
+            var lease = AICommands.Lease;
+            return ShortStatus(Mode(), ConsoleStore.WarningCount, AICommands.QueueLength,
+                AgentLease.IsActive(lease, DateTime.UtcNow) ? lease : null,
+                ResourceKeyService.StatusField + AgentBoardService.StatusField);
+        }
+
+        internal static string ShortStatus(string mode, int warnings, int queue, LeaseInfo lease, string otherAgents)
+        {
+            var sb = new StringBuilder("state=ok mode=").Append(mode);
+            if (warnings > 0) sb.Append(" warnings=").Append(warnings);
+            if (queue > 0) sb.Append(" queue=").Append(queue);
+            if (lease != null) sb.Append(" lease=").Append(lease.agent).Append(" lease_until=").Append(lease.expires);
+            return sb.Append(otherAgents).Append('\n').ToString();
+        }
+
+        private static string Mode() => EditorApplication.isPlaying ? (EditorApplication.isPaused ? "paused" : "play") : "edit";
 
         private static string CompileName(ConsoleStore.CompileState s)
         {
@@ -377,8 +405,10 @@ Live data from the Unity Editor. Cheapest first:
 1. `{folder}/status.txt` — one line: state (ok|errors|compiling|compile-failed|closed), mode, compile,
    compile_errors, errors, warnings, last_id, updated. Check this before anything else. When something is wrong,
    up to 5 compile errors and the 3 newest error groups follow on short lines (`- Assets/Grid.cs:12:5 error CS0103: …`),
-   then `- … N more … in errors.md` if there are more. Every command answer ends with the same status, so after
-   `refresh` you see what broke without opening another file.
+   then `- … N more … in errors.md` if there are more. Every command answer ends with the same status and
+   lines, so after `refresh` you see what broke without opening another file. When all is well the answer is short: it
+   starts with just `state=done` and ends `status: state=ok mode=edit`, plus warnings, queue, lease, keys, waiting or
+   agents only when there are any; the other fields (last_id, compiled_at, …) are in status.txt.
 2. `{folder}/errors.md` — the full list: every compile error, then error/warning groups
    (newest first). `#id` = entry id, `×N` = repeats, `at` lines are frames in project code only.
 3. `{folder}/session.jsonl` — one JSON object per entry, for details: search for `""id"":812` or read
@@ -412,9 +442,9 @@ Your batch is finished when commands.txt is gone and results.txt starts with `st
 | `lease renew <min>` / `release` / `break` / `status` | extend, free, force-free a stuck lease, show it | |
 | `scene` / `scene open <path> [force]` | lists open scenes / opens one (`force` discards unsaved changes) | `opened …` |
 | `packages resolve` | re-reads Packages/manifest.json, waits for any compile | `resolved; compiled` / `…nothing to compile` |
-| `run` / `run <id> [args]` | lists / calls the project's `[UtilityTools.AgentCommand(""id"")]` static methods | the method's return value |
+| `run` / `run <id> [args]` | lists / calls the project's `[UtilityTools.AgentCommand(""id"")]` static methods | the method's return value; if it throws, `failed: <error> (Assets/X.cs:12 X.Method)`, and errors.md has all its frames |
 | `test editmode\|playmode [filter]` | runs Unity tests; filter = regex on the full test name | `passed=N failed=N … results=tests/….xml failing: …` |
-| `screenshot game\|scene [file.png] [w h]` | saves a PNG (Play Mode `game` without a size includes UI) | `saved shots/….png` |
+| `screenshot game\|scene [file.png] [w h]` | saves a PNG; `game` without a size is the Game view at its own resolution with UI, in Edit Mode too; with a size, or `scene`: camera only, no UI | `saved shots/….png` |
 | `inspect <path> [component]` | a GameObject's components and serialized fields | summary + `out/` file |
 | `status` | nothing; the batch ends with the status line | |
 | `menu <path>` | runs a menu item — only if allowed in Project Settings | |
@@ -436,7 +466,8 @@ The agent id is the text before the first `_`: pick one no other session uses (`
 (`s7f3k`) you put on a line `session <code>` in every request. Two sessions using one name would share keys, messages and
 a board row; with the code, Unity refuses the second (`refused: the agent name … is in use by another session`), and a
 name whose session has been gone 30 minutes is taken over. Unity runs one batch at a time, oldest file first, and writes the
-answer to `{folder}/results/<same name>`: same format as results.txt, with `agent=… request=…` on line 1.
+answer to `{folder}/results/<same name>`: same format as results.txt; when something is
+wrong, line 1 also has `batch=… picked_up=… agent=… request=…`.
 Your batch is finished when your request file is gone and your answer starts with `state=done`. Answers older
 than a day are deleted; `{folder}/history.jsonl` keeps one line per finished batch.
 Wait for your answer (bash, polls 5 times a second):

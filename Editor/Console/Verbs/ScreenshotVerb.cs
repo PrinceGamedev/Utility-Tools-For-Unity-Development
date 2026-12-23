@@ -9,8 +9,8 @@ namespace UtilityTools.AIConsole
 {
     /// <summary>
     /// <c>screenshot game|scene [file.png] [width height]</c>: saves what the Game or Scene view camera sees.
-    /// In Play Mode, <c>game</c> without a size captures the whole Game view including UI; otherwise the camera is
-    /// rendered on its own (no UI overlays).
+    /// <c>game</c> without a size is the whole Game view including UI, in Play Mode and in Edit Mode; with a size, and for
+    /// <c>scene</c>, the camera is rendered on its own (no UI overlays).
     /// </summary>
     internal sealed class ScreenshotVerb : IAgentVerb
     {
@@ -87,6 +87,15 @@ namespace UtilityTools.AIConsole
                 return AgentVerbResult.Running; // written at the end of a frame
             }
 
+            string whyNoUi = "";
+            if (request.View == "game")
+            {
+                if (request.HasSize) whyNoUi = " — leave the size out to include the UI";
+                else if (TrySaveGameView(full, out int shotWidth, out int shotHeight, out string problem))
+                    return AgentVerbResult.Success($"saved {relative} ({shotWidth}×{shotHeight}, Game view with UI)");
+                else whyNoUi = " — " + problem;
+            }
+
             var camera = request.View == "game" ? Camera.main : SceneView.lastActiveSceneView != null ? SceneView.lastActiveSceneView.camera : null;
             if (camera == null)
                 return AgentVerbResult.Failure(request.View == "game" ? "no camera tagged MainCamera" : "no Scene view is open");
@@ -94,7 +103,7 @@ namespace UtilityTools.AIConsole
             int width = request.HasSize ? request.Width : camera.pixelWidth > 16 ? camera.pixelWidth : FallbackWidth;
             int height = request.HasSize ? request.Height : camera.pixelHeight > 16 ? camera.pixelHeight : FallbackHeight;
             RenderToFile(camera, full, width, height);
-            return AgentVerbResult.Success($"saved {relative} ({width}×{height}, camera render, no UI)");
+            return AgentVerbResult.Success($"saved {relative} ({width}×{height}, camera render, no UI{whyNoUi})");
         }
 
         public AgentVerbResult Check(AgentVerbCall call)
@@ -114,28 +123,68 @@ namespace UtilityTools.AIConsole
             return AIBridge.Folder.Replace('\\', '/').TrimEnd('/') + "/" + ShotsFolder + "/" + stamp + "_" + view + ".png";
         }
 
+        private static bool TrySaveGameView(string path, out int width, out int height, out string problem)
+        {
+            width = height = 0;
+            var rendered = GameViewRender.TryRender(out problem);
+            if (rendered == null) return false;
+            try
+            {
+                width = rendered.width;
+                height = rendered.height;
+                WritePng(rendered, path, upsideDown: SystemInfo.graphicsUVStartsAtTop);
+                return true;
+            }
+            finally
+            {
+                RenderTexture.ReleaseTemporary(rendered);
+            }
+        }
+
         private static void RenderToFile(Camera camera, string path, int width, int height)
         {
             var target = RenderTexture.GetTemporary(width, height, 24, RenderTextureFormat.ARGB32);
             var previousTarget = camera.targetTexture;
-            var previousActive = RenderTexture.active;
-            var texture = new Texture2D(width, height, TextureFormat.RGB24, false);
             try
             {
                 camera.targetTexture = target;
                 camera.Render();
-                RenderTexture.active = target;
-                texture.ReadPixels(new Rect(0, 0, width, height), 0, 0);
+                WritePng(target, path, upsideDown: false);
+            }
+            finally
+            {
+                camera.targetTexture = previousTarget;
+                RenderTexture.ReleaseTemporary(target);
+            }
+        }
+
+        private static void WritePng(RenderTexture source, string path, bool upsideDown)
+        {
+            var previousActive = RenderTexture.active;
+            var texture = new Texture2D(source.width, source.height, TextureFormat.RGB24, false);
+            try
+            {
+                RenderTexture.active = source;
+                texture.ReadPixels(new Rect(0, 0, source.width, source.height), 0, 0);
+                if (upsideDown) FlipRows(texture);
                 texture.Apply();
                 File.WriteAllBytes(path, texture.EncodeToPNG());
             }
             finally
             {
-                camera.targetTexture = previousTarget;
                 RenderTexture.active = previousActive;
-                RenderTexture.ReleaseTemporary(target);
                 UnityEngine.Object.DestroyImmediate(texture);
             }
+        }
+
+        private static void FlipRows(Texture2D texture)
+        {
+            var pixels = texture.GetPixels32();
+            int width = texture.width;
+            for (int top = 0, bottom = texture.height - 1; top < bottom; top++, bottom--)
+            for (int x = 0; x < width; x++)
+                (pixels[top * width + x], pixels[bottom * width + x]) = (pixels[bottom * width + x], pixels[top * width + x]);
+            texture.SetPixels32(pixels);
         }
 
         private static bool TryPositive(string s, out int value) =>

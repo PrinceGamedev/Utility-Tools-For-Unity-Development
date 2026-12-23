@@ -28,6 +28,7 @@ The result is `passed=… failed=…` with the names of failing tests, and the f
 |-----------|--------|
 | `AIConsoleTests`, `CompileIssueTests` | Capture, grouping, the files agents read |
 | `AgentQueueTests`, `AgentVerbTests`, `CallVerbTests` | The request queue and commands |
+| `ProjectMethodTests` | What `run` and `call` report when a method throws; the short status of an ok answer |
 | `AgentLeaseTests` | The Editor lease |
 | `AgentSetupTests` | The managed section in agent files, including its size budget |
 | `ResourceKeysTests` | Keys: overlaps, the line, no deadlock, expiry, and a 2-hour random simulation of 6 agents |

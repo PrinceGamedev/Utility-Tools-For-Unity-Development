@@ -14,8 +14,15 @@ The Console replacement that people and AI agents both read, and the file interf
 | [Commands](ai-console/commands.md) | Every command an agent can send to the Editor, and how to send it |
 | [Several agents at once](ai-console/multiple-agents.md) | The queue, the Editor lease, keys for scenes and prefabs, merges, notes |
 | [Dialogs and a busy Editor](ai-console/dialogs-and-busy.md) | `state=blocked` / `state=busy`, answering dialogs, remembered answers |
+| [The trace](ai-console/trace.md) | Why a request waited, and what Unity spent the time on, from real data |
 | [Settings](ai-console/settings.md) | Every option in Project Settings › Utility Tools › AI Console |
 | [Troubleshooting](ai-console/troubleshooting.md) | What to do when something doesn't work |
+
+## Agent workflow
+
+| Page | What it covers |
+|------|----------------|
+| [Agent workflow](agent-workflow.md) | Shared commands, agents and rules for Claude Code in every project: UI setup, features, testing, review |
 
 ## Other tools
 

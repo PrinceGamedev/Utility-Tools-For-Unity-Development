@@ -22,6 +22,10 @@ test editmode UtilityTools
 The result is `passed=… failed=…` with the names of failing tests, and the full report in
 `Logs/AIConsole/tests/`.
 
+## The rating script
+
+`Workflow~/workflow/scripts/team_log.py` has its own tests, outside Unity: `python Tests~/test_team_log.py`
+
 ## What they cover
 
 | Test file | Covers |
@@ -37,6 +41,9 @@ The result is `passed=… failed=…` with the names of failing tests, and the f
 | `EditorWatchdogTests`, `DialogMemoryTests` | Blocked / busy status, answering a real dialog box, remembered answers |
 | `WriteAtomicTests` | Answers are never left stuck when an agent reads them at the wrong moment |
 | `LogFilterTests`, `LogTagTests` | ULog tags and build filters |
+| `TraceTests` | The trace: waits divided among their causes, Unity's log, the wording and its legend |
+| `TimeReportTests` | The `times` report: totals, loops, slower compiles |
+| `WorkflowInstallerTests` | Installing, updating and removing the agent workflow without touching edited files; the files it ships |
 | `ButtonEditorTests` | The `[Button]` attribute |
 | `VersioningTests` | Version numbers match across files |
 

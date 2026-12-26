@@ -1,0 +1,30 @@
+---
+name: project-setup
+description: Learn this Unity game once and save its facts, so every other command (/ui-setup, /new-feature, /review-work) already knows it. Use in a new project, when .claude/workflow/project.md is missing or out of date, or when the user says "set up this project" or "learn this project".
+argument-hint: "[what changed, to refresh only that]"
+---
+
+# Project setup
+
+Result: `.claude/workflow/project.md`, short and true, with the person asked at most once.
+
+1. **Already there?** If `.claude/workflow/project.md` exists, read it and check its facts against the project. Change only what is
+   wrong or empty. Never remove a line marked **(asked)** without asking.
+2. **Look, don't ask.** Read `.claude/workflow/project-template.md` and find what you can:
+   - `ProjectSettings/ProjectVersion.txt`, `ProjectSettings/ProjectSettings.asset` (platforms, `m_ActiveColorSpace`: 0 = Gamma, 1 = Linear),
+     `Packages/manifest.json` (render pipeline, input, tween library), `ProjectSettings/EditorBuildSettings.asset` (scenes).
+   - The main folders, the docs folder, and the project's own `CLAUDE.md` or `AGENTS.md`. Those win over a guess.
+   - Canvas: `m_ReferenceResolution` and `m_MatchWidthOrHeight` in scenes and prefabs. Several values? Note the one most screens use.
+   - Text and buttons: which component, font and button script the newest screens use. Measure the font's capital height ÷ size if you can.
+   - Tests: `*.asmdef` files that reference the test runner.
+   In a big project search with exact patterns. Never open whole scene or prefab files.
+3. **Ask once,** only what the files can't tell and the next job needs. Usually: the weakest phone to support, who decides and who
+   draws, and what must never change without asking. Give your best guess for each. If the project is empty, ask what the game is and
+   for the canvas size, and suggest 1080×1920 for a portrait phone game.
+4. **Write `project.md`** in the template's form, under about 80 lines. Mark each fact **(found)** or **(asked)**, and an unanswered one **(not known)**.
+   Never write a guess as a fact.
+5. **Point to it.** If the project has a `CLAUDE.md` without a line about `.claude/workflow/`, offer this line and add it only on a yes:
+   "How we work: read `.claude/workflow/README.md`, then only the files the job needs."
+6. **Tell the person** in a few lines: what you found, what is still unknown, and the commands they can use now.
+
+Don't change game files, settings or packages here.

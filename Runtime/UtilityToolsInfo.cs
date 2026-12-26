@@ -15,6 +15,7 @@ namespace UtilityTools
         public static class Features
         {
             public const string AIConsole = "1.9.0";
+            public const string AgentWorkflow = "1.0.0";
             public const string ULog = "1.1.0";
             public const string Button = "2.0.0";
             public const string SceneSwitcher = "2.0.0";
@@ -29,6 +30,7 @@ namespace UtilityTools
         public static IReadOnlyList<KeyValuePair<string, string>> AllFeatures { get; } = new[]
         {
             new KeyValuePair<string, string>("AI Console", Features.AIConsole),
+            new KeyValuePair<string, string>("Agent Workflow", Features.AgentWorkflow),
             new KeyValuePair<string, string>("ULog", Features.ULog),
             new KeyValuePair<string, string>("[Button]", Features.Button),
             new KeyValuePair<string, string>("Scene Switcher", Features.SceneSwitcher),

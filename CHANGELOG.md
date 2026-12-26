@@ -8,8 +8,22 @@ All notable changes to this package are documented here. Both the package and ea
 
 ## [Unreleased]
 
+### Agent Workflow 1.0.0
+**New: teach agents how you work once, for every project.** Commands, agents and rules for Claude Code, installed into `.claude/` from
+**Project Settings › Utility Tools › Agent Workflow** or with `run workflow.setup`. See [Agent workflow](Documentation~/agent-workflow.md).
+- Commands `/project-setup`, `/ui-setup`, `/new-feature`, `/review-work` and `/team-review`; agents `team-developer`, `team-ui-builder`, `team-sr-developer` and `team-outside-reviewer`.
+- Rules for team work, testing, review and UI: work is checked piece by piece, an agent stops after 2 failed tries and the work moves up to a
+  stronger model, and big work is reviewed by an agent that isn't told how it was made.
+- Every piece of work is rated by whoever checked it. The report shows each agent by area, what to improve, who to reuse and who to replace.
+- Files you edited or already had are never overwritten or deleted.
+
 ### AI Console 1.9.0
 Faults found in a day of real use: three agents, one Editor, 171 requests. Each was reproduced in Unity before it was fixed.
+- **New: the trace.** `Logs/AIConsole/trace/` has one text file per Unity session. Every request shows what the agent called and how Unity
+  reacted: how long it waited and why (another request, a lease, a dialog, a compile, a reload…), and what each command's time went to.
+  It also lists every compile, reload, import, test run and build. Causes come from Unity's own events; what they don't explain is marked `not-known`.
+- **New command `times`:** where the time went, by area, command and agent, with the slowest commands, the waits, possible loops and a Unity session
+  that has become slow.
 - **The answer after a compile shows the lease and the queue.** Both were read from disk only after the answer was written,
   so an agent holding the lease read that it was free.
 - **"Compiling Scripts" is `busy`, not `blocked`.** Unity's progress windows are recognised by their progress bar. Before, one
@@ -29,6 +43,9 @@ Faults found in a day of real use: three agents, one Editor, 171 requests. Each 
 - **`history.jsonl` keeps times**: when a request was written, picked up and answered, and the seconds of each command.
 - **Nothing is left behind by a script reload.** The console window created a font (with a 1 MB texture) and the `test` command an
   API object on every reload. The window now uses the Editor's own monospace font.
+- **Agents read only the part of a doc they need.** The managed section (now v12) tells them to list the headings of a large
+  `.md` first, then read the matching sections. This also covers "read the UI rules first", so every project works the same.
+  It adds about 100 tokens to the section. `AI-README.md` now has real headings, so it can be read that way too.
 
 ### AI Console 1.8.0
 Three weak spots found by comparing the AI Console with other ways of driving Unity.

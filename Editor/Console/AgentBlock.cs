@@ -23,7 +23,7 @@ namespace UtilityTools.AIConsole
     internal static class AgentBlock
     {
         /// <summary>Bump when the section's wording changes; installed sections then show as outdated.</summary>
-        internal const int Version = 11;
+        internal const int Version = 12;
 
         internal const string BeginPrefix = "<!-- utilitytools:ai-console:begin";
         internal const string End = "<!-- utilitytools:ai-console:end -->";
@@ -60,6 +60,10 @@ Commands: `refresh` (import+compile) · `compile` · `clear` · `play` · `stop`
 - Need the user? `ask <instruction>` (Done / Can't in the AI Console).
 - `state=blocked`: a Unity dialog stops everything. Tell the user its text and buttons; press one only if they choose it, by writing its label to `{f}/dialog.txt`. `seen=2`+: it keeps returning: suggest the permanent fix (`fix=`), or add a line `remember` to answer it so every time. `busy`: Unity is working; wait. `closed`: ask the user to open Unity.
 - Logging, tags, every command: `{f}/AI-README.md`.
+
+## Reading project docs
+
+Read only what the task needs. For an `.md` over ~10 KB, list its headings (`grep -n '^#' <file>`), then read just the matching sections (`sed -n '40,90p' <file>`). A rule that says to read a doc first means the same: its general rules plus the sections for your job (UI rules: text, bars, …). Read it whole only when the doc itself is the task.
 " + End + "\n");
         }
 

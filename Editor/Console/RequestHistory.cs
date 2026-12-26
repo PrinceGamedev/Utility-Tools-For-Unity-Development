@@ -29,7 +29,7 @@ namespace UtilityTools.AIConsole
         }
 
         internal static string Line(int batch, string agent, string request, long writtenTicks, long pickedUpTicks, long doneTicks,
-            IReadOnlyList<Entry> commands)
+            IReadOnlyList<Entry> commands, IReadOnlyList<KeyValuePair<string, double>> waits = null, IReadOnlyList<KeyValuePair<string, double>> work = null)
         {
             int failed = 0;
             foreach (var c in commands)
@@ -50,7 +50,21 @@ namespace UtilityTools.AIConsole
                 sb.Append('}');
             }
 
-            return sb.Append("]}").ToString();
+            sb.Append(']');
+            Causes(sb, "waited_for", waits);
+            Causes(sb, "worked_on", work);
+            return sb.Append('}').ToString();
+        }
+
+        /// <summary>Seconds per cause; the words are explained at the top of every trace file.</summary>
+        private static void Causes(StringBuilder sb, string name, IReadOnlyList<KeyValuePair<string, double>> causes)
+        {
+            if (causes == null) return;
+            sb.Append(",\"").Append(name).Append("\":[");
+            for (int i = 0; i < causes.Count; i++)
+                sb.Append(i > 0 ? "," : "").Append("{\"why\":").Append(Text(causes[i].Key)).Append(",\"s\":")
+                    .Append(causes[i].Value.ToString("0.000", CultureInfo.InvariantCulture)).Append('}');
+            sb.Append(']');
         }
 
         private static string Seconds(long ticks) =>

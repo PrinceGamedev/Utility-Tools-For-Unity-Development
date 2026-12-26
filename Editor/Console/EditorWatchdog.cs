@@ -65,6 +65,7 @@ namespace UtilityTools.AIConsole
             Interlocked.Exchange(ref s_LastTickUtcTicks, DateTime.UtcNow.Ticks);
             ReadSettings();
 
+            UnityActivity.EnsureReady();
             EditorApplication.update += OnUpdate;
             AssemblyReloadEvents.beforeAssemblyReload += Stop; // the next domain starts its own thread
             EditorApplication.quitting += Stop;
@@ -182,6 +183,7 @@ namespace UtilityTools.AIConsole
             string fix = null;
             if (dialog != null)
             {
+                UnityActivity.DialogOpen(now, $"title={Quote(dialog.Title)} text={Quote(dialog.Text)} buttons={Quote(string.Join("|", dialog.Buttons))}");
                 NoteSeen(folder, dialog);
                 if (TryRememberedAnswer(folder, dialog)) return;
                 if (TryAnswer(folder, dialog)) return;
@@ -234,6 +236,7 @@ namespace UtilityTools.AIConsole
             s_AutoAnswered = dialog.Handle;
             if (!NativeDialogs.Press(dialog, rule.button)) return false;
 
+            UnityActivity.DialogAnswered(Quote(rule.button), "remembered-answer");
             string message = $"Answered the dialog {Quote(dialog.Title)} with {Quote(rule.button)} (a remembered answer; " +
                              $"seen {s_Seen} times; forget it in {RulesLocation}).";
             AIBridge.WriteAtomic(Path.Combine(folder, AnswerResultFile), "auto-" + message + "\n");
@@ -261,6 +264,7 @@ namespace UtilityTools.AIConsole
             DialogMemory.ParseAnswer(content, out string label, out bool remember);
             string result = Answer(dialog, label, s_AllowAnswers, NativeDialogs.Press);
             bool pressed = result.StartsWith("pressed", StringComparison.Ordinal);
+            if (pressed) UnityActivity.DialogAnswered(Quote(NativeDialogs.Label(label)), "agent");
             if (pressed && remember)
             {
                 s_RulesToSave.Enqueue(DialogMemory.RuleFor(dialog.Title, dialog.Text, label));

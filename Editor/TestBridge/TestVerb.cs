@@ -17,7 +17,7 @@ namespace UtilityTools.AIConsole
     /// Framework package is installed.
     /// </summary>
     [InitializeOnLoad]
-    internal sealed class TestVerb : IAgentVerb, ICallbacks
+    internal sealed class TestVerb : IAgentVerb, IErrorCallbacks
     {
         internal const string TestsFolder = "tests";
         private const string StateKey = "UtilityTools.AIConsole.TestRun"; // "running" or "done|ok|summary"
@@ -110,6 +110,7 @@ namespace UtilityTools.AIConsole
             if (call.Elapsed > Timeout)
             {
                 SessionState.EraseString(StateKey);
+                UnityActivity.TestsFinished("timed out");
                 return AgentVerbResult.Failure("timed out waiting for the test run");
             }
 
@@ -118,14 +119,25 @@ namespace UtilityTools.AIConsole
 
         // ---------- ICallbacks ----------
 
-        public void RunStarted(ITestAdaptor testsToRun) { }
+        public void RunStarted(ITestAdaptor testsToRun) => UnityActivity.TestsStarted();
 
         public void TestStarted(ITestAdaptor test) { }
 
         public void TestFinished(ITestResultAdaptor result) { }
 
+        /// <summary>The run broke off, for example because Play Mode was stopped. RunFinished then never comes.</summary>
+        public void OnError(string message)
+        {
+            string reason = "stopped before the end: " + AIFormat.Clip((message ?? "").Replace('\r', ' ').Replace('\n', ' '), 200);
+            UnityActivity.TestsFinished(reason);
+            if (SessionState.GetString(StateKey, "").StartsWith("running|", StringComparison.Ordinal))
+                SessionState.SetString(StateKey, "done|failed|the test run " + reason);
+        }
+
         public void RunFinished(ITestResultAdaptor result)
         {
+            UnityActivity.TestsFinished(string.Format(CultureInfo.InvariantCulture, "passed={0} failed={1} skipped={2} tests_took={3:0.000}s",
+                result.PassCount, result.FailCount, result.SkipCount + result.InconclusiveCount, result.Duration));
             string state = SessionState.GetString(StateKey, "");
             if (!state.StartsWith("running|", StringComparison.Ordinal)) return; // a run someone started in the Test Runner window
 

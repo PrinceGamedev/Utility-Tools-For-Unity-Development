@@ -468,7 +468,9 @@ namespace UtilityTools.AIConsole
     {
         private static void OnPostprocessAllAssets(string[] importedAssets, string[] deletedAssets, string[] movedAssets, string[] movedFromAssetPaths)
         {
-            if (importedAssets.Length > 0) KeyEnforcement.AfterImport(importedAssets);
+            if (importedAssets.Length == 0) return;
+            UnityActivity.Imported(importedAssets);
+            KeyEnforcement.AfterImport(importedAssets);
         }
     }
 

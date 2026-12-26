@@ -70,6 +70,7 @@ line per finished batch, with how long it waited and how long each command took.
 | `show <id>` | Opens the AI Console on that entry for you | |
 | `ask <text>` | Shows a request card and waits for you | `user=done note="…" logs=#a..#b` |
 | `status` | Nothing; the batch ends with the status line | |
+| `times [today\|<N>h\|<N>d\|all] [agent]` | Adds up where the time went (default: last 24 hours): by area, command and agent, the slowest commands, waits, and warnings for possible loops and a Unity session that got slow | The report, also in `time-report.md` |
 | `scene` / `scene open <path> [force]` | Lists open scenes / opens one (`force` discards unsaved changes) | `opened …` |
 | `packages resolve` | Re-reads `Packages/manifest.json`, waits for any compile | `resolved; compiled` |
 | `run` / `run <id> [args]` | Lists / calls the project's agent commands | The method's return value and any warning or error it logged, or the error with its file and line |

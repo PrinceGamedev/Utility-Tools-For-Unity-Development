@@ -87,6 +87,7 @@ namespace UtilityTools.AIConsole
             Register(new TellVerb());
             Register(new AgentsVerb());
             Register(new HandoverVerb());
+            Register(new TimesVerb());
         }
 
         /// <summary>Adds or replaces a verb. Optional assemblies (the test runner bridge) call this on load.</summary>

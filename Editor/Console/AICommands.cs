@@ -42,6 +42,7 @@ namespace UtilityTools.AIConsole
             public string state = "queued"; // queued | running | done | failed
             public string result = "";
             public long startTicks;
+            public long returnedTicks; // when the call into Unity came back; the console then watches for the end
             public long endTicks;
             public long baselineTicks; // LastCompileTicks when a refresh/compile started
             public bool compileSeen;
@@ -59,6 +60,9 @@ namespace UtilityTools.AIConsole
             public string agent = AgentQueue.LegacyAgent;
             public string request = CommandsFile; // file name in queue/, or commands.txt
             public bool legacy = true;
+            public string session;
+            public long previousAnswerTicks;
+            public List<Span> waits = new List<Span>();
             public bool refused; // another session uses the agent name: nothing ran, the board is left alone
             public List<Command> commands = new List<Command>();
         }
@@ -170,9 +174,11 @@ namespace UtilityTools.AIConsole
         private static void Tick()
         {
             // The queue first: a message that arrived during a slow command is answered before the next one starts.
+            UnityActivity.OnTurn();
             bool running = s_Batch != null;
             Poll();
             if (running) Advance();
+            UnityActivity.ConsoleWorked();
         }
 
         private static void Poll()
@@ -232,7 +238,11 @@ namespace UtilityTools.AIConsole
                 if (!TryRead(request.Path, out string text)) return;
 
                 var lines = CommandLine.Parse(text);
-                if (!AgentLease.Allows(s_Lease, request.Agent, lines, nowUtc)) continue;
+                if (!AgentLease.Allows(s_Lease, request.Agent, lines, nowUtc))
+                {
+                    UnityActivity.LeaseBlocks(request.Name, s_Lease, nowUtc.Ticks);
+                    continue;
+                }
 
                 StartBatch(request, lines, CommandLine.SessionOf(text));
                 return;
@@ -296,11 +306,18 @@ namespace UtilityTools.AIConsole
         {
             int number = SessionState.GetInt(SeqKey, 0) + 1;
             SessionState.SetInt(SeqKey, number);
+            long now = DateTime.UtcNow.Ticks;
+            var known = UnityActivity.Until(now);
+            if (s_Batch != null)
+                known.Add(new Span(UnityActivity.Request, s_Batch.pickedUpTicks, now, UnityActivity.RequestDetail(s_Batch.agent, s_Batch.request, CommandsOf(s_Batch))));
             s_Batch = new Batch
             {
                 number = number,
                 writtenTicks = request.WrittenUtc.Ticks,
-                pickedUpTicks = DateTime.UtcNow.Ticks,
+                pickedUpTicks = now,
+                waits = RequestTrace.ExplainWait(request.Name, request.WrittenUtc.Ticks, now, known),
+                session = session,
+                previousAnswerTicks = UnityActivity.PreviousAnswer(request.Agent),
                 agent = request.Agent,
                 request = request.Name,
                 legacy = request.Legacy
@@ -327,6 +344,7 @@ namespace UtilityTools.AIConsole
                 KeyCoordination.Deliver(request.Agent); // notes for it go into its first command's result
             }
 
+            TraceFile.PickedUp(UnityActivity.RequestDetail(request.Agent, request.Name, CommandsOf(s_Batch)), now);
             // The result says "running" before the request file disappears, so an agent that sees its file gone
             // never reads the previous batch's "done".
             WriteResults();
@@ -361,7 +379,12 @@ namespace UtilityTools.AIConsole
                 }
 
                 string before = c.state;
-                if (c.state == "queued") Start(c);
+                if (c.state == "queued")
+                {
+                    Start(c);
+                    c.returnedTicks = DateTime.UtcNow.Ticks;
+                    Save();
+                }
                 else Check(c);
                 if (c.state == before || c.state == "running") return;
             }
@@ -699,9 +722,13 @@ namespace UtilityTools.AIConsole
         /// <summary>One line per finished batch in history.jsonl, and clean-up of old answers.</summary>
         private static void RecordHistory(Batch batch)
         {
+            var trace = TraceOf(batch, DateTime.UtcNow.Ticks);
+            UnityActivity.RequestDone(batch.agent, batch.request, CommandsOf(batch), batch.pickedUpTicks, trace.Answered);
+            TraceFile.Request(trace);
             string line = RequestHistory.Line(batch.number, batch.agent, batch.request, batch.writtenTicks, batch.pickedUpTicks,
-                DateTime.UtcNow.Ticks, batch.commands.Select(c =>
-                    new RequestHistory.Entry(c.text, c.state != "failed", c.startTicks == 0 ? 0 : c.endTicks - c.startTicks)).ToList());
+                trace.Answered, batch.commands.Select(c =>
+                    new RequestHistory.Entry(c.text, c.state != "failed", c.startTicks == 0 ? 0 : c.endTicks - c.startTicks)).ToList(),
+                RequestTrace.Sum(trace.Waits), RequestTrace.Sum(trace.Work));
             try
             {
                 AgentQueue.AppendHistory(AIBridge.FullFolder, line);
@@ -712,6 +739,32 @@ namespace UtilityTools.AIConsole
                 WarnOnce(e);
             }
         }
+
+        private static RequestTrace TraceOf(Batch batch, long now)
+        {
+            var known = UnityActivity.Until(now);
+            var trace = new RequestTrace
+            {
+                Number = batch.number, Agent = batch.agent, SessionCode = batch.session, File = batch.request,
+                Written = batch.writtenTicks, PickedUp = batch.pickedUpTicks, Answered = now,
+                PreviousAnswer = batch.previousAnswerTicks, Waits = batch.waits
+            };
+            foreach (var c in batch.commands)
+            {
+                var step = new RequestTrace.Step
+                {
+                    Number = c.n, Text = c.text, Result = c.result, Ok = c.state != "failed",
+                    Started = c.startTicks, Returned = c.returnedTicks, Ended = c.endTicks
+                };
+                if (c.startTicks > 0) step.Parts = RequestTrace.ExplainStep(step, known);
+                trace.Steps.Add(step);
+            }
+
+            trace.ExplainGaps(known);
+            return trace;
+        }
+
+        private static string CommandsOf(Batch batch) => AIFormat.Clip(string.Join("; ", batch.commands.Select(c => c.text)), 200);
 
         // ---------- Files ----------
 

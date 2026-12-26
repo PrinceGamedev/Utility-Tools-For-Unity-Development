@@ -74,6 +74,8 @@ Search it for `"id":812`, or read the lines after a known `last_id`. Never read 
 | `AI-README.md` | Always. The agent's reference for everything on these pages, kept up to date by the package |
 | `results/<request>` | An agent's command batch finished (see [Commands](commands.md)) |
 | `results.txt` | A batch from `commands.txt` finished |
+| `time-report.md` | The last `times` report: where the time went, from small commands to long test sessions |
+| `trace/<start of the session>.txt` | One text file per Unity session (the last 100): every request, why it waited and what Unity did. See [the trace](trace.md) |
 | `history.jsonl` | One line per finished batch: `written`, `picked_up`, `wait_s`, `run_s`, and in `cmds` each command (`c`) with its seconds (`s`) and `failed`. Kept when the answers are deleted, so it shows what agents waited for |
 | `out/` | Long command output (inspect, run, changes) |
 | `shots/`, `tests/` | Screenshots and test results |

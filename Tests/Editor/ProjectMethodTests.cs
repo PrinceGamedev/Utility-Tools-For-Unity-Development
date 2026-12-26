@@ -53,6 +53,20 @@ namespace UtilityTools.Tests
         }
 
         [Test]
+        public void SaysWhatTheMethodLogged_BecauseOkAloneHidesARefusal()
+        {
+            var entries = new[]
+            {
+                new ConsoleEntry { id = 4, kind = EntryKind.Warning, message = "from before" },
+                new ConsoleEntry { id = 5, kind = EntryKind.Log, message = "info" },
+                new ConsoleEntry { id = 6, kind = EntryKind.Warning, message = "stop Play Mode first\nsecond line" },
+                new ConsoleEntry { id = 7, kind = EntryKind.Error, message = "no scene" }
+            };
+            Assert.AreEqual(" — logged warning: stop Play Mode first; error: no scene", ProjectMethod.Problems(entries, 4));
+            Assert.AreEqual("", ProjectMethod.Problems(entries, 7));
+        }
+
+        [Test]
         public void NamesTheFirstProjectFrame_NotTheEngineOne()
         {
             var e = new Thrown("no name",

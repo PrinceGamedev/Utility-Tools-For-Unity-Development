@@ -28,6 +28,7 @@ namespace UtilityTools.AIConsole
         private static bool s_WarnedIo;
         private static bool s_Flushing;
         private static bool s_RotatePending;
+        private static double s_FirstWriteBy;
         private static bool s_ReadmeChecked;
 
         // errors.md lists only problems: rewrite it when they change, not for every batch of ordinary logs.
@@ -64,6 +65,7 @@ namespace UtilityTools.AIConsole
                 s_Dirty = true;
                 s_IssuesVersion++;
             };
+            s_FirstWriteBy = EditorApplication.timeSinceStartup + 1;
             EditorApplication.update += Tick;
             AssemblyReloadEvents.beforeAssemblyReload += () => Flush(true);
             EditorApplication.quitting += OnQuitting;
@@ -95,6 +97,8 @@ namespace UtilityTools.AIConsole
 
         private static void Tick()
         {
+            // Unity can put off delayed calls for as long as it stays in the background; agents read status.txt by then.
+            if (LastWriteUtc == default && EditorApplication.timeSinceStartup > s_FirstWriteBy) s_Dirty = true;
             if (s_Dirty && EditorApplication.timeSinceStartup - s_LastWrite >= MinInterval) Flush(false);
         }
 

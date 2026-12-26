@@ -442,7 +442,7 @@ Your batch is finished when commands.txt is gone and results.txt starts with `st
 | `lease renew <min>` / `release` / `break` / `status` | extend, free, force-free a stuck lease, show it | |
 | `scene` / `scene open <path> [force]` | lists open scenes / opens one (`force` discards unsaved changes) | `opened …` |
 | `packages resolve` | re-reads Packages/manifest.json, waits for any compile | `resolved; compiled` / `…nothing to compile` |
-| `run` / `run <id> [args]` | lists / calls the project's `[UtilityTools.AgentCommand(""id"")]` static methods | the method's return value; if it throws, `failed: <error> (Assets/X.cs:12 X.Method)`, and errors.md has all its frames |
+| `run` / `run <id> [args]` | lists / calls the project's `[UtilityTools.AgentCommand(""id"")]` static methods | the method's return value, plus any warning or error it logged; if it throws, `failed: <error> (Assets/X.cs:12 X.Method)`, and errors.md has all its frames |
 | `test editmode\|playmode [filter]` | runs Unity tests; filter = regex on the full test name | `passed=N failed=N … results=tests/….xml failing: …` |
 | `screenshot game\|scene [file.png] [w h]` | saves a PNG; `game` without a size is the Game view at its own resolution with UI, in Edit Mode too; with a size, or `scene`: camera only, no UI | `saved shots/….png` |
 | `inspect <path> [component]` | a GameObject's components and serialized fields | summary + `out/` file |
@@ -469,7 +469,8 @@ name whose session has been gone 30 minutes is taken over. Unity runs one batch 
 answer to `{folder}/results/<same name>`: same format as results.txt; when something is
 wrong, line 1 also has `batch=… picked_up=… agent=… request=…`.
 Your batch is finished when your request file is gone and your answer starts with `state=done`. Answers older
-than a day are deleted; `{folder}/history.jsonl` keeps one line per finished batch.
+than a day are deleted; `{folder}/history.jsonl` keeps one line per finished batch: when it was
+written, picked up and answered, and the seconds each command took.
 Wait for your answer (bash, polls 5 times a second):
 `f={folder}; r=ui-4821_$(date +%s).txt; printf 'session s7f3k\nrefresh\n' > $f/queue/$r.tmp && mv $f/queue/$r.tmp $f/queue/$r; for i in $(seq 600); do grep -q '^state=done' $f/results/$r 2>/dev/null && break; grep -q '^state=blocked' $f/status.txt && break; sleep 0.2; done; cat $f/results/$r 2>/dev/null; grep -h '^state=b' $f/status.txt`
 Several commands in one request file cost one round trip instead of one per command.
@@ -492,8 +493,9 @@ Agents in separate sessions can't see each other's chats; the board shows them t
   are kept 7 days.
 
 **Editor lease** — exclusive use for multi-step work (play → test → stop). `lease take <minutes> <task>` (max
-{AgentLease.MaxMinutes}); `lease release` when done. While another agent holds it, batches that do anything beyond
-`status` `show` `mark` `wait` `lease` `inspect` `screenshot` stay queued until it's released or expires. With no lease, every batch runs.
+{AgentLease.MaxMinutes}); `lease release` when done. While another agent holds it, a batch runs only if every command in it is one of
+{AgentLease.FreeCommands()}; any other batch stays queued until the lease is released or expires. So send `tell`
+or `claim` in a file of its own, not together with a `refresh`. With no lease, every batch runs.
 `status.txt` shows `queue=N` and `lease=free` or `lease=<agent> lease_until=<time>`; `{folder}/lease.json` holds
 the details. `lease break` frees a stuck lease (logged in the console).
 

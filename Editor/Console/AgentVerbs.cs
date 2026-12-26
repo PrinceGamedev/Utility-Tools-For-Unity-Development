@@ -61,6 +61,12 @@ namespace UtilityTools.AIConsole
         AgentVerbResult Check(AgentVerbCall call);
     }
 
+    /// <summary>
+    /// A command that only uses the console's own files (board, keys) and is always finished when <see cref="IAgentVerb.Start"/>
+    /// returns. It may be answered between the commands of another agent's request.
+    /// </summary>
+    internal interface IInstantVerb : IAgentVerb { }
+
     internal static class AgentVerbs
     {
         private static readonly Dictionary<string, IAgentVerb> s_Verbs = new Dictionary<string, IAgentVerb>(StringComparer.Ordinal);
@@ -89,6 +95,15 @@ namespace UtilityTools.AIConsole
         internal static bool TryGet(string name, out IAgentVerb verb) => s_Verbs.TryGetValue(name ?? "", out verb);
 
         internal static IEnumerable<IAgentVerb> All => s_Verbs.Values;
+
+        /// <summary>True when every command can be answered between the commands of another agent's request.</summary>
+        internal static bool AllInstant(IReadOnlyList<CommandLine> commands)
+        {
+            foreach (var c in commands)
+                if (!(TryGet(c.Verb, out var verb) ? verb is IInstantVerb : c.Verb == "status" || c.Verb == "lease" && !AgentLease.Takes(c.Arg)))
+                    return false;
+            return commands.Count > 0;
+        }
     }
 }
 #endif

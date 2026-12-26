@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using UnityEngine;
 
 namespace UtilityTools.AIConsole
@@ -33,6 +34,18 @@ namespace UtilityTools.AIConsole
         /// <summary>Built-in commands that never need the lease: they read state or only affect the sender's own batch.</summary>
         private static readonly HashSet<string> FreeVerbs =
             new HashSet<string>(StringComparer.Ordinal) { "status", "help", "show", "mark", "wait", "lease" };
+
+        /// <summary>The commands that run while another agent holds the lease, as the guides for agents list them.</summary>
+        internal static string FreeCommands() =>
+            string.Join(" ", FreeVerbs.Concat(AgentVerbs.All.Where(v => v.ReadOnly).Select(v => v.Name))
+                .OrderBy(n => n, StringComparer.Ordinal).Select(n => "`" + n + "`"));
+
+        /// <summary>True for <c>lease take …</c> and <c>lease break</c>: they decide who gets Unity next, so they wait their turn.</summary>
+        internal static bool Takes(string arg)
+        {
+            string action = (arg ?? "").TrimStart().ToLowerInvariant();
+            return action.StartsWith("take", StringComparison.Ordinal) || action.StartsWith("break", StringComparison.Ordinal);
+        }
 
         internal static bool NeedsLease(string verb)
         {

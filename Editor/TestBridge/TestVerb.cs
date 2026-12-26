@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Reflection;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEditor.TestTools.TestRunner.Api;
@@ -28,16 +29,39 @@ namespace UtilityTools.AIConsole
         private const int MaxFailuresListed = 10;
         private static readonly TimeSpan Timeout = TimeSpan.FromMinutes(30);
 
-        private static TestRunnerApi s_Api;
-
         static TestVerb()
         {
             var verb = new TestVerb();
             AgentVerbs.Register(verb);
-            Api.RegisterCallbacks(verb); // again after every domain reload, so a Play Mode run still reports back
+            UseApi(api => api.RegisterCallbacks(verb)); // again after every domain reload, so a Play Mode run still reports back
         }
 
-        private static TestRunnerApi Api => s_Api != null ? s_Api : s_Api = ScriptableObject.CreateInstance<TestRunnerApi>();
+        /// <summary>The API object only passes calls on; kept in a static it would be left behind by every domain reload.</summary>
+        internal static void UseApi(Action<TestRunnerApi> use)
+        {
+            var api = ScriptableObject.CreateInstance<TestRunnerApi>();
+            try { use(api); }
+            finally { UnityEngine.Object.DestroyImmediate(api); }
+        }
+
+        /// <summary>
+        /// Unity reports the results before its last steps (it reopens the user's scenes, for one). Play Mode started in
+        /// between is ended by them. Only the runner knows when they are over, and doesn't say so publicly.
+        /// </summary>
+        private static readonly Func<bool> s_IsRunActive = FindIsRunActive();
+
+        private static Func<bool> FindIsRunActive()
+        {
+            var method = typeof(TestRunnerApi).GetMethod("IsRunActive",
+                BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public, null, Type.EmptyTypes, null);
+            return method != null && method.ReturnType == typeof(bool)
+                ? (Func<bool>)Delegate.CreateDelegate(typeof(Func<bool>), method)
+                : null;
+        }
+
+        internal static bool KnowsWhenARunIsOver => s_IsRunActive != null;
+
+        internal static bool IsRunActive => s_IsRunActive != null && s_IsRunActive();
 
         public string Name => "test";
         public string Usage => "test editmode|playmode [filter]";
@@ -52,7 +76,7 @@ namespace UtilityTools.AIConsole
 
             if (mode != "editmode" && mode != "playmode") return AgentVerbResult.Failure("usage: " + Usage);
             if (EditorApplication.isPlayingOrWillChangePlaymode) return AgentVerbResult.Failure("stop Play Mode first");
-            if (RunnerSceneOpen()) return AgentVerbResult.Failure("a previous test run is still restoring your scenes — retry in a few seconds");
+            if (RunnerSceneOpen() || IsRunActive) return AgentVerbResult.Failure("a previous test run is still restoring your scenes — retry in a few seconds");
             if (EditorUtility.scriptCompilationFailed) return AgentVerbResult.Failure("compile errors — listed under status below");
             if (mode == "playmode" && AnySceneDirty())
                 return AgentVerbResult.Failure("unsaved scene changes would block the Play Mode run — save them first");
@@ -65,7 +89,7 @@ namespace UtilityTools.AIConsole
 
             var testFilter = new Filter { testMode = mode == "editmode" ? TestMode.EditMode : TestMode.PlayMode };
             if (filter.Length > 0) testFilter.groupNames = new[] { filter };
-            Api.Execute(new ExecutionSettings(testFilter));
+            UseApi(api => api.Execute(new ExecutionSettings(testFilter)));
             return AgentVerbResult.Running;
         }
 
@@ -143,6 +167,7 @@ namespace UtilityTools.AIConsole
         /// <summary>True once the runner's temporary scene is gone, or after waiting <see cref="CleanupWait"/> for it.</summary>
         private static bool RunnerHasCleanedUp()
         {
+            if (IsRunActive) return false;
             if (!RunnerSceneOpen()) return true;
 
             string started = SessionState.GetString(CleanupKey, "");

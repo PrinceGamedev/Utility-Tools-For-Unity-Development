@@ -74,7 +74,7 @@ Search it for `"id":812`, or read the lines after a known `last_id`. Never read 
 | `AI-README.md` | Always. The agent's reference for everything on these pages, kept up to date by the package |
 | `results/<request>` | An agent's command batch finished (see [Commands](commands.md)) |
 | `results.txt` | A batch from `commands.txt` finished |
-| `history.jsonl` | One line per finished batch |
+| `history.jsonl` | One line per finished batch: `written`, `picked_up`, `wait_s`, `run_s`, and in `cmds` each command (`c`) with its seconds (`s`) and `failed`. Kept when the answers are deleted, so it shows what agents waited for |
 | `out/` | Long command output (inspect, run, changes) |
 | `shots/`, `tests/` | Screenshots and test results |
 | `lease.json`, `keys.json` | Who holds the Editor lease and which keys (see [Several agents](multiple-agents.md)) |

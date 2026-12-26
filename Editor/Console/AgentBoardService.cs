@@ -221,7 +221,7 @@ namespace UtilityTools.AIConsole
         }
     }
 
-    internal sealed class HelloVerb : IAgentVerb
+    internal sealed class HelloVerb : IInstantVerb
     {
         public string Name => "hello";
         public string Usage => "hello <your task> — join the agents board; lists the other agents";
@@ -232,7 +232,7 @@ namespace UtilityTools.AIConsole
         public AgentVerbResult Check(AgentVerbCall call) => AgentVerbResult.Failure("interrupted");
     }
 
-    internal sealed class TellVerb : IAgentVerb
+    internal sealed class TellVerb : IInstantVerb
     {
         public string Name => "tell";
         public string Usage => "tell <agent|all> <text> — message other agents (they get it with their next command)";
@@ -247,7 +247,7 @@ namespace UtilityTools.AIConsole
         public AgentVerbResult Check(AgentVerbCall call) => AgentVerbResult.Failure("interrupted");
     }
 
-    internal sealed class HandoverVerb : IAgentVerb
+    internal sealed class HandoverVerb : IInstantVerb
     {
         public string Name => "handover";
         public string Usage => "handover <what is done, what is left> — for the next session on this task (shown by hello)";
@@ -262,7 +262,7 @@ namespace UtilityTools.AIConsole
         public AgentVerbResult Check(AgentVerbCall call) => AgentVerbResult.Failure("interrupted");
     }
 
-    internal sealed class AgentsVerb : IAgentVerb
+    internal sealed class AgentsVerb : IInstantVerb
     {
         public string Name => "agents";
         public string Usage => "agents — who is working on what (same as agents.md)";

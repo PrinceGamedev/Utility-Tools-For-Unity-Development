@@ -12,7 +12,7 @@ responding it writes the reason into `status.txt`:
 | Status | Meaning | What an agent does |
 |--------|---------|--------------------|
 | `state=blocked for=12s dialog="Warning" text="…" buttons="Yes\|No" answer="…"` | A dialog is waiting for an answer. Nothing in the queue runs until it's answered | Tells you the text and buttons |
-| `state=busy for=3s progress="Hold on...: Importing assets"` | Unity's progress window. It closes by itself | Keeps waiting |
+| `state=busy for=3s progress="Hold on...: Importing assets"` | Unity's progress window (importing, compiling…), recognised by its progress bar even when it has a Cancel button. It closes by itself | Keeps waiting |
 | `state=busy for=14s note="… no dialog is open"` | Still for 10 s or more with no dialog: a long import, build or command | Keeps waiting |
 | `state=closed`, or nothing picked up within ~10 s | Unity isn't running | Asks you to open it |
 

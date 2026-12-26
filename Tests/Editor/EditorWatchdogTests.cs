@@ -83,6 +83,14 @@ namespace UtilityTools.Tests
         }
 
         [Test]
+        public void AProgressWindowWithACancelButton_IsStillProgress()
+        {
+            var compiling = new OpenDialog { Title = "Compiling Scripts", Text = "Running Backend", HasProgressBar = true };
+            compiling.Buttons.Add("Cancel");
+            Assert.IsTrue(EditorWatchdog.IsProgress(compiling), "an agent told `blocked, buttons=Cancel` could cancel a compile");
+        }
+
+        [Test]
         public void Answer_IsRefusedWhileTheSettingIsOff()
         {
             bool pressed = false;

@@ -8,6 +8,28 @@ All notable changes to this package are documented here. Both the package and ea
 
 ## [Unreleased]
 
+### AI Console 1.9.0
+Faults found in a day of real use: three agents, one Editor, 171 requests. Each was reproduced in Unity before it was fixed.
+- **The answer after a compile shows the lease and the queue.** Both were read from disk only after the answer was written,
+  so an agent holding the lease read that it was free.
+- **"Compiling Scripts" is `busy`, not `blocked`.** Unity's progress windows are recognised by their progress bar. Before, one
+  with a Cancel button counted as a question, and an agent allowed to answer dialogs could have cancelled a compile.
+- **`test` answers when Unity's test runner is really finished**, clean-up included. `play` right after a test run logged
+  errors, or was ended by the clean-up.
+- **Settings are right from the moment Unity starts.** Until scripts were next compiled, every setting had its default. So a
+  dialog open at startup (the Input System's "enable the backends?") was never answered: agents were told answering is off, and
+  remembered answers were not used. Existing settings files get the missing script link once; commit that one-line change.
+- **`status.txt` is written soon after Unity starts**, also when Unity stays in the background.
+- **Messages get through while another agent works.** `tell`, `claim`, `release`, `keys`, `changes`, `agents`, `hello`,
+  `handover`, `status` and `lease renew|release|status` are answered between the commands of a running request, and Unity gets a
+  turn after every slow command. One command that runs for minutes still blocks everything.
+- **The guide for agents lists every command that runs during another agent's lease.** It left out `tell`, `claim` and others, so
+  agents didn't try them. The list now comes from the code.
+- **`run` and `call` add the warnings and errors the method logged**: `ok — logged warning: stop Play Mode first`.
+- **`history.jsonl` keeps times**: when a request was written, picked up and answered, and the seconds of each command.
+- **Nothing is left behind by a script reload.** The console window created a font (with a 1 MB texture) and the `test` command an
+  API object on every reload. The window now uses the Editor's own monospace font.
+
 ### AI Console 1.8.0
 Three weak spots found by comparing the AI Console with other ways of driving Unity.
 - **A command that throws says where.** `run <id>` (and `call`) now answers

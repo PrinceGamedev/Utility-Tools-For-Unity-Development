@@ -472,7 +472,7 @@ namespace UtilityTools.AIConsole
         }
     }
 
-    internal sealed class ChangesVerb : IAgentVerb
+    internal sealed class ChangesVerb : IInstantVerb
     {
         public string Name => "changes";
         public string Usage => "changes <file> — what changed in a scene or prefab since you last looked";

@@ -4,6 +4,7 @@
     "references": [
         "UtilityTools.Runtime",
         "UtilityTools.Editor",
+        "UtilityTools.Editor.TestBridge",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],

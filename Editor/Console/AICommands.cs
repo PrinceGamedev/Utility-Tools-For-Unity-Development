@@ -29,6 +29,8 @@ namespace UtilityTools.AIConsole
         private static readonly TimeSpan SettleTime = TimeSpan.FromMilliseconds(150);
         /// <summary>After refresh/compile: how long to wait for a compile to start before "nothing to compile".</summary>
         private static readonly TimeSpan CompileGrace = TimeSpan.FromSeconds(2.5);
+        /// <summary>Once commands took this long in one Editor tick, the next one waits for the next tick.</summary>
+        private static readonly TimeSpan MaxTickTime = TimeSpan.FromMilliseconds(100);
 
         [Serializable]
         private sealed class Command
@@ -40,6 +42,7 @@ namespace UtilityTools.AIConsole
             public string state = "queued"; // queued | running | done | failed
             public string result = "";
             public long startTicks;
+            public long endTicks;
             public long baselineTicks; // LastCompileTicks when a refresh/compile started
             public bool compileSeen;
             public int fromId;         // ask: first entry id written while waiting
@@ -51,6 +54,7 @@ namespace UtilityTools.AIConsole
         private sealed class Batch
         {
             public int number;
+            public long writtenTicks;
             public long pickedUpTicks;
             public string agent = AgentQueue.LegacyAgent;
             public string request = CommandsFile; // file name in queue/, or commands.txt
@@ -96,7 +100,7 @@ namespace UtilityTools.AIConsole
         /// <summary>Requests waiting in the queue at the last poll (not counting the running batch).</summary>
         internal static int QueueLength => s_QueueLength;
 
-        /// <summary>The lease as of the last poll; <c>null</c> or expired = free.</summary>
+        /// <summary>The lease as of the last read of its file; <c>null</c> or expired = free.</summary>
         internal static LeaseInfo Lease => s_Lease;
 
         static AICommands()
@@ -108,6 +112,10 @@ namespace UtilityTools.AIConsole
                 catch (Exception) { s_Batch = null; }
                 if (s_Batch != null && s_Batch.commands.Count == 0) s_Batch = null;
             }
+
+            // Before anything reports them: a batch that finishes on the first tick after a domain reload would
+            // otherwise say the lease is free and nobody waits.
+            if (AIBridge.Enabled) ReadLeaseAndQueue();
 
             EditorApplication.update += Tick;
         }
@@ -161,8 +169,14 @@ namespace UtilityTools.AIConsole
 
         private static void Tick()
         {
-            if (s_Batch != null) Advance();
+            // The queue first: a message that arrived during a slow command is answered before the next one starts.
+            bool running = s_Batch != null;
+            Poll();
+            if (running) Advance();
+        }
 
+        private static void Poll()
+        {
             if (!Enabled) return;
             double now = EditorApplication.timeSinceStartup;
             if (now - s_LastPoll < PollInterval) return;
@@ -170,7 +184,9 @@ namespace UtilityTools.AIConsole
 
             RetryUnwrittenAnswer();
             var pending = RefreshSnapshot();
-            if (s_Batch == null && pending != null) TryPickUp(pending);
+            if (pending == null) return;
+            if (s_Batch == null) TryPickUp(pending);
+            else AnswerBetweenCommands(pending);
         }
 
         private static bool Enabled => ConsoleProjectSettings.instance.aiCommandsEnabled && AIBridge.Enabled;
@@ -178,17 +194,23 @@ namespace UtilityTools.AIConsole
         /// <summary>Reloads the lease and the waiting requests; <c>null</c> when the folder can't be read.</summary>
         private static List<AgentRequest> RefreshSnapshot()
         {
+            string holderBefore = ActiveHolder();
+            int queueBefore = s_QueueLength;
+            var pending = ReadLeaseAndQueue();
+            if (pending == null) return null;
+
+            AgentBoardService.SetInLine(pending.Select(p => p.Agent));
+            if (queueBefore != s_QueueLength || holderBefore != ActiveHolder()) AIBridge.Flush(true); // keep status.txt's queue/lease current
+            return pending;
+        }
+
+        private static List<AgentRequest> ReadLeaseAndQueue()
+        {
             try
             {
-                string holderBefore = ActiveHolder();
-                int queueBefore = s_QueueLength;
-
                 s_Lease = AgentLease.Load(AIBridge.FullFolder);
                 var pending = AgentQueue.Pending(AIBridge.FullFolder);
                 s_QueueLength = pending.Count;
-                AgentBoardService.SetInLine(pending.Select(p => p.Agent));
-
-                if (queueBefore != s_QueueLength || holderBefore != ActiveHolder()) AIBridge.Flush(true); // keep status.txt's queue/lease current
                 return pending;
             }
             catch (Exception e)
@@ -214,6 +236,40 @@ namespace UtilityTools.AIConsole
 
                 StartBatch(request, lines, CommandLine.SessionOf(text));
                 return;
+            }
+        }
+
+        /// <summary>
+        /// While a request runs, other agents' requests that only use the board, the keys or the lease are answered
+        /// between its commands: a message to the agent keeping Unity busy must not wait for that agent to finish.
+        /// </summary>
+        private static void AnswerBetweenCommands(List<AgentRequest> pending)
+        {
+            foreach (var request in pending)
+            {
+                if (request.Legacy || request.Agent == s_Batch.agent) continue; // an agent's own requests stay in order
+                if (DateTime.UtcNow - request.WrittenUtc < SettleTime || !TryRead(request.Path, out string text)) continue;
+                var lines = CommandLine.Parse(text);
+                if (!AgentVerbs.AllInstant(lines)) continue;
+
+                var running = s_Batch;
+                var saveNotes = s_SaveNotes.ToArray();
+                var saveInfo = s_SaveInfo.ToArray();
+                s_SaveNotes.Clear();
+                s_SaveInfo.Clear();
+                try
+                {
+                    StartBatch(request, lines, CommandLine.SessionOf(text));
+                    // Each pass finishes at least one command; bounded, so a wrong IInstantVerb can't hang the Editor.
+                    for (int i = 0; i <= lines.Count && s_Batch != null; i++) Advance();
+                }
+                finally
+                {
+                    s_Batch = running;
+                    s_SaveNotes.AddRange(saveNotes);
+                    s_SaveInfo.AddRange(saveInfo);
+                    Save();
+                }
             }
         }
 
@@ -243,6 +299,7 @@ namespace UtilityTools.AIConsole
             s_Batch = new Batch
             {
                 number = number,
+                writtenTicks = request.WrittenUtc.Ticks,
                 pickedUpTicks = DateTime.UtcNow.Ticks,
                 agent = request.Agent,
                 request = request.Name,
@@ -290,9 +347,12 @@ namespace UtilityTools.AIConsole
 
         private static void Advance()
         {
-            // Several instant commands (mark, clear…) may finish in one tick.
+            // Several instant commands (mark, clear…) may finish in one tick. After a slow one Unity gets a turn first:
+            // it redraws, and requests that can be answered between commands are.
+            var started = DateTime.UtcNow;
             for (int guard = 0; guard < 32 && s_Batch != null; guard++)
             {
+                if (guard > 0 && DateTime.UtcNow - started > MaxTickTime && Current() != null) return;
                 var c = Current();
                 if (c == null)
                 {
@@ -595,6 +655,7 @@ namespace UtilityTools.AIConsole
             }
 
             c.state = ok ? "done" : "failed";
+            c.endTicks = DateTime.UtcNow.Ticks;
             c.result = KeepOnOneLine(c, result);
             Save();
             WriteResults();
@@ -638,13 +699,9 @@ namespace UtilityTools.AIConsole
         /// <summary>One line per finished batch in history.jsonl, and clean-up of old answers.</summary>
         private static void RecordHistory(Batch batch)
         {
-            int failed = 0;
-            foreach (var c in batch.commands)
-                if (c.state == "failed") failed++;
-
-            string line = "{\"t\":\"" + AIFormat.IsoNow() + "\",\"batch\":" + batch.number +
-                          ",\"agent\":\"" + batch.agent + "\",\"request\":\"" + batch.request.Replace("\"", "'") +
-                          "\",\"commands\":" + batch.commands.Count + ",\"failed\":" + failed + "}";
+            string line = RequestHistory.Line(batch.number, batch.agent, batch.request, batch.writtenTicks, batch.pickedUpTicks,
+                DateTime.UtcNow.Ticks, batch.commands.Select(c =>
+                    new RequestHistory.Entry(c.text, c.state != "failed", c.startTicks == 0 ? 0 : c.endTicks - c.startTicks)).ToList());
             try
             {
                 AgentQueue.AppendHistory(AIBridge.FullFolder, line);

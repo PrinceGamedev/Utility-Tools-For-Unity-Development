@@ -118,6 +118,7 @@ namespace UtilityTools.AIConsole
         private const float NarrowWidth = 640f, TinyWidth = 460f, SideDockMinWidth = 900f;
 
         private static Texture2D s_ErrorIcon, s_WarnIcon, s_InfoIcon, s_WindowIcon;
+        internal const string MonoFontPath = "Fonts/RobotoMono/RobotoMono-Regular.ttf";
         private static FontDefinition s_MonoFont;
         private static bool s_MonoFontLoaded, s_HasMonoFont;
         private static readonly Dictionary<string, Color> s_Colors = new Dictionary<string, Color>();
@@ -261,20 +262,12 @@ namespace UtilityTools.AIConsole
             if (!s_MonoFontLoaded)
             {
                 s_MonoFontLoaded = true;
-                try
+                // The Editor's own font. One created here would outlive every domain reload, with its texture and material.
+                var font = EditorGUIUtility.Load(MonoFontPath) as Font;
+                if (font != null)
                 {
-                    var font = Font.CreateDynamicFontFromOSFont(
-                        new[] { "Consolas", "Menlo", "SF Mono", "DejaVu Sans Mono", "Liberation Mono", "Courier New" }, 12);
-                    if (font != null)
-                    {
-                        font.hideFlags = HideFlags.HideAndDontSave;
-                        s_MonoFont = FontDefinition.FromFont(font);
-                        s_HasMonoFont = true;
-                    }
-                }
-                catch
-                {
-                    s_HasMonoFont = false; // default editor font is fine
+                    s_MonoFont = FontDefinition.FromFont(font);
+                    s_HasMonoFont = true;
                 }
             }
         }

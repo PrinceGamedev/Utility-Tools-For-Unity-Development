@@ -171,7 +171,7 @@ namespace UtilityTools.AIConsole
             OpenDialog dialog = NativeDialogs.FindOpen(s_ProcessId);
             if (IsProgress(dialog))
             {
-                // Unity's own progress window ("Hold on…", "Importing assets"): it has no buttons and closes by itself.
+                // Unity's own progress window ("Hold on…", "Compiling Scripts"): it closes by itself.
                 // That is busy, not blocked: nobody has to answer it, and agents should keep waiting.
                 WriteIfChanged(folder, "progress:" + dialog.Title, FormatBusy(still, now, dialog.Title + ": " + dialog.Text), now);
                 return;
@@ -195,8 +195,11 @@ namespace UtilityTools.AIConsole
             WriteIfChanged(folder, kind, line, now);
         }
 
-        /// <summary>A window of the Editor with no buttons is its progress bar, not a question.</summary>
-        internal static bool IsProgress(OpenDialog dialog) => dialog != null && dialog.Buttons.Count == 0;
+        /// <summary>
+        /// Unity is working, not asking. A window without buttons can't be a question, and one with a progress bar isn't
+        /// one either: "Compiling Scripts" has a Cancel button.
+        /// </summary>
+        internal static bool IsProgress(OpenDialog dialog) => dialog != null && (dialog.HasProgressBar || dialog.Buttons.Count == 0);
 
         private static void WriteIfChanged(string folder, string kind, string line, DateTime now)
         {

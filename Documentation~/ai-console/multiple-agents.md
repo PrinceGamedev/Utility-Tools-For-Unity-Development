@@ -67,7 +67,8 @@ lease release
 ```
 
 - `lease take <minutes> <task>` (at most 15). While another agent holds it, batches that do anything beyond reading
-  wait in the queue until it's released or runs out.
+  wait in the queue until it's released or runs out. A batch runs only if **every** command in it is allowed
+  ([the list](commands.md#commands-while-another-agent-holds-the-editor)), so send `tell` or `claim` in a file of its own.
 - `lease renew <minutes>`, `lease release`, `lease status`.
 - `lease break` frees a stuck lease and leaves a marker in the console.
 - Status shows `lease=free` or `lease=<agent> lease_until=<time>`; `lease.json` holds the details.

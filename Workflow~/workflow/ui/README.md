@@ -39,8 +39,8 @@ If you did not see it running, say so. Never say an unseen screen matches.
 7. **Never trap the player.** Every screen and popup has a way out, and what it offers can be reached again later.
 8. **A screen that replaces another does everything the old one did** when it opened and closed. Read the old script line by
    line: sounds, hidden buttons, pauses.
-9. **When the look is a matter of taste, show options as pictures first.** Moving parts get a small browser page with the real
-   art and several options. One page of options replaced many rejected builds.
+9. **When the look is a matter of taste, show options as pictures first.** `/mockup` for a screen, `/animation-lab` for a
+   motion, `/particle-lab` for an effect: a browser page with the real art and several versions. One page of options replaced many rejected builds.
 10. **Pictures from other games are only a mood.** The real design comes from this game's artist.
 
 ## Finishing

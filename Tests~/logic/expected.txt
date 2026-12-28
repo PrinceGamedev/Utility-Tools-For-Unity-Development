@@ -1,0 +1,69 @@
+3 -3 1 -1 -2
+-2147483648 -2 1 -2147483648
+2147483648 2147483648000 306783378 -2147483648
+1 False 0.3 0.3333333 0.100000001490116 0.3 1E+10 1.5E-07 1E+08
+2 -2 28 3.5 4.5
+2 4 -2 -2 2 8 1.5 7 10 -1
+8 6 8 2 -7 2
+12 1.466667 1 True True
+117 11.7 390 39
+9 4 True True []
+12 Fixed 43 98 c 122
+Block12.5Truec|3|
+1,234,567 1,234,567.89 1234.5 007 -007 1,234,567 05 3.14 2.5 0.13 3 1.01 0 1,500.0 0.5 12.34
+5 l lock lo 3 True True False BLOCK block BLLock
+True True True a| 1-2-3 x, y 3
+Red 5 Green True 5 1.5 1,234 Blue
+quote " back \\ line \n tab 	 ünï {braces}
+9 3 1 4 4 | 5 1 True 3 False
+10 13 20 4 4 2 10 13 20
+43 20 10 14.3333333333333 True True 2 66 0 13 2
+fig pear kiwi apple apple pear kiwi apple fig
+3 4 5 6 1 2 3 pear kiwi True
+0002 4 False kiwi
+a b 1 2 1 1
+0.6 0.7 4
+3 0
+150 3 True 250 False 0 True True False 400
+bomb=150
+rocket=250
+a1
+b2
+False True 3 True
+Red:1 Green:2 Blue:1
+37 2
+zero
+after 0
+one or two 1
+one or two 2
+many
+after 3
+many
+after 4
+local five
+after 5
+2 9 1 1
+filled 6 True
+told you
+and you
+8 7 10
+caught Attempted to divide by zero.
+finally
+Rex barked 1
+Rex barked 3
+Rex says wuff on 1! 9
+dog 9
+other miau
+2 True True 1
+6 x True
+wrong nothing low good great
+True False True
+g
+Index was out of range
+Index was outside the bounds of the array
+The given key 'x' was not present in the dictionary
+Sequence contains no elements
+own words
+Input string was not in a correct format
+fine
+1 112 233401/024341/142200/101313/234031

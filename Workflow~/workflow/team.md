@@ -8,6 +8,9 @@ The **lead** is the main session. It talks to the person, plans, gives out work,
 |---|---|---|
 | `team-developer` | cheaper | Normal code from a clear brief |
 | `team-ui-builder` | cheaper | Screens, popups and HUD parts from measured numbers |
+| `team-mockup-maker` | stronger | Different designs for a screen, as a browser page |
+| `team-animator` | stronger | Different versions of a motion, as a browser page |
+| `team-particle-artist` | stronger | Different versions of an effect, and the picked ones as prefabs |
 | `team-sr-developer` | stronger | Hard or risky code, and anything a cheaper agent failed at |
 | `team-outside-reviewer` | stronger | Judges work it did not make. Never fixes it. |
 
@@ -45,6 +48,8 @@ An agent knows only its brief. Write all of these, or don't send it:
    - **Stop, wrong approach**, with the new approach. Nothing else is built on the wrong one.
 4. Continue the same agent, so it keeps what it learned. Repeat for each piece.
 
+The lead can brief a job "in one go" when it is small or easy to throw away, such as a browser page. Then the check comes at the end.
+
 A piece is about a fifth to a third of the job, and always something that can be seen or run. Never let an agent build
 everything before the first check.
 
@@ -66,12 +71,14 @@ is ruled out. It never hides a failure by weakening a test, catching and ignorin
 
 | Step | Who | Tries |
 |---|---|---|
-| 1 | `team-developer` or `team-ui-builder` | 2 |
+| 1 | the agent whose job it is | 2 |
 | 2 | `team-sr-developer`, given the full stop report | 2 |
 | 3 | the lead: proves the cause first, then fixes it | 2 |
 | 4 | the person: what is known, what was tried, one clear question | – |
 
 - A new agent on the same problem gets the list of what already failed. Without it, it repeats them.
+- For a look or a motion, step 2 is the lead, and step 3 the person with a question or a request for a reference. A senior developer has no better taste.
+- A new round because the person wants something else is not a failed try.
 - **Bad quality counts as failing.** The same piece sent back twice moves up a step, even if it runs.
 - Agents also have a hard turn limit. An agent that hits it is not simply told to continue: the lead looks at what exists,
   then makes the piece smaller or moves it up.
@@ -104,6 +111,7 @@ Between that and the finished result, no phase-by-phase reports, unless somethin
 | Who did it | Who rates it |
 |---|---|
 | `team-developer`, `team-ui-builder` | the lead, or `team-sr-developer` when it did the check |
+| `team-mockup-maker`, `team-animator`, `team-particle-artist` | the lead. What the person rates on the page counts more. |
 | `team-sr-developer`, `team-outside-reviewer` | the lead |
 | the lead | the person. Every correction from the person counts as a mistake of the lead. |
 

@@ -7,7 +7,7 @@ argument-hint: "<what the player should get>"
 # New feature
 
 **Read first:** `.claude/workflow/project.md` (missing → do `/project-setup` first), `game-rules.md` and `lessons/lead.md` if they exist, `team.md`,
-`testing.md`. For screens also use `/ui-setup`.
+`testing.md`. For screens also use `/ui-setup`, for a new look `/mockup`, `/animation-lab` or `/particle-lab` first.
 
 You are the **lead**.
 

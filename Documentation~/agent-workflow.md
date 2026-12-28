@@ -16,8 +16,12 @@ Nothing is written before you press **Set up**.
 | Command | What it does |
 |---|---|
 | `/project-setup` | Learns this game once: canvas, fonts, folders, shared parts, what must never change |
+| `/mockup <screen>` | Shows several designs as a clickable browser page with the game's own art. You rate and pick before Unity is touched |
+| `/animation-lab <moment>` | The same for a motion: different versions with exact times, slow motion and frame sheets, then the picked one is built |
+| `/particle-lab <effect>` | The same for particles. The picked ones become prefabs from their own numbers |
 | `/ui-setup <screen>` | Builds or fixes a screen from a design: measure, build, look, compare, fix |
 | `/new-feature <goal>` | Plans a feature, builds it piece by piece, checks each piece before the next |
+| `/phone-check [what]` | Measures frames per second, hitches, each effect, errors, memory and heat on a connected Android phone, and proves a fix with a second measurement |
 | `/review-work [what]` | An unbiased check, of finished work or work in progress |
 | `/team-review [days]` | How each agent does over time, where the time goes, and what to improve. Also the place for your feedback on the lead |
 
@@ -28,10 +32,43 @@ You can also just ask in your own words; the agent picks the command that fits.
 | Agent | Model | Job |
 |---|---|---|
 | `team-developer`, `team-ui-builder` | Sonnet | Normal work from a clear brief |
+| `team-mockup-maker`, `team-animator`, `team-particle-artist` | Opus | Design work: several versions to choose from |
 | `team-sr-developer` | Opus | Hard or risky work, and what the others failed at |
 | `team-outside-reviewer` | Opus | Judges work it did not make. It has no edit tools. |
 
 Your main session is the lead: it plans, checks and talks to you. Run it on a strong model. On a cheaper one, `team-sr-developer` does the checks.
+
+## Choosing in the browser
+
+`/mockup`, `/animation-lab` and `/particle-lab` make one page, `preview.html`, that opens in any browser. You play each version, slow it down, try every state and screen
+shape, give stars, write a note, and press **Copy answer** to paste it in the chat. The page stays on your computer unless you say otherwise.
+
+- **Every frame comes from the time alone.** So the agent can take the same frames you see, without a person or an open browser, and check them.
+- **Mistakes are found before you see it:** jumps, covered or small buttons, text that had to shrink, missing art, too many particles.
+- **Unity builds the pick from its data.** `run ui.build` makes a whole screen as a prefab, with every state and moment; `run motion.build` makes only the motion and effects, for things that exist already. Both are
+  played by `MotionPlayer`, which uses the same formulas as the page, down to each particle. No agent writes places, looks or motion in C#; your script only says what happens.
+  **DOTween (free or Pro) plays every animation**, so it must be in the project; without it the Console says how to install it. `film.py compare` shows how much Unity differs from the
+  page. In a trial popup it was about 1%, at the edges of letters.
+- **`run fx.build`** makes particles as pooled Particle System prefabs instead, for effects that play very often.
+
+**Logic is written once, in C#.** A screen that does more than open and close has one plain C# file. The page runs that same file: it is turned into JavaScript on your computer by the C# compiler that comes with Unity, without an agent.
+It knows the types, so whole numbers divide, round and overflow as in Unity, and what can't be exactly the same is refused with its line. `film.py play` taps every button after every other and says what happened.
+
+One engine serves every page. A mock-up, a motion or an effect is only a short `page.js` in the project's own folder; the tool puts engine, art and script together into `preview.html`.
+
+## The library
+
+`.claude/library/` holds small pieces of motion, particles and UI, and **chains**: whole animations made of them. It comes with the package and is updated with it. Agents ask for the best chain for a moment and use it, so
+nobody thinks up the same thing twice.
+
+- **It learns by itself.** When you rate the versions of a page, every version is kept as a chain with your rating. Chains are ranked; one that was improved says what made it better; weak ones are dropped, with one line about why.
+- **One file per project:** `.claude/library/learned.json`. Commit it with the game. To share what a game learned, run `python Workflow~/library/lib.py merge <learned.json>` in this package and release it; every project gets it with
+  the next update. The same file twice changes nothing.
+- **No names, art or paths of a game** are in it; times count from the hits of other steps, and lengths are shares of the thing's size, so a chain fits any game.
+- **See and combine pieces yourself:** `python .claude/workflow/preview/build.py --library --out library.html`.
+
+The page and phone tools need Python 3.9 or newer with `pillow`, and Edge, Chrome or Chromium. Reading a reference video needs `opencv-python`. The phone check uses the `adb` that comes with Unity's
+Android support, and needs nothing in the game.
 
 ## How it keeps quality without wasting work
 
@@ -58,16 +95,16 @@ An agent remembers nothing between jobs, so what improves is its instructions, i
 **Where the time goes:** the AI Console command `times` adds up every request, from a one-second command to a long test session. It also points out a command
 that keeps failing, and a Unity session that has become slow. `/team-review` reads both reports together.
 
-The scripts need Python 3.
 
 ## What is shared and what belongs to a game
 
 | In `.claude/` | Whose |
 |---|---|
-| `skills/`, `agents/`, `workflow/team.md`, `testing.md`, `review.md`, `ui/` | The package's. Updated with it. |
+| `skills/`, `agents/`, `workflow/team.md`, `testing.md`, `review.md`, `ui/`, `preview/`, `library/` | The package's. Updated with it. |
 | `workflow/project.md` | The game's facts, written by `/project-setup` |
 | `workflow/game-rules.md` | Corrections that are true for this game only |
 | `workflow/to-share.md` | Corrections that would help every game, waiting to be added to the package |
+| `library/learned.json` | What this game learned about animations: chains and ratings |
 | `workflow/team-log.jsonl`, `lessons/`, `retired/` | Ratings, what each agent learned here, and replaced agents |
 
 **Your files are safe.** The installer records what it wrote. A file you edited, or already had under the same name, is never overwritten or

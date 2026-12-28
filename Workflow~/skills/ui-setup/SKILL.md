@@ -10,12 +10,13 @@ The person compares your screen with the design zoomed in. Every wrong pixel is 
 yourself, compare in numbers, and only then show it.
 
 **Read first:** `.claude/workflow/project.md` (missing → do `/project-setup` first), `game-rules.md` and `lessons/lead.md` if they exist, and
-`.claude/workflow/ui/README.md`. Then only the `ui/` files for the parts of this job.
+`.claude/workflow/ui/README.md`, `.claude/workflow/tools.md`. Then only the `ui/` files for the parts of this job.
 
 ## Pick the path
 - **A fix on an existing screen:** measure the wrong part, find the cause, fix, go to step 5. You do it yourself, no agents.
 - **Same family as a finished screen:** reuse its parts and builder. Measure only what differs.
-- **A new kind of screen:** all steps.
+- **A picked mock-up** (`picked_….json` beside its `preview.html`): `.claude/workflow/preview/into-unity.md` builds it with one command. Then only steps 6 and 8, and the game's script.
+- **A new kind of screen:** all steps. No design at all → `/mockup` first.
 
 ## Steps
 1. **Understand, then ask once.** Read the current screen's script and what it does on open and close. Find the art. List what the design

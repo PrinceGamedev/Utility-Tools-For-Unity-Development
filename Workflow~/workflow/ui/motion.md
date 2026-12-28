@@ -10,7 +10,8 @@ get a full story: get ready → hit → settle. Making everything soft is as wro
 - **Write the exact times, sizes and curves first**, then build. A vague brief gives copies of the last animation.
 - **Offer versions that tell different stories**, not one motion at three strengths. Never delete old versions: "the previous one is better" is common.
 - **What was picked is the whole motion.** Nothing is added later, and an old part moved to a new screen leaves its old motion behind.
-- **Corrected twice? Ask for a recording** and read it frame by frame before the next try.
+- **Corrected twice? Ask for a recording** and read it frame by frame before the next try (`preview/film.py video`).
+- **A moment that matters gets an `/animation-lab`** instead of a third correction in Unity.
 
 ## Screens
 - **The entrance goes part by part**, in the order the eye travels: background → title → sections → buttons. The whole screen never scales in at once.
@@ -44,7 +45,7 @@ get a full story: get ready → hit → settle. Making everything soft is as wro
 - **Think through every combination first:** one of each, pairs, all together, a second one arriving during the first.
 
 ## Code
-- **One script shows a state, another animates between states.** The first never tweens.
+- **DOTween plays everything.** What was picked on a page is built from its data (`preview/into-unity.md`); motion that code decides while the game runs is plain DOTween.
 - **Times are in the Inspector.** UI uses unscaled time.
 - **A part an animation scales is made smaller through a parent**, and returns to its own size, never to 1.
 

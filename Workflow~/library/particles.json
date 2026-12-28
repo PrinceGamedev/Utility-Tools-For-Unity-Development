@@ -1,0 +1,179 @@
+{
+ "confetti": {
+  "like": "wins",
+  "does": "Coloured paper is thrown up, turns and falls.",
+  "settings": {
+   "amount": {"default": 26, "min": 3, "max": 60, "what": "how many"},
+   "force": {"default": 1, "min": 0.3, "max": 2, "what": "how hard they are thrown"}
+  },
+  "recipe": {"picture": "chip", "count": "amount", "angle": 0, "spread": 70, "speed": ["size * 3 * force", "size * 7 * force"], "drag": 1.5, "gravity": "size * 6", "size": ["size * 0.08", "size * 0.2"], "turn": [0, 360], "spin": [-500, 500], "life": [1, 1.7], "fadeIn": 0, "fadeOut": 0.2, "grow": [1, 1, 1], "colours": ["#ff5a5a", "#ffd24a", "#59d66f", "#4aa8ff", "#c77bff"]},
+  "wrong_when": ["for small wins: keep it for rare ones"],
+  "proof": "checked in the preview only"
+ },
+ "crumbs": {
+  "like": "bread, cake, sand, stone",
+  "does": "Small round bits jump up and rain down.",
+  "settings": {
+   "amount": {"default": 12, "min": 1, "max": 30, "what": "how many"},
+   "force": {"default": 1, "min": 0.3, "max": 2, "what": "how hard they are thrown"}
+  },
+  "recipe": {"picture": "dot", "count": "amount", "angle": 0, "spread": 170, "speed": ["size * 1.5 * force", "size * 3.6 * force"], "gravity": "size * 12", "size": ["size * 0.05", "size * 0.14"], "life": [0.4, 0.7], "fadeIn": 0, "fadeOut": 0.25, "grow": [1, 1, 0.8]},
+  "wrong_when": ["they hang in the air: raise nothing, crumbs need full gravity"],
+  "proof": "checked in the preview only"
+ },
+ "drops": {
+  "like": "water, juice, jelly, paint",
+  "does": "Round drops spray up and fall in arcs, getting smaller.",
+  "settings": {
+   "amount": {"default": 14, "min": 1, "max": 30, "what": "how many"},
+   "force": {"default": 1, "min": 0.3, "max": 2, "what": "how hard they are thrown"}
+  },
+  "recipe": {"picture": "dot", "count": "amount", "angle": 0, "spread": 200, "speed": ["size * 2 * force", "size * 4.8 * force"], "gravity": "size * 12", "size": ["size * 0.1", "size * 0.3"], "life": [0.4, 0.7], "fadeIn": 0.05, "fadeOut": 0.3, "grow": [0.8, 1, 0.5]},
+  "wrong_when": ["all the same size: keep the wide range"],
+  "proof": "checked in the preview only"
+ },
+ "dust": {
+  "like": "floor, landing",
+  "does": "Dust kicked to one side. Use one for each side.",
+  "settings": {
+   "amount": {"default": 7, "min": 1, "max": 14, "what": "how many"},
+   "side": {"default": 1, "min": -1, "max": 1, "what": "1 = right, -1 = left"},
+   "force": {"default": 1, "min": 0.3, "max": 2, "what": "how hard they are thrown"}
+  },
+  "recipe": {"picture": "smoke", "count": "amount", "angle": "side * 78", "spread": 36, "speed": ["size * 0.5 * force", "size * 2.6 * force"], "drag": 4, "size": ["size * 0.1", "size * 0.36"], "life": [0.35, 0.6], "fadeIn": 0.1, "fadeOut": 0.6, "alpha": 0.6, "grow": [0.5, 1, 1.4]},
+  "wrong_when": ["it starts under the middle: start it at the foot's edges"],
+  "proof": "follows a rule that was accepted in a game"
+ },
+ "fluff": {
+  "like": "fur, wool, feathers, clouds",
+  "does": "Soft tufts let go and drift upwards.",
+  "settings": {
+   "amount": {"default": 9, "min": 1, "max": 20, "what": "how many"},
+   "force": {"default": 1, "min": 0.3, "max": 2, "what": "how hard they are thrown"}
+  },
+  "recipe": {"picture": "smoke", "shape": "circle", "radius": "size * 0.35", "count": "amount", "speed": ["size * 0.4 * force", "size * 1.2 * force"], "drag": 2, "gravity": "0 - size * 0.8", "size": ["size * 0.4", "size * 0.85"], "life": [0.6, 1], "fadeIn": 0.1, "fadeOut": 0.7, "alpha": 0.8, "grow": [0.6, 1, 1.4]},
+  "wrong_when": ["used for something hard"],
+  "proof": "checked in the preview only"
+ },
+ "gather": {
+  "like": "magic, charging",
+  "does": "Small lights fly together to the middle.",
+  "settings": {
+   "amount": {"default": 16, "min": 2, "max": 36, "what": "how many"},
+   "seconds": {"default": 0.35, "min": 0.2, "max": 0.8, "what": "until they meet"}
+  },
+  "recipe": {"picture": "glow", "shape": "ring", "radius": "size * 1.1", "count": "amount", "over": "seconds * 0.35", "speed": ["0 - size * 1.1 / (seconds * 0.7)", "0 - size / (seconds * 0.7)"], "size": ["size * 0.12", "size * 0.3"], "life": ["seconds * 0.62", "seconds * 0.7"], "fadeIn": 0.3, "fadeOut": 0.15, "grow": [1, 0.8, 0.4]},
+  "wrong_when": ["the thing appears before they have met"],
+  "proof": "checked in the preview only"
+ },
+ "glow-pop": {
+  "like": "light",
+  "does": "One soft light swells and goes out.",
+  "settings": {
+   "wide": {"default": 2, "min": 1, "max": 4, "what": "how far it reaches, as a share of the thing"},
+   "seconds": {"default": 0.35, "min": 0.15, "max": 0.8, "what": ""}
+  },
+  "recipe": {"picture": "glow", "count": 1, "spread": 0, "speed": [0, 0], "size": ["size * wide", "size * wide"], "turn": [0, 0], "life": ["seconds", "seconds"], "fadeIn": 0.2, "fadeOut": 0.7, "alpha": 0.8, "grow": [0.5, 1, 1.15]},
+  "wrong_when": ["its edge shows as a square: make it smaller than its surroundings"],
+  "proof": "follows a rule that was accepted in a game"
+ },
+ "grit": {
+  "like": "pressed sand, sugar, plaster",
+  "does": "The thing falls apart where it stands and pours down.",
+  "settings": {
+   "amount": {"default": 10, "min": 1, "max": 20, "what": "how many"}
+  },
+  "recipe": {"picture": "chip", "shape": "box", "width": "size * 0.55", "height": "size * 0.55", "angle": 180, "count": "amount", "speed": [0, "size * 1.2"], "gravity": "size * 10", "size": ["size * 0.12", "size * 0.26"], "turn": [0, 360], "spin": [-60, 60], "life": [0.3, 0.48], "fadeIn": 0, "fadeOut": 0.5, "grow": [1, 1.05, 0.8]},
+  "wrong_when": ["it is thrown outwards: grit only falls"],
+  "proof": "checked in the preview only"
+ },
+ "half": {
+  "like": "a thing cut in two",
+  "does": "One large piece of the thing slides away, turns and falls. Give it a picture of that half; use one for each half.",
+  "settings": {
+   "turn-to": {"default": 1, "min": -1, "max": 1, "what": "1 = to the right and down, -1 = to the left and up"},
+   "force": {"default": 1, "min": 0.3, "max": 2, "what": "how hard they are thrown"}
+  },
+  "recipe": {"picture": "wedge", "count": 1, "angle": "40 + turn-to * 78", "spread": 0, "speed": ["size * (1.9 - turn-to * 0.6) * force", "size * (2.2 - turn-to * 0.6) * force"], "gravity": "size * 7", "size": ["size", "size"], "turn": [0, 0], "spin": ["turn-to * 70", "turn-to * 85"], "life": [0.42, 0.42], "fadeIn": 0, "fadeOut": 0.45, "grow": [1, 1, 0.92]},
+  "wrong_when": ["the whole thing is still there when the halves come: it must go in the same frame"],
+  "proof": "checked in the preview only"
+ },
+ "motes": {
+  "like": "light, warmth, magic",
+  "does": "Tiny lights rise slowly.",
+  "settings": {
+   "amount": {"default": 8, "min": 1, "max": 20, "what": "how many"},
+   "seconds": {"default": 0.9, "min": 0.5, "max": 1.8, "what": ""}
+  },
+  "recipe": {"picture": "glow", "shape": "box", "angle": 0, "width": "size", "height": "size * 0.4", "count": "amount", "over": "seconds * 0.3", "speed": ["size * 0.3", "size * 0.9"], "size": ["size * 0.1", "size * 0.22"], "life": ["seconds * 0.6", "seconds"], "fadeIn": 0.25, "fadeOut": 0.6, "grow": [0.6, 1, 0.7]},
+  "wrong_when": ["they are larger than a tenth of the thing"],
+  "proof": "follows a rule that was accepted in a game"
+ },
+ "puff": {
+  "like": "smoke, air, magic",
+  "does": "A small soft cloud opens and is gone.",
+  "settings": {
+   "amount": {"default": 6, "min": 1, "max": 14, "what": "how many"},
+   "force": {"default": 1, "min": 0.3, "max": 2, "what": "how hard they are thrown"}
+  },
+  "recipe": {"picture": "smoke", "count": "amount", "speed": ["size * 0.3 * force", "size * 0.9 * force"], "drag": 3, "size": ["size * 0.6", "size * 1.1"], "life": [0.35, 0.65], "fadeIn": 0.12, "fadeOut": 0.65, "alpha": 0.45, "grow": [0.6, 1, 1.3]},
+  "wrong_when": ["it hides the thing: lower amount before alpha"],
+  "proof": "checked in the preview only"
+ },
+ "shards": {
+  "like": "glass, stone, ice, hard candy",
+  "does": "Hard pieces fly out, turn and fall.",
+  "settings": {
+   "amount": {"default": 10, "min": 1, "max": 24, "what": "how many"},
+   "force": {"default": 1, "min": 0.3, "max": 2, "what": "how hard they are thrown"},
+   "big": {"default": 0.3, "min": 0.1, "max": 0.6, "what": "largest piece, as a share of the thing"}
+  },
+  "recipe": {"picture": "wedge", "shape": "circle", "radius": "size * 0.35", "count": "amount", "speed": ["size * 1.1 * force", "size * 3 * force"], "gravity": "size * 11", "size": ["size * big * 0.4", "size * big"], "turn": [0, 360], "spin": [-420, 420], "life": [0.35, 0.55], "fadeIn": 0, "fadeOut": 0.35, "grow": [1, 1, 0.8]},
+  "wrong_when": ["they start from one point and clump: they start spread over the thing", "they are paler than the thing: use its own colours"],
+  "proof": "checked in the preview only"
+ },
+ "sparks": {
+  "like": "metal, electricity, hits",
+  "does": "Hot points shoot out and fall a little.",
+  "settings": {
+   "amount": {"default": 12, "min": 1, "max": 28, "what": "how many"},
+   "force": {"default": 1, "min": 0.3, "max": 2, "what": "how hard they are thrown"}
+  },
+  "recipe": {"picture": "spark", "count": "amount", "speed": ["size * 1.5 * force", "size * 4.5 * force"], "drag": 3, "gravity": "size * 4", "size": ["size * 0.15", "size * 0.45"], "life": [0.3, 0.6], "fadeIn": 0, "fadeOut": 0.6, "grow": [1, 1, 0.5]},
+  "wrong_when": ["used for something soft"],
+  "proof": "checked in the preview only"
+ },
+ "splinters": {
+  "like": "glass, wood, metal",
+  "does": "Thin pieces shoot straight out and brake at once.",
+  "settings": {
+   "amount": {"default": 9, "min": 1, "max": 20, "what": "how many"},
+   "force": {"default": 1, "min": 0.3, "max": 2, "what": "how hard they are thrown"}
+  },
+  "recipe": {"picture": "streak", "shape": "circle", "radius": "size * 0.3", "count": "amount", "speed": ["size * 3 * force", "size * 5.5 * force"], "drag": 6, "size": ["size * 0.4", "size * 0.9"], "along": true, "life": [0.16, 0.3], "fadeIn": 0, "fadeOut": 0.6, "grow": [0.6, 1, 0.6]},
+  "wrong_when": ["too many at once: it becomes a star burst"],
+  "proof": "checked in the preview only"
+ },
+ "trail": {
+  "like": "things that fly",
+  "does": "Small lights stay behind a flying thing. Give it the flying part and follow.",
+  "settings": {
+   "amount": {"default": 16, "min": 2, "max": 40, "what": "how many"},
+   "seconds": {"default": 0.6, "min": 0.2, "max": 1.2, "what": "as long as it flies"}
+  },
+  "recipe": {"picture": "glow", "count": "amount", "over": "seconds", "speed": ["size * 0.05", "size * 0.25"], "drag": 2, "size": ["size * 0.2", "size * 0.5"], "life": [0.25, 0.5], "fadeIn": 0.1, "fadeOut": 0.8, "alpha": 0.7, "grow": [1, 0.8, 0.3]},
+  "wrong_when": ["it is brighter than the thing itself"],
+  "proof": "follows a rule that was accepted in a game"
+ },
+ "twinkles": {
+  "like": "gold, gems, magic",
+  "does": "A few thin sparkles light up around the thing.",
+  "settings": {
+   "amount": {"default": 5, "min": 1, "max": 14, "what": "how many"},
+   "seconds": {"default": 0.6, "min": 0.3, "max": 1.2, "what": ""}
+  },
+  "recipe": {"picture": "spark", "shape": "circle", "radius": "size * 0.6", "count": "amount", "over": "seconds * 0.4", "speed": ["size * 0.05", "size * 0.25"], "size": ["size * 0.25", "size * 0.6"], "turn": [0, 20], "life": ["seconds * 0.5", "seconds"], "fadeIn": 0.35, "fadeOut": 0.5, "grow": [0.2, 1, 0.4]},
+  "wrong_when": ["more than about ten: it reads as noise"],
+  "proof": "follows a rule that was accepted in a game"
+ }
+}

@@ -20,5 +20,5 @@
 - **Never both.** When one place shows different pictures, switch the shadow per picture.
 
 ## Speed
-- **Every finished effect is checked on a real, cheap phone** before it is closed. Its first use is often the slowest frame.
+- **Every finished effect is checked on a real, cheap phone** (`/phone-check`) before it is closed. Its first use is often the slowest frame.
 - **Say when something draws extra:** a second camera, a render texture, large see-through layers.

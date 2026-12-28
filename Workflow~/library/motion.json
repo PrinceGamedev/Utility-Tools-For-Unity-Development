@@ -1,0 +1,320 @@
+{
+ "breathe": {
+  "happens": "calls",
+  "does": "Grows and shrinks slowly without end. For the one thing to tap.",
+  "settings": {
+   "amount": {"default": 0.03, "min": 0.01, "max": 0.06, "what": "more = more restless"},
+   "seconds": {"default": 0.8, "min": 0.5, "max": 1.6, "what": "one way"}
+  },
+  "moves": [
+   {"scale": [1, "1 + amount"], "at": 0, "seconds": "seconds", "ease": "InOutSine", "loop": true}
+  ],
+  "hit": 0,
+  "ends": "loops",
+  "wrong_when": ["more than one thing on the screen does it", "it is cut off: let it come back to rest first"],
+  "proof": "follows a rule that was accepted in a game"
+ },
+ "count-up": {
+  "happens": "counts",
+  "does": "A number runs to its new value and brakes.",
+  "settings": {
+   "to": {"what": "the new value"},
+   "from": {"default": 0, "what": "the old value"},
+   "seconds": {"default": 0.5, "min": 0.2, "max": 1.2, "what": "0.3 for small steps, 0.8 for large wins"}
+  },
+  "moves": [
+   {"count": ["from", "to"], "at": 0, "seconds": "seconds", "ease": "OutQuad"}
+  ],
+  "hit": 0,
+  "only": "text",
+  "wrong_when": ["it runs before the reward has arrived: start it at the first landing"],
+  "proof": "follows a rule that was accepted in a game"
+ },
+ "drop-in": {
+  "happens": "appears",
+  "does": "Falls from above, faster and faster. Always followed by land.",
+  "settings": {
+   "height": {"default": "H * 0.6", "min": "H * 0.1", "max": "H * 1.2", "what": "where it falls from"},
+   "seconds": {"default": 0.34, "min": 0.18, "max": 0.6, "what": "longer = lighter"}
+  },
+  "moves": [
+   {"y": ["0 - height", 0], "at": 0, "seconds": "seconds", "ease": "InQuad"}
+  ],
+  "hit": "seconds",
+  "wrong_when": ["nothing answers when it arrives: add land and dust at its hit"],
+  "proof": "checked in the preview only"
+ },
+ "fade-in": {
+  "happens": "appears",
+  "does": "Only gets visible. For backgrounds and dark layers.",
+  "settings": {
+   "seconds": {"default": 0.2, "min": 0.08, "max": 0.6, "what": "longer = calmer, too long = slow"}
+  },
+  "moves": [
+   {"alpha": [0, 1], "at": 0, "seconds": "seconds", "ease": "OutQuad"}
+  ],
+  "hit": "seconds",
+  "wrong_when": ["used for a reward: it has no life"],
+  "proof": "follows a rule that was accepted in a game"
+ },
+ "fade-out": {
+  "happens": "leaves",
+  "does": "Only gets invisible.",
+  "settings": {
+   "seconds": {"default": 0.15, "min": 0.06, "max": 0.4, "what": "longer = calmer, too long = slow"}
+  },
+  "moves": [
+   {"alpha": [1, 0], "at": 0, "seconds": "seconds", "ease": "InQuad"}
+  ],
+  "hit": "seconds",
+  "ends": "gone",
+  "wrong_when": ["the new screen is not there yet and nothing is behind it"],
+  "proof": "follows a rule that was accepted in a game"
+ },
+ "fill-bar": {
+  "happens": "counts",
+  "does": "A bar fills to its new share.",
+  "settings": {
+   "to": {"default": 1, "min": 0, "max": 1, "what": "the new share"},
+   "from": {"default": 0, "min": 0, "max": 1, "what": "the old share"},
+   "seconds": {"default": 0.5, "min": 0.25, "max": 1.2, "what": "longer = calmer, too long = slow"}
+  },
+  "moves": [
+   {"fill": ["from", "to"], "at": 0, "seconds": "seconds", "ease": "OutCubic"}
+  ],
+  "hit": "seconds",
+  "wrong_when": ["the number on it is ahead of the bar: run both together"],
+  "proof": "follows a rule that was accepted in a game"
+ },
+ "flash": {
+  "happens": "gets hit",
+  "does": "Turns white in its own shape for a moment and comes back.",
+  "settings": {
+   "strength": {"default": 0.8, "min": 0.2, "max": 1, "what": "0.3 = a glint, 1 = fully white"},
+   "seconds": {"default": 0.25, "min": 0.1, "max": 0.5, "what": ""}
+  },
+  "moves": [
+   {"flash": ["strength", 0], "at": 0, "seconds": "seconds", "ease": "OutQuad"}
+  ],
+  "hit": 0,
+  "wrong_when": ["over the whole panel: it shows as a white rectangle"],
+  "proof": "follows a rule that was accepted in a game"
+ },
+ "fly-to": {
+  "happens": "moves",
+  "does": "Flies to a place over an arc, faster at the end, and gets smaller. For rewards.",
+  "settings": {
+   "dx": {"what": "how far to the right"},
+   "dy": {"what": "how far down"},
+   "arc": {"default": "H * 0.05", "min": 0, "max": "H * 0.2", "what": "higher = more playful"},
+   "shrink": {"default": 0.55, "min": 0.2, "max": 1, "what": "its size when it arrives"},
+   "seconds": {"default": 0.6, "min": 0.35, "max": 1, "what": "longer = calmer, too long = slow"}
+  },
+  "moves": [
+   {"x": [0, "dx"], "y": [0, "dy"], "at": 0, "seconds": "seconds", "ease": "InQuad"},
+   {"lift": [0, "arc"], "at": 0, "seconds": "seconds", "ease": "Linear"},
+   {"scale": [1, "shrink"], "at": 0, "seconds": "seconds", "ease": "InQuad"},
+   {"alpha": 0, "at": "seconds", "seconds": 0.06, "ease": "Linear"}
+  ],
+  "hit": "seconds",
+  "ends": "gone",
+  "wrong_when": ["it changes its picture in the air: that looks like lag", "the counter it flies to is not on the screen, or moves meanwhile"],
+  "proof": "follows a rule that was accepted in a game"
+ },
+ "get-ready": {
+  "happens": "before",
+  "does": "Squashes a little before it acts, so the eye knows something is coming.",
+  "settings": {
+   "amount": {"default": 0.12, "min": 0.04, "max": 0.22, "what": "more = stronger, more cartoon"},
+   "seconds": {"default": 0.14, "min": 0.06, "max": 0.3, "what": "longer = calmer, too long = slow"}
+  },
+  "moves": [
+   {"scaleX": [1, "1 + amount * 0.7"], "scaleY": [1, "1 - amount"], "at": 0, "seconds": "seconds", "ease": "OutQuad"},
+   {"scaleX": 1, "scaleY": 1, "at": "seconds", "seconds": 0.08, "ease": "OutQuad"}
+  ],
+  "hit": "seconds",
+  "pivot": [0.5, 1],
+  "wrong_when": ["used on things that happen many times a minute: it only makes them slow"],
+  "proof": "checked in the preview only"
+ },
+ "hop": {
+  "happens": "moves",
+  "does": "Jumps up and comes down on the same place, leaning a little.",
+  "settings": {
+   "height": {"default": "h * 0.6", "min": "h * 0.1", "max": "h * 1.5", "what": "higher = happier, needs more time"},
+   "tilt": {"default": 5, "min": 0, "max": 15, "what": "degrees it leans on the way"},
+   "seconds": {"default": 0.42, "min": 0.25, "max": 0.7, "what": "longer = lighter"}
+  },
+  "moves": [
+   {"lift": [0, "height"], "at": 0, "seconds": "seconds", "ease": "Linear"},
+   {"turn": [0, "0 - tilt"], "at": 0, "seconds": "seconds / 2", "ease": "OutSine"},
+   {"turn": 0, "at": "seconds / 2", "seconds": "seconds / 2", "ease": "InSine"}
+  ],
+  "hit": "seconds",
+  "pivot": [0.5, 1],
+  "wrong_when": ["several hops in a row: one soft hop is enough"],
+  "proof": "checked in the preview only"
+ },
+ "land": {
+  "happens": "lands",
+  "does": "Squashes where it touches and gets its shape back. This is what gives weight.",
+  "settings": {
+   "squash": {"default": 0.18, "min": 0.03, "max": 0.35, "what": "more = softer and heavier; 0.07 at most for faces and photos"},
+   "seconds": {"default": 0.07, "min": 0.03, "max": 0.12, "what": "longer = softer"},
+   "back": {"default": 0.3, "min": 0.15, "max": 0.6, "what": "longer = wobblier"},
+   "overshoot": {"default": 1.7, "min": 0, "max": 3, "what": "more = rubber"}
+  },
+  "moves": [
+   {"scaleX": [1, "1 + squash * 0.85"], "scaleY": [1, "1 - squash"], "at": 0, "seconds": "seconds", "ease": "OutQuad"},
+   {"scaleX": 1, "scaleY": 1, "at": "seconds", "seconds": "back", "ease": "OutBack", "over": "overshoot"}
+  ],
+  "hit": 0,
+  "pivot": [0.5, 1],
+  "wrong_when": ["it squashes round its middle and leaves the ground: the pivot must be at its foot"],
+  "proof": "checked in the preview only"
+ },
+ "pop-in": {
+  "happens": "appears",
+  "does": "Grows from small, goes a little past its size and stops.",
+  "settings": {
+   "from": {"default": 0.6, "min": 0, "max": 0.95, "what": "smaller = comes from nothing; 0.85 = gentle, for large panels"},
+   "overshoot": {"default": 1.7, "min": 0, "max": 3.5, "what": "how far past its size: 1.2 = 5 %, 1.7 = 10 %, 2.5 = 19 %. Lower for calm games and large things"},
+   "seconds": {"default": 0.28, "min": 0.15, "max": 0.5, "what": "longer = calmer, too long = slow"}
+  },
+  "moves": [
+   {"scale": ["from", 1], "at": 0, "seconds": "seconds", "ease": "OutBack", "over": "overshoot"},
+   {"alpha": [0, 1], "at": 0, "seconds": "seconds * 0.4", "ease": "OutQuad"}
+  ],
+  "hit": "seconds / (overshoot + 1)",
+  "wrong_when": ["a whole screen scales in at once: let its parts come one by one", "the background shows past the edge during the overshoot"],
+  "proof": "follows a rule that was accepted in a game"
+ },
+ "pop-out": {
+  "happens": "leaves",
+  "does": "Pulls back a little and shrinks away.",
+  "settings": {
+   "to": {"default": 0.7, "min": 0, "max": 0.95, "what": "its size when it is gone"},
+   "seconds": {"default": 0.2, "min": 0.1, "max": 0.35, "what": "longer = calmer, too long = slow"}
+  },
+  "moves": [
+   {"scale": [1, "to"], "at": 0, "seconds": "seconds", "ease": "InBack"},
+   {"alpha": [1, 0], "at": "seconds * 0.5", "seconds": "seconds * 0.5", "ease": "InQuad"}
+  ],
+  "hit": "seconds",
+  "ends": "gone",
+  "wrong_when": ["slower than the way in: leaving is always quicker"],
+  "proof": "checked in the preview only"
+ },
+ "press": {
+  "happens": "gets hit",
+  "does": "A button gives in under the finger and comes back.",
+  "settings": {
+   "depth": {"default": 0.06, "min": 0.02, "max": 0.12, "what": "more = softer button"},
+   "seconds": {"default": 0.06, "min": 0.03, "max": 0.1, "what": ""},
+   "back": {"default": 0.18, "min": 0.1, "max": 0.35, "what": ""}
+  },
+  "moves": [
+   {"scale": [1, "1 - depth"], "at": 0, "seconds": "seconds", "ease": "OutQuad"},
+   {"scale": 1, "at": "seconds", "seconds": "back", "ease": "OutBack"}
+  ],
+  "hit": "seconds",
+  "wrong_when": ["the action waits for the whole press: act at its hit"],
+  "proof": "follows a rule that was accepted in a game"
+ },
+ "punch": {
+  "happens": "gets hit",
+  "does": "Swells quickly and settles. The answer of a counter, an icon or a number.",
+  "settings": {
+   "strength": {"default": 0.14, "min": 0.03, "max": 0.4, "what": "0.05 for things that happen all the time, 0.3 for a rare win"},
+   "seconds": {"default": 0.08, "min": 0.04, "max": 0.15, "what": "time to the largest point"},
+   "back": {"default": 0.22, "min": 0.1, "max": 0.5, "what": "time to settle"}
+  },
+  "moves": [
+   {"scale": [1, "1 + strength"], "at": 0, "seconds": "seconds", "ease": "OutQuad"},
+   {"scale": 1, "at": "seconds", "seconds": "back", "ease": "OutBack"}
+  ],
+  "hit": "seconds",
+  "wrong_when": ["started again before it settled: wait, or lower back"],
+  "proof": "follows a rule that was accepted in a game"
+ },
+ "rise-in": {
+  "happens": "appears",
+  "does": "Fades in while it rises a few pixels. The quiet way for sections, rows and buttons.",
+  "settings": {
+   "distance": {"default": "H * 0.018", "min": "H * 0.005", "max": "H * 0.05", "what": "further = more movement"},
+   "seconds": {"default": 0.25, "min": 0.15, "max": 0.45, "what": "longer = calmer, too long = slow"}
+  },
+  "moves": [
+   {"y": ["distance", 0], "alpha": [0, 1], "at": 0, "seconds": "seconds", "ease": "OutQuad"}
+  ],
+  "hit": "seconds * 0.6",
+  "wrong_when": ["all parts start together: give several parts at once, they follow each other by delay (0.06 s)"],
+  "proof": "follows a rule that was accepted in a game"
+ },
+ "shake": {
+  "happens": "gets hit",
+  "does": "Moves quickly from side to side, less each time. For no, wrong and heavy hits.",
+  "settings": {
+   "amount": {"default": "w * 0.035", "min": "w * 0.01", "max": "w * 0.1", "what": "further = harder"},
+   "seconds": {"default": 0.32, "min": 0.2, "max": 0.6, "what": "longer = calmer, too long = slow"}
+  },
+  "moves": [
+   {"x": [0, "amount"], "at": 0, "seconds": "seconds * 0.15", "ease": "OutSine"},
+   {"x": "0 - amount * 0.8", "at": "seconds * 0.15", "seconds": "seconds * 0.25", "ease": "InOutSine"},
+   {"x": "amount * 0.5", "at": "seconds * 0.4", "seconds": "seconds * 0.22", "ease": "InOutSine"},
+   {"x": "0 - amount * 0.25", "at": "seconds * 0.62", "seconds": "seconds * 0.2", "ease": "InOutSine"},
+   {"x": 0, "at": "seconds * 0.82", "seconds": "seconds * 0.18", "ease": "InOutSine"}
+  ],
+  "hit": 0,
+  "wrong_when": ["used for something good: it reads as wrong"],
+  "proof": "checked in the preview only"
+ },
+ "slide-in": {
+  "happens": "appears",
+  "does": "Comes in from the side and brakes.",
+  "settings": {
+   "distance": {"default": "W", "min": "0 - W * 1.5", "max": "W * 1.5", "what": "above 0 = from the right, below 0 = from the left"},
+   "overshoot": {"default": 0.8, "min": 0, "max": 2, "what": "more = swings past its place"},
+   "seconds": {"default": 0.38, "min": 0.2, "max": 0.7, "what": "longer = calmer, too long = slow"}
+  },
+  "moves": [
+   {"x": ["distance", 0], "at": 0, "seconds": "seconds", "ease": "OutBack", "over": "overshoot"}
+  ],
+  "hit": "seconds / (overshoot + 1)",
+  "wrong_when": ["a bare edge shows during the overshoot: make the thing wider or set overshoot 0"],
+  "proof": "checked in the preview only"
+ },
+ "swell-away": {
+  "happens": "leaves",
+  "does": "Swells, turns white and is gone. The thing's own part when it breaks: its pieces come from an effect at the hit.",
+  "settings": {
+   "swell": {"default": 0.12, "min": 0.03, "max": 0.3, "what": "more = more pressure before it breaks"},
+   "seconds": {"default": 0.12, "min": 0.05, "max": 0.25, "what": ""}
+  },
+  "moves": [
+   {"scale": [1, "1 + swell"], "flash": [0, 0.8], "at": 0, "seconds": "seconds", "ease": "OutQuad"},
+   {"scale": 0.3, "alpha": 0, "at": "seconds", "seconds": 0.08, "ease": "InQuad"}
+  ],
+  "hit": "seconds",
+  "ends": "gone",
+  "wrong_when": ["pieces fly before it is gone, or long after"],
+  "proof": "checked in the preview only"
+ },
+ "swing": {
+  "happens": "calls",
+  "does": "Tilts from side to side like something hanging, less each time.",
+  "settings": {
+   "tilt": {"default": 8, "min": 2, "max": 20, "what": "degrees"},
+   "seconds": {"default": 0.7, "min": 0.4, "max": 1.4, "what": "longer = calmer, too long = slow"}
+  },
+  "moves": [
+   {"turn": [0, "tilt"], "at": 0, "seconds": "seconds * 0.18", "ease": "OutSine"},
+   {"turn": "0 - tilt * 0.65", "at": "seconds * 0.18", "seconds": "seconds * 0.27", "ease": "InOutSine"},
+   {"turn": "tilt * 0.3", "at": "seconds * 0.45", "seconds": "seconds * 0.27", "ease": "InOutSine"},
+   {"turn": 0, "at": "seconds * 0.72", "seconds": "seconds * 0.28", "ease": "InOutSine"}
+  ],
+  "hit": 0,
+  "wrong_when": ["repeated all the time: play it now and then"],
+  "proof": "checked in the preview only"
+ }
+}

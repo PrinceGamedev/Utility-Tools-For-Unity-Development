@@ -1,0 +1,157 @@
+{
+ "badge-corner": {
+  "for": "a number or mark on an icon",
+  "does": "Sits on the top right corner of the icon.",
+  "settings": {
+   "out": {"default": 0.25, "min": 0, "max": 0.5, "what": "share that sticks out"}
+  },
+  "place": true,
+  "gives": {"x": "W - w * (0.5 - out)", "y": "h * (0.5 - out)"},
+  "in_unity": "Anchor top right",
+  "wrong_when": ["it covers the icon's middle"],
+  "proof": "checked in the preview only"
+ },
+ "bar-fill": {
+  "for": "the coloured part of a bar in its track",
+  "does": "The same shape as the track, inside its rim on every side.",
+  "settings": {
+   "rim": {"default": "H * 0.13", "min": 0, "max": "H * 0.3", "what": "width of the track's rim"}
+  },
+  "place": true,
+  "gives": {"x": "W / 2", "y": "H / 2", "w": "W - rim * 2", "h": "H - rim * 2"},
+  "in_unity": "Child of the track with offsets = rim; fill by a mask",
+  "wrong_when": ["it covers the rim at the foot"],
+  "proof": "follows a rule that was accepted in a game"
+ },
+ "close-corner": {
+  "for": "the X of a popup",
+  "does": "Sits on the top right corner, a third of it outside.",
+  "settings": {
+   "out": {"default": 0.3, "min": 0, "max": 0.5, "what": "share that sticks out"}
+  },
+  "place": true,
+  "gives": {"x": "W - w * (0.5 - out)", "y": "h * (0.5 - out)"},
+  "in_unity": "Anchor top right",
+  "wrong_when": ["it is smaller than a finger: 100 units at least"],
+  "proof": "follows a rule that was accepted in a game"
+ },
+ "column-in-card": {
+  "for": "rows of a list, parts of a popup",
+  "does": "One below the other with equal gaps, centred in what is left.",
+  "settings": {
+   "side": {"default": "W * 0.05", "min": "W * 0.02", "max": "W * 0.15", "what": "room left and right"},
+   "top": {"default": "W * 0.05", "min": 0, "max": "H * 0.5", "what": "room above"},
+   "foot": {"default": "W * 0.05", "min": 0, "max": "H * 0.5", "what": "room below"},
+   "gap": {"default": "W * 0.025", "min": "W * 0.008", "max": "W * 0.08", "what": "between the items"},
+   "least": {"default": "W * 0.008", "min": 0, "max": "W * 0.05", "what": "smallest gap before it says that they don't fit"}
+  },
+  "way": "column",
+  "in_unity": "VerticalLayoutGroup with the same padding and spacing",
+  "wrong_when": ["gaps differ by a few units: always let this place them"],
+  "proof": "follows a rule that was accepted in a game"
+ },
+ "foot-button": {
+  "for": "the main button of a screen",
+  "does": "In the middle near the foot, clear of the phone's own bar.",
+  "settings": {
+   "from-foot": {"default": "H * 0.12", "min": "H * 0.09", "max": "H * 0.25", "what": "distance of its middle from the foot"}
+  },
+  "place": true,
+  "gives": {"x": "W / 2", "y": "H - from-foot"},
+  "in_unity": "Anchor bottom inside the safe area",
+  "wrong_when": ["a tap in the lowest 200 units starts the phone's gesture"],
+  "proof": "follows a rule that was accepted in a game"
+ },
+ "grid-in-card": {
+  "for": "shop items, days, levels",
+  "does": "Equal cells in columns; the last row is centred.",
+  "settings": {
+   "columns": {"default": 3, "min": 1, "max": 8, "what": "how many beside each other"},
+   "side": {"default": "W * 0.05", "min": "W * 0.02", "max": "W * 0.15", "what": "room left and right"},
+   "top": {"default": "W * 0.05", "min": 0, "max": "H * 0.5", "what": "room above"},
+   "foot": {"default": "W * 0.05", "min": 0, "max": "H * 0.5", "what": "room below"},
+   "gap": {"default": "W * 0.03", "min": "W * 0.01", "max": "W * 0.08", "what": "between the cells"},
+   "least": {"default": "W * 0.01", "min": 0, "max": "W * 0.05", "what": "smallest gap before it says that they don't fit"}
+  },
+  "way": "grid",
+  "in_unity": "GridLayoutGroup",
+  "wrong_when": ["the gap to the edge is smaller than the gap between cells"],
+  "proof": "checked in the preview only"
+ },
+ "label-on-button": {
+  "for": "the word on a button with a lip",
+  "does": "Centred on the face the eye sees, not on the whole picture.",
+  "settings": {
+   "lip": {"default": "H * 0.08", "min": 0, "max": "H * 0.25", "what": "height of the lip at the foot"},
+   "room": {"default": 0.8, "min": 0.5, "max": 0.95, "what": "widest text as a share of the button"}
+  },
+  "place": true,
+  "gives": {"x": "W / 2", "y": "(H - lip) / 2", "w": "W * room"},
+  "in_unity": "Offset of the text by lip / 2",
+  "wrong_when": ["it was centred on the picture: it looks too low"],
+  "proof": "follows a rule that was accepted in a game"
+ },
+ "row-in-card": {
+  "for": "buttons or icons beside each other",
+  "does": "Equal gaps, centred together.",
+  "settings": {
+   "side": {"default": "W * 0.05", "min": "W * 0.02", "max": "W * 0.15", "what": "room left and right"},
+   "gap": {"default": "W * 0.04", "min": "W * 0.01", "max": "W * 0.12", "what": "between the items"},
+   "least": {"default": "W * 0.01", "min": 0, "max": "W * 0.05", "what": "smallest gap before it says that they don't fit"}
+  },
+  "way": "row",
+  "in_unity": "HorizontalLayoutGroup",
+  "wrong_when": ["one is centred alone and the others beside it"],
+  "proof": "follows a rule that was accepted in a game"
+ },
+ "text-on-light": {
+  "for": "text on cream or white panels",
+  "does": "Dark letters in the family of the panel, a faint light line below.",
+  "settings": {
+   "size": {"min": 16, "max": 120, "what": "font size"},
+   "panel": {"default": "#fff4dc", "what": "the panel's colour"}
+  },
+  "gives": {"size": "size", "colour": "dark(panel, 0.62)", "drop": ["2", "light(panel, 0.6)"]},
+  "in_unity": "One Shadow",
+  "wrong_when": ["pure black letters"],
+  "proof": "checked in the preview only"
+ },
+ "text-plain": {
+  "for": "small captions and labels",
+  "does": "No ring, a thin soft drop.",
+  "settings": {
+   "size": {"min": 16, "max": 80, "what": "font size"},
+   "behind": {"default": "#2a5fb0", "what": "the colour behind the text"}
+  },
+  "gives": {"size": "size", "drop": ["max(2, size * 0.05)", "dark(behind, 0.3)"]},
+  "in_unity": "One Shadow",
+  "wrong_when": ["on a busy picture: it needs a ring or a plate"],
+  "proof": "follows a rule that was accepted in a game"
+ },
+ "text-ring": {
+  "for": "titles and numbers on pictures",
+  "does": "An even dark ring in the colour family of what is behind, and a solid drop.",
+  "settings": {
+   "size": {"min": 20, "max": 220, "what": "font size"},
+   "behind": {"default": "#2a5fb0", "what": "the colour behind the text"},
+   "thick": {"default": 0.07, "min": 0.03, "max": 0.12, "what": "ring as a share of the font size"}
+  },
+  "gives": {"size": "size", "outline": ["size * thick", "dark(behind, 0.55)"], "drop": ["size * 0.08", "dark(behind, 0.72)"]},
+  "in_unity": "The game's shared text style. Old Text: Shadow first, then Outline",
+  "wrong_when": ["the ring is black: take it from the background", "smaller than about 40: use text-plain"],
+  "proof": "follows a rule that was accepted in a game"
+ },
+ "title-top": {
+  "for": "a popup's title",
+  "does": "In the middle, at a fixed share from the top.",
+  "settings": {
+   "from-top": {"default": "H * 0.08", "min": "H * 0.03", "max": "H * 0.25", "what": "distance of its middle from the top"},
+   "room": {"default": 0.8, "min": 0.4, "max": 0.95, "what": "widest, as a share"}
+  },
+  "place": true,
+  "gives": {"x": "W / 2", "y": "from-top", "w": "W * room"},
+  "in_unity": "Anchor top, stretch",
+  "wrong_when": ["it touches the close X with long words"],
+  "proof": "checked in the preview only"
+ }
+}

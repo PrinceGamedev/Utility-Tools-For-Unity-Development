@@ -20,12 +20,19 @@ Mark a line **(asked)** when the person told you, and **(found)** when you read 
 - Safe area / notch:
 
 ## Look
-- Text: component, main font, how outline and drop are made, capital height ÷ font size:
+- Text: component, main font, a text prefab for `ui.build text=` if there is one, how outline and drop are made, capital height ÷ font size (or "not known"):
 - Buttons: the shared button and its press:
-- Newest finished screen, the one to match:
+- Newest finished screen, the one to match, and a picture of it (`Docs/…png`):
+
+## Effects
+- Where effect prefabs, their materials and pictures are:
+- What plays them (pool, player script), and the sorting they use:
+- How particles are drawn over the UI (canvas mode, extra component), and Unity units per design pixel:
+- Most particles at once, if not 300. Automatic effect test on the phone, if there is one:
+- Picture generator to use, if any:
 
 ## Code
-- Tween library, input system, namespaces, assemblies:
+- DOTween (free or Pro, set up or missing), input system, namespaces, assemblies:
 - How systems talk to each other (events, managers):
 - Where tests are and how to run them:
 - Things that must never change without asking:

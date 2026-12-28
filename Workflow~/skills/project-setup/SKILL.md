@@ -16,6 +16,10 @@ Result: `.claude/workflow/project.md`, short and true, with the person asked at 
    - The main folders, the docs folder, and the project's own `CLAUDE.md` or `AGENTS.md`. Those win over a guess.
    - Canvas: `m_ReferenceResolution` and `m_MatchWidthOrHeight` in scenes and prefabs. Several values? Note the one most screens use.
    - Text and buttons: which component, font and button script the newest screens use. Measure the font's capital height ÷ size if you can.
+   - **DOTween:** `Assets/Plugins/Demigiant/DOTween/DOTween.dll` and `DOTWEEN` in the define symbols of `ProjectSettings.asset`. Every animation is played by it. Missing → tell the person to install it from the Asset Store (free, or Pro) and
+     to press "Setup DOTween" in Tools > Demigiant > DOTween Utility Panel.
+   - Effects: the folder with the particle prefabs, the script that plays them, and what draws particles over the UI.
+   - A picture of the newest finished screen, from the docs folder. None → offer to take one through the AI Console (`screenshot game`) and keep it in the docs folder.
    - Tests: `*.asmdef` files that reference the test runner.
    In a big project search with exact patterns. Never open whole scene or prefab files.
 3. **Ask once,** only what the files can't tell and the next job needs. Usually: the weakest phone to support, who decides and who

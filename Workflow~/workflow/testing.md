@@ -32,7 +32,7 @@ Small fix → level 1, and look at the thing you fixed. Never a full session for
 | Animation | Frames from the running game, started the way the game starts it |
 | Saved data | An old save still loads. A new player starts clean. |
 | Buying, rewards, ads | Paid once, given once. Cancelled, failed, offline and tapped twice. |
-| New effect, particle or shader | A real, cheap phone. The Editor says nothing about speed. |
+| New effect, particle or shader | A real, cheap phone, with `/phone-check`. The Editor says nothing about speed. |
 
 ## A full session
 1. **Write the list first:** what is tested, in which order, what each must show. Riskiest first.

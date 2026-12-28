@@ -1,0 +1,40 @@
+{
+    "name": "UtilityTools.Motion.Editor",
+    "rootNamespace": "UtilityTools.Motion",
+    "references": [
+        "UtilityTools.Runtime",
+        "UtilityTools.Motion",
+        "UnityEngine.UI",
+        "Unity.TextMeshPro"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [
+        "UTILITYTOOLS_UGUI",
+        "DOTWEEN"
+    ],
+    "versionDefines": [
+        {
+            "name": "com.unity.ugui",
+            "expression": "1.0.0",
+            "define": "UTILITYTOOLS_UGUI"
+        },
+        {
+            "name": "com.unity.ugui",
+            "expression": "2.0.0",
+            "define": "UTILITYTOOLS_TMP"
+        },
+        {
+            "name": "com.unity.textmeshpro",
+            "expression": "1.0.0",
+            "define": "UTILITYTOOLS_TMP"
+        }
+    ],
+    "noEngineReferences": false
+}

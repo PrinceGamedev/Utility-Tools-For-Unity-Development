@@ -17,6 +17,7 @@ It ends early, and says why, when a Unity dialog waits for an answer, Unity is c
 GAME TESTS are small files, one for each test, so that several builders can add theirs: .claude/workflow/game-tests/<name>.json
   {"run": "run shop.playtest", "report": "Logs/Tests/shop.txt"}
   "done": the text that ends the report ("FINISHED"), "bad": lines that count as a fault ("FAIL|EXCEPTION|STOPPED"),
+  "before": ["run tutorial.prepare"]: what only this test needs, done before its game starts,
   "fresh": false when it may go on in the game the test before it left open. That saves a start.
 _start.json, for all of them:  {"before": ["run save.backup"], "after": ["run save.restore"]}
 Each test gets Play Mode for itself, and "after" always runs, also when the test fails.
@@ -172,7 +173,7 @@ def in_games(tests):
     """Tests that may share one started game, together."""
     games = []
     for name, t in tests:
-        if games and t.get("fresh") is False:
+        if games and t.get("fresh") is False and not t.get("before"):
             games[-1].append((name, t))
         else:
             games.append([(name, t)])
@@ -220,7 +221,7 @@ def cmd_tests(a):
         names = ", ".join(n for n, _ in game)
         try:
             # A test never runs outside the game: there it could touch the real save.
-            why = open_game(a, [f"lease take 15 game tests: {names}"[:120], "refresh", *start.get("before", [])])
+            why = open_game(a, [f"lease take 15 game tests: {names}"[:120], "refresh", *start.get("before", []), *game[0][1].get("before", [])])
             for name, t in game:
                 line, passed = (f"{name}: DID NOT START\n{why}", False) if why else play_one(a, name, t)
                 lines.append(line)

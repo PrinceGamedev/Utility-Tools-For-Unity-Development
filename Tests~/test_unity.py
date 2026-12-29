@@ -168,6 +168,16 @@ class UnityTests(unittest.TestCase):
         self.assertEqual(1, self.unity.log.count("play"))
         self.assertEqual(1, self.unity.log.count("stop"))
 
+    def test_what_one_test_needs_is_done_after_the_save_is_kept_and_before_its_game(self):
+        (self.workflow / "game-tests/_start.json").write_text('{"before": ["run save.backup"], "after": ["run save.restore"]}')
+        self.register("a")
+        self.register("b", before=["run b.prepare"], fresh=False)  # it needs its own start, whatever it says
+        self.assertIn("2 of 2 passed", self.call("tests", "ui-1", "s1"))
+        log = self.unity.log
+        self.assertEqual(1, log.count("run b.prepare"))
+        i = log.index("run b.prepare")
+        self.assertEqual(["run save.backup", "run b.prepare", "play"], log[i - 1:i + 2])
+
     def test_only_the_named_ones(self):
         self.register("a")
         self.register("b")

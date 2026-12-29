@@ -49,6 +49,9 @@ namespace UtilityTools.AIConsole
             }
         }
 
+        /// <summary>True when an agent sent something lately or holds keys.</summary>
+        internal static bool AnyActive => AgentBoard.Active(State, DateTime.UtcNow, ResourceKeyService.State).Count > 0;
+
         internal static void Seen(string agent, string command)
         {
             AgentBoard.Seen(State, agent, command, DateTime.UtcNow);

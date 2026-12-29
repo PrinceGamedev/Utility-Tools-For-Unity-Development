@@ -63,7 +63,7 @@ line per finished batch, with how long it waited and how long each command took.
 | `compile` | Requests a script compile | As `refresh` |
 | `compile all` | Clean rebuild of every assembly (slow); every compile warning is reported again | As `refresh` |
 | `clear` | Clears the console like the Clear button (compile errors stay) | `cleared` |
-| `play` / `stop` | Enters / leaves Play Mode | `mode=play` / `mode=edit`, or why not |
+| `play` / `stop` | Enters / leaves Play Mode | `mode=play` / `mode=edit`, or why not. While agents work, scripts saved during the game load after `stop`, and `refresh` is refused until then |
 | `pause` / `resume` | Pauses / resumes Play Mode | |
 | `wait <s>` | Waits up to 300 s, e.g. between `play` and `stop` | |
 | `mark <label>` | Adds a marker entry to bracket a test run | The marker's `#id` |

@@ -432,13 +432,13 @@ Your batch is finished when commands.txt is gone and results.txt starts with `st
 | `compile` | requests a script compile | as refresh |
 | `compile all` | clean rebuild of every assembly (slow): all compile warnings are reported again | as refresh |
 | `clear` | clears the console like the Clear button (compile errors stay) | `cleared` |
-| `play` / `stop` | enters / leaves Play Mode | `mode=play` / `mode=edit`, or why not |
+| `play` / `stop` | enters / leaves Play Mode | `mode=play` / `mode=edit`, or why not. Scripts saved while the game runs load after `stop`; `refresh` is refused until then |
 | `pause` / `resume` | pauses Play Mode | |
 | `wait <s>` | waits (≤ 300 s), e.g. between play and stop | |
 | `mark <label>` | adds a marker entry to bracket a test run | `#id` of the marker |
 | `show <id>` | opens the AI Console on that entry for the user | |
 | `ask <text>` | shows a request card with Done / Can't do it; waits for the user | `user=done note=""…"" logs=#a..#b (…)` |
-| `lease take <min> <task>` | reserves the Editor for you (≤ {AgentLease.MaxMinutes} min) | `taken until …` / `held by …` |
+| `lease take <min> <task>` | reserves the Editor for you (≤ {AgentLease.MaxMinutes} min) | `taken until …`; while another agent holds it, the request waits in line |
 | `lease renew <min>` / `release` / `break` / `status` | extend, free, force-free a stuck lease, show it | |
 | `scene` / `scene open <path> [force]` | lists open scenes / opens one (`force` discards unsaved changes) | `opened …` |
 | `packages resolve` | re-reads Packages/manifest.json, waits for any compile | `resolved; compiled` / `…nothing to compile` |
@@ -478,6 +478,8 @@ written, picked up and answered, and the seconds each command took.
 Wait for your answer (bash, polls 5 times a second):
 `f={folder}; r=ui-4821_$(date +%s).txt; printf 'session s7f3k\nrefresh\n' > $f/queue/$r.tmp && mv $f/queue/$r.tmp $f/queue/$r; for i in $(seq 600); do grep -q '^state=done' $f/results/$r 2>/dev/null && break; grep -q '^state=blocked' $f/status.txt && break; sleep 0.2; done; cat $f/results/$r 2>/dev/null; grep -h '^state=b' $f/status.txt`
 Several commands in one request file cost one round trip instead of one per command.
+While Unity works for others or is reserved, your answer file says `state=waiting place=2 of=3` and why. You keep your
+place, first come, first served: don't send the request again, read the same file later. Deleting your file in queue/ leaves the line.
 
 ## Agents board — who is working on what
 Agents in separate sessions can't see each other's chats; the board shows them to each other.
@@ -499,8 +501,9 @@ Agents in separate sessions can't see each other's chats; the board shows them t
 ## Editor lease
 Exclusive use for multi-step work (play → test → stop). `lease take <minutes> <task>` (max
 {AgentLease.MaxMinutes}); `lease release` when done. While another agent holds it, a batch runs only if every command in it is one of
-{AgentLease.FreeCommands()}; any other batch stays queued until the lease is released or expires. So send `tell`
-or `claim` in a file of its own, not together with a `refresh`. With no lease, every batch runs.
+{AgentLease.FreeCommands()}; any other batch, `lease take` too, stays in line until the lease is released or expires. So send `tell`
+or `claim` in a file of its own, not together with a `refresh`. With no lease, every batch runs. Put `lease take` and the
+work it is for in one request: both start the moment it is your turn. While others wait, a lease ends {AgentLease.MaxMinutes} minutes after it was taken, renewed or not.
 `status.txt` shows `queue=N` and `lease=free` or `lease=<agent> lease_until=<time>`; `{folder}/lease.json` holds
 the details. `lease break` frees a stuck lease (logged in the console).
 

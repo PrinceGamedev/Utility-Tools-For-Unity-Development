@@ -63,4 +63,5 @@ plus **Logs without a tag** and **Errors and exceptions (any tag)**. See
 | Allow menu commands | **Off** | Allows `menu <path>` (any menu item) |
 | Allow call commands | **Off** | Allows `call <Type.Method>` (static methods without parameters in project code). Prefer `run` with `[AgentCommand]` |
 | Let agents answer dialogs | **Off** | Lets an agent press the dialog button you chose (see [Dialogs](dialogs-and-busy.md)) |
+| Load scripts after Play Mode | On | While agents work, scripts saved while the game runs are loaded after it ends. Loaded into the running game they empty every static field, and most games hang |
 | Remembered dialog answers | — | Dialogs answered the same way every time, each with **Forget** |

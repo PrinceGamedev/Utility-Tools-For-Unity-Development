@@ -55,6 +55,8 @@ namespace UtilityTools.AIConsole
         public bool aiAllowMenuCommands;
         public bool aiAllowCallCommands;
         public bool aiAllowDialogAnswers;
+        /// <summary>While agents work, scripts changed during Play Mode load after it: see <see cref="PlayModeScripts"/>.</summary>
+        public bool aiHoldScriptsInPlay = true;
         /// <summary>Dialogs answered the same way every time (the user chose that over fixing their cause).</summary>
         public List<DialogRule> dialogRules = new List<DialogRule>();
         public bool agentAutoUpdate = true;

@@ -19,7 +19,8 @@ other's work. This page explains how, and what it can and can't do.
 ## The request queue
 
 Every agent writes its own file to `queue/` and reads its own answer from `results/`. Unity runs one batch at a time,
-oldest first. See [Commands](commands.md#sending-commands).
+oldest first. See [Commands](commands.md#sending-commands). While a request waits, its answer file says `state=waiting place=2 of=3`
+and what Unity is doing; the agent keeps its place and must not send it again.
 
 ## The agents board
 
@@ -66,10 +67,10 @@ stop
 lease release
 ```
 
-- `lease take <minutes> <task>` (at most 15). While another agent holds it, batches that do anything beyond reading
-  wait in the queue until it's released or runs out. A batch runs only if **every** command in it is allowed
+- `lease take <minutes> <task>` (at most 15). While another agent holds it, batches that do anything beyond reading,
+  `lease take` too, wait in the queue until it's released or runs out. First come, first served. A batch runs only if **every** command in it is allowed
   ([the list](commands.md#commands-while-another-agent-holds-the-editor)), so send `tell` or `claim` in a file of its own.
-- `lease renew <minutes>`, `lease release`, `lease status`.
+- `lease renew <minutes>`, `lease release`, `lease status`. While others wait in line, a lease ends 15 minutes after it was taken, renewed or not.
 - `lease break` frees a stuck lease and leaves a marker in the console.
 - Status shows `lease=free` or `lease=<agent> lease_until=<time>`; `lease.json` holds the details.
 

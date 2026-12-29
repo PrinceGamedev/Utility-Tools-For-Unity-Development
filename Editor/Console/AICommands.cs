@@ -193,6 +193,20 @@ namespace UtilityTools.AIConsole
             if (pending == null) return;
             if (s_Batch == null) TryPickUp(pending);
             else AnswerBetweenCommands(pending);
+            TellTheLine(pending);
+        }
+
+        private static void TellTheLine(List<AgentRequest> pending)
+        {
+            try
+            {
+                pending.RemoveAll(p => !File.Exists(p.Path)); // taken or taken back since the list was made
+                WaitingLine.Update(AIBridge.FullFolder, pending, s_Batch?.agent, ActiveHolder() != null ? s_Lease : null, DateTime.UtcNow);
+            }
+            catch (Exception e)
+            {
+                WarnOnce(e);
+            }
         }
 
         private static bool Enabled => ConsoleProjectSettings.instance.aiCommandsEnabled && AIBridge.Enabled;
@@ -345,6 +359,7 @@ namespace UtilityTools.AIConsole
             }
 
             TraceFile.PickedUp(UnityActivity.RequestDetail(request.Agent, request.Name, CommandsOf(s_Batch)), now);
+            WaitingLine.Taken(request.Name);
             // The result says "running" before the request file disappears, so an agent that sees its file gone
             // never reads the previous batch's "done".
             WriteResults();
@@ -409,12 +424,14 @@ namespace UtilityTools.AIConsole
                 switch (c.verb)
                 {
                     case "refresh":
+                        if (PlayModeScripts.Holding) { Finish(c, false, PlayModeScripts.NotNow(s_Batch.agent)); return; }
                         c.baselineTicks = ConsoleStore.LastCompileTicks;
                         Save();
                         AssetDatabase.Refresh();
                         break;
 
                     case "compile":
+                        if (PlayModeScripts.Holding) { Finish(c, false, PlayModeScripts.NotNow(s_Batch.agent)); return; }
                         c.baselineTicks = ConsoleStore.LastCompileTicks;
                         Save();
                         // "compile all": clean rebuild, so every assembly reports its warnings again.
@@ -442,6 +459,8 @@ namespace UtilityTools.AIConsole
 
                     case "stop":
                         if (!EditorApplication.isPlaying) { Finish(c, true, "not in Play Mode"); return; }
+                        c.baselineTicks = ConsoleStore.LastCompileTicks;
+                        c.compileSeen = PlayModeScripts.ScriptsWait;
                         Save();
                         EditorApplication.isPlaying = false;
                         break;
@@ -549,17 +568,23 @@ namespace UtilityTools.AIConsole
                     return;
 
                 case "play":
-                    if (EditorApplication.isPlaying && !EditorApplication.isCompiling)
-                        Finish(c, true, "mode=play" + Took(elapsed));
+                    if (EditorApplication.isPlaying && (!EditorApplication.isCompiling || PlayModeScripts.Holding))
+                        Finish(c, true, "mode=play" + (PlayModeScripts.ScriptsWait ? "; scripts saved meanwhile load after `stop`" : "") + Took(elapsed));
                     else if (!EditorApplication.isPlayingOrWillChangePlaymode && elapsed > TimeSpan.FromSeconds(3))
-                        Finish(c, false, "Unity did not enter Play Mode — errors under status below");
+                        Finish(c, false, EditorApplication.isCompiling || ConsoleStore.LastCompileTicks > c.startTicks
+                            ? "a script changed while the game started, so Unity stopped it — `play` again (its preference Script Changes While Playing decides this)"
+                            : "Unity did not enter Play Mode — errors under status below");
                     else if (elapsed > TimeSpan.FromMinutes(2))
                         Finish(c, false, "timed out entering Play Mode");
                     return;
 
                 case "stop":
                     if (!EditorApplication.isPlaying && !EditorApplication.isPlayingOrWillChangePlaymode)
-                        Finish(c, true, "mode=edit" + Took(elapsed));
+                    {
+                        if (!c.compileSeen) Finish(c, true, "mode=edit" + Took(elapsed));
+                        else if (HeldScriptsLoaded(c, elapsed)) Finish(c, ConsoleStore.CompileErrorCount == 0, "mode=edit; scripts saved during Play Mode " +
+                            (ConsoleStore.CompileErrorCount == 0 ? "loaded" : "don't compile — listed under status below" + KeyCoordination.CompileErrorOwners(s_Batch.agent)) + Took(elapsed));
+                    }
                     else if (elapsed > TimeSpan.FromMinutes(1))
                         Finish(c, false, "timed out leaving Play Mode");
                     return;
@@ -576,6 +601,13 @@ namespace UtilityTools.AIConsole
                     else Finish(c, false, "interrupted");
                     return;
             }
+        }
+
+        /// <summary>After Play Mode the held scripts compile by themselves; the next command must not run in between.</summary>
+        private static bool HeldScriptsLoaded(Command c, TimeSpan elapsed)
+        {
+            if (EditorApplication.isCompiling || EditorApplication.isUpdating) return elapsed > TimeSpan.FromMinutes(10);
+            return ConsoleStore.LastCompileTicks > c.baselineTicks || elapsed > CompileGrace + CompileGrace;
         }
 
         private static void RunVerb(Command c, IAgentVerb verb, bool starting)
@@ -634,7 +666,8 @@ namespace UtilityTools.AIConsole
             var nowUtc = DateTime.UtcNow;
             var loaded = AgentLease.Load(folder);
             var current = AgentLease.IsActive(loaded, nowUtc) ? loaded : null;
-            string result = AgentLease.Apply(current, s_Batch.agent, c.arg, nowUtc, out var next, out bool ok);
+            bool othersWait = AgentQueue.Pending(folder).Any(p => p.Agent != s_Batch.agent);
+            string result = AgentLease.Apply(current, s_Batch.agent, c.arg, nowUtc, out var next, out bool ok, othersWait);
 
             if (ok && !ReferenceEquals(next, current))
             {

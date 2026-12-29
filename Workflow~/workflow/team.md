@@ -85,9 +85,13 @@ is ruled out. It never hides a failure by weakening a test, catching and ignorin
 
 ## 5. Working side by side
 
+- **At most 3 agents that need Unity at the same time.** There is one Editor, and they stand in line for it: six once waited 7 hours together while Unity worked 2. More work → the next piece when one is done.
+  Agents that only read or write files don't count.
+- **Only the lead runs tests in the game,** all together after a round (`testing.md`, "Tests in the running game"). Every start of the game stops everybody else.
+
 - Two agents never change the same file at the same time. Split by file, or run one after the other.
 - Unity is shared: use the AI Console with your own agent name, take keys before changing scenes, prefabs or shared
-  scripts, and never refresh while someone is in Play Mode.
+  scripts, and wait once, not in a loop (the index).
 - Other people's uncommitted work is left alone. Look at `git status` first.
 - Agents never commit, push, start other agents or answer Unity dialogs.
 
@@ -114,6 +118,8 @@ Between that and the finished result, no phase-by-phase reports, unless somethin
 | `team-mockup-maker`, `team-animator`, `team-particle-artist` | the lead. What the person rates on the page counts more. |
 | `team-sr-developer`, `team-outside-reviewer` | the lead |
 | the lead | the person. Every correction from the person counts as a mistake of the lead. |
+
+**No job is done while an agent of it is unrated:** `scripts/finish.py` lists them, with the command to fill in.
 
 `python .claude/workflow/scripts/team_log.py add …` (no arguments prints the help). You enter facts: how often it was sent back, whether it moved up,
 each big mistake and its cause, and the seconds and tokens from the agent's finish notice. The script works out the score. Also rate good work,

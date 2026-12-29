@@ -7,6 +7,8 @@ get a full story: get ready → hit → settle. Making everything soft is as wro
 - **"Too simple"** means only one property moves, with no story.
 
 ## Before building
+- **Look in the library first, for every moment:** `python .claude/library/lib.py best popup-opens` (the moments are in the index, `../README.md`). Take the best one that fits this game's taste, set its numbers to this
+  screen, and say which it is. Write your own only when none fits, and say why.
 - **Write the exact times, sizes and curves first**, then build. A vague brief gives copies of the last animation.
 - **Offer versions that tell different stories**, not one motion at three strengths. Never delete old versions: "the previous one is better" is common.
 - **What was picked is the whole motion.** Nothing is added later, and an old part moved to a new screen leaves its old motion behind.

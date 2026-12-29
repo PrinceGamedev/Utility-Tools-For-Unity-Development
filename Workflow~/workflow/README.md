@@ -1,34 +1,59 @@
-# How work is done here
+# The index: what you have, and when to use it
 
-Shared rules for every game, installed by Utility Tools. Read only the file your job needs.
+**Read this page whole at the start of every job,** the lead and every agent. It only names things; open a file when its line fits what you are about to do.
+Paths are in the project's folder; `W` = `.claude/workflow`, `L` = `python .claude/library/lib.py`. On a Mac `python` is often `python3`.
 
-| File | Read it when |
-|---|---|
-| `project.md` | Always, first. This game's facts: canvas, fonts, folders, tools. Missing? Run `/project-setup`. |
-| `game-rules.md` | Always, after `project.md`, if it exists. Corrections that are true for this game only. |
-| `team.md` | An agent does part of the work, or you are that agent. Sections 8 and 9: rating and improving. |
-| `lessons/<your name>.md` | Before you start, if it exists. The lead's is `lessons/lead.md`. |
-| `testing.md` | Before you call anything done |
-| `review.md` | You ask for a review, or you are the reviewer |
-| `tools.md` | Before you use a tool: every command in one line each |
-| `preview/library.md` | Before you design a motion, an effect or a layout: the best known ones, and pieces to combine |
-| `preview/logic.md` | A screen that does more than open and close: one C# file for page and Unity |
-| `preview/into-unity.md` | Something picked on a page goes into Unity: built from its data |
-| `preview/README.md` | A mock-up, animation lab or particle lab: a browser page to choose from before Unity |
-| `ui/README.md` | Any screen, popup or HUD work. It says which other `ui/` file to read. |
+## Always first
+`W/project.md`: this game's facts (missing → `/project-setup`). `W/game-rules.md` and `W/lessons/<your name>.md` (the lead's is `lead.md`), if they exist.
+
+## You are about to …
+| … do this | Then use this, before anything of your own | More |
+|---|---|---|
+| **make something move**: open, close, press, reward, count, land, win, lose | `L best <moment>`: popup-opens, popup-closes, screen-changes, button, reward-appears, reward-flies, number-counts, lands, breaks, line-clears, hit, wrong, wins, loses, unlocks, calls, moves | `W/preview/library.md` |
+| make particles or an effect | `L best <moment>`, `L index effects`, `L index particles` | the same |
+| place, line up or style a part without a design | `L index ui` | the same |
+| build, re-skin or fix a screen | `/ui-setup` | `W/ui/README.md` |
+| let the person choose a look, a motion or an effect | `/mockup`, `/animation-lab`, `/particle-lab` | `W/preview/README.md` |
+| build in Unity what was picked on a page | AI Console `run ui.build`, `run motion.build`, `run fx.build`, `run ui.shot` | `W/preview/into-unity.md` |
+| write a screen's logic | one C# file for page and Unity | `W/preview/logic.md` |
+| build a feature | `/new-feature` | `W/team.md` |
+| give work to an agent, or you are one | the brief, the checks, the limits | `W/team.md` |
+| read an artist's delivery | `python .claude/skills/ui-setup/scripts/psd.py`: every layer of a PSD, hidden ones too | `W/ui/art.md` |
+| measure a design, compare a capture | `python .claude/skills/ui-setup/scripts/measure.py` | `/ui-setup`, "Measuring" |
+| send something to Unity, or wait for it | `python W/scripts/unity.py send …`, as a background command | below |
+| test in the running game | `python W/scripts/unity.py tests …`, one shared run | `W/testing.md` |
+| commit or hand over a changed scene | `python W/scripts/scene_diff.py <scene>`: objects that were lost | |
+| know how it runs on a phone | `/phone-check` | |
+| ask for an unbiased check | `/review-work` | `W/review.md` |
+| **say that a job is done** | `python W/scripts/finish.py`. Done = it says FINISHED | `W/testing.md` |
+| say how long something took | `python W/scripts/job_time.py this`; in Unity: `times 2h` | |
+| see how the agents do | `/team-review`, `python W/scripts/team_log.py` | `W/team.md`, section 8 |
+
+## One wait, not many
+Unity is shared and slow, and every look at "is it done yet?" reads your whole conversation again.
+- Start `unity.py send <name> <code> "refresh" "run …"` or `unity.py until <file> "<text>"` as a **background command**. You are told when it ends, also when Unity is stuck or asks something.
+- Meanwhile do work that needs no Unity. No `sleep`, no loops, no second request for the same thing.
+- What to send: `Logs/AIConsole/AI-README.md`, only the sections you need.
+- A background command that reads from the keyboard waits for ever: end it with `</dev/null`.
+
+## Read little
+- **Never open a tool's code** (`.py`, `.js`). Run it without arguments for its help. It lacks something → say so in your report.
+- One section of a long file: `sed -n '/^## 4/,/^## 7/p' W/team.md`. Its headings: `grep -n '^#' file`.
+- One picture that shows much (all states, about 1200 pixels wide), not many single ones. A crop only where something is doubtful.
+- Commands that belong together go in one call, and print short results.
 
 ## Which file wins
 The person's words now → `game-rules.md` → `project.md` → the shared files.
 
 ## Who owns which file
-- **Shared** (`team.md`, `testing.md`, `review.md`, `ui/`, `preview/`, `tools.md`, and the installed skills and agents): Utility Tools updates them.
-  Don't edit them here. An edited file stops getting updates. Only exception: replacing an agent (`team.md`, section 9).
-- **This game's own** (`project.md`, `game-rules.md`, `to-share.md`, `lessons/`, `team-log.jsonl`, `retired/`, and `../library/learned.json`): never touched by Utility Tools.
+- **Shared** (everything the table names, the skills and the agents): Utility Tools updates them. Don't edit them here; an edited file stops getting updates.
+  Only exception: replacing an agent (`team.md`, section 9).
+- **This game's own** (`project.md`, `game-rules.md`, `to-share.md`, `lessons/`, `game-tests/`, `team-log.jsonl`, `retired/`, `../library/learned.json`): never touched by Utility Tools.
 
 ## When the person corrects something
 Fix it, then write the rule down in the same session, so it is never said twice:
 - True for this game only (its art, colours, story, rules of play) → `game-rules.md`.
-- A motion, particle or layout: it is kept by itself when you run `lib.py learn` with their answer (`preview/library.md`).
-- Another rule that is true for any game → also add it to `to-share.md`, without this game's names. The person moves it into Utility Tools.
+- A motion, particle or layout → `L learn` with their answer (`preview/library.md`).
+- Another rule that is true for any game → also in `to-share.md`, without this game's names. The person moves it into Utility Tools.
 
 One rule = one line in bold, then why, with the date. Before adding one, look for a rule it changes and update that instead.

@@ -1,0 +1,157 @@
+"""
+finish.py - the last step of every job. Says FINISHED, or what is still open.
+
+  python .claude/workflow/scripts/finish.py [--session ID]
+
+It looks at this session: commands that still run, Unity left in Play Mode or reserved, agents nobody rated, and motion that was made
+without a look into the library. Each open point says what to do about it. A point that is meant to stay open: say so, and why, to the
+person. It changes nothing and stops nothing.
+"""
+import datetime
+import glob
+import json
+import os
+import pathlib
+import re
+import subprocess
+import sys
+
+sys.dont_write_bytecode = True  # no __pycache__ in the game's repository
+import job_time  # noqa: E402
+
+ROOT = pathlib.Path(job_time.ROOT)
+OLD = 5  # minutes: a younger command is probably still wanted
+SHELLS = r"(bash|sh|zsh|pwsh|powershell)(\.exe)?"
+MOTION = re.compile(r"\bDO(Scale|Fade|Move\w*|Anchor\w*|Punch\w*|Shake\w*|Rotate|Color|Local\w+|Jump\w*|Size\w*)\(|DOTween\.(Sequence|To)|MotionPlayer")
+WRITES = re.compile(r"<<|cat >|write\(|write_text|sed -i|Set-Content")
+LIBRARY = re.compile(r"lib\.py\W+(best|show|index)")
+
+
+def processes():
+    """(id, parent, minutes, command) of everything that runs. Empty when the system doesn't tell."""
+    if os.name == "nt":
+        script = ("[Console]::OutputEncoding=[Text.Encoding]::UTF8; Get-CimInstance Win32_Process | ForEach-Object { '{0}|{1}|{2}|{3}|{4}' -f $_.ProcessId, $_.ParentProcessId, "
+                  "[int]((Get-Date) - $_.CreationDate).TotalMinutes, $_.Name, $_.CommandLine }")
+        command = ["powershell", "-NoProfile", "-NonInteractive", "-Command", script]
+    else:
+        command = ["ps", "-axo", "pid=,ppid=,etime=,comm=,args="]
+    try:
+        out = subprocess.run(command, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=40).stdout
+    except (OSError, subprocess.TimeoutExpired):
+        return []
+    rows = []
+    for line in out.splitlines():
+        parts = line.split("|", 4) if os.name == "nt" else line.split(None, 4)
+        if len(parts) < 4 or not parts[0].strip().isdigit():
+            continue
+        minutes = int(parts[2] or 0) if os.name == "nt" else elapsed(parts[2])
+        rows.append((int(parts[0]), int(parts[1]), minutes, os.path.basename(parts[3]), parts[4] if len(parts) > 4 else ""))
+    return rows
+
+
+def elapsed(text):
+    """Minutes of ps's [[days-]hours:]minutes:seconds."""
+    days, _, clock = text.rpartition("-")
+    numbers = [int(x) for x in clock.split(":")]
+    while len(numbers) < 3:
+        numbers.insert(0, 0)
+    return int(days or 0) * 1440 + numbers[0] * 60 + numbers[1]
+
+
+def leftover(rows, session_process, me):
+    """The session's own commands that still run: shells it started, without the one this script runs in."""
+    parents = {pid: parent for pid, parent, *_ in rows}
+    mine = set()
+    while me and me not in mine:
+        mine.add(me)
+        me = parents.get(me)
+    return [r for r in rows if r[1] == session_process and r[0] not in mine and r[2] >= OLD and re.fullmatch(SHELLS, r[3], re.I)]
+
+
+def running_commands():
+    process = os.environ.get("CLAUDE_PID", "")
+    if not process.isdigit():
+        return []
+    return [f"a command runs since {minutes} minutes (process {pid}): {command[:120] or name}\n    Not needed any more → stop it as a background task. Still needed → wait for it."
+            for pid, _, minutes, name, command in leftover(processes(), int(process), os.getpid())]
+
+
+def unity(names):
+    """What this job's agents left behind in the Editor."""
+    folder = pathlib.Path(job_time.HISTORY).parent
+    status = (folder / "status.txt").read_text(encoding="utf-8", errors="replace") if (folder / "status.txt").exists() else ""
+    out = []
+    holder = re.search(r" lease=(\S+)", status)
+    if holder and holder[1] in names:
+        out.append(f"Unity is still reserved by {holder[1]} → `lease release`")
+        if " mode=play" in status:
+            out.append("the game still runs → `stop`, and put the save back")
+    waiting = [p.name for p in folder.glob("queue/*.txt") if p.name.split("_")[0] in names]
+    if waiting:
+        out.append(f"requests still wait in line: {', '.join(waiting)} → wait for them, or delete the files")
+    keys = re.findall(r'"agent"\s*:\s*"([^"]+)"', (folder / "keys.json").read_text(encoding="utf-8", errors="replace")) if (folder / "keys.json").exists() else []
+    for name in sorted(set(keys) & names):
+        out.append(f"{name} still holds keys → `release`")
+    return out
+
+
+def unrated(agents, began):
+    """Agents of this session without a rating since it began."""
+    log = pathlib.Path(__file__).with_name("team_log.py").parents[1] / "team-log.jsonl"
+    rated = []
+    for line in log.read_text(encoding="utf-8").splitlines() if log.exists() else []:
+        try:
+            row = json.loads(line)
+        except ValueError:
+            continue
+        if row.get("type") == "job" and row["t"] >= began:
+            rated.append(row["agent"])
+    out = []
+    for meta in agents:
+        name = meta.get("agentType", "")
+        if not name.startswith("team-"):
+            continue
+        if name in rated:
+            rated.remove(name)
+            continue
+        out.append(f"nobody rated {name}: {meta.get('description', '?')}\n    python .claude/workflow/scripts/team_log.py add --agent {name} --model {meta.get('model', '?')} --by lead "
+                   f"--area <ui|motion|code|art|testing|review> --task \"{meta.get('description', '?')}\" --sent-back <how often>")
+    return out
+
+
+def wrote_motion(calls):
+    """Motion in code that was written, not only searched or read."""
+    return any((c["name"] in ("Edit", "Write") or WRITES.search(json.dumps(c["in"]))) and MOTION.search(json.dumps(c["in"])) for c in calls)
+
+
+def main():
+    sys.stdout.reconfigure(encoding="utf-8")
+    if "-h" in sys.argv or "--help" in sys.argv:
+        print(__doc__)
+        return 0
+    session = sys.argv[sys.argv.index("--session") + 1] if "--session" in sys.argv else os.environ.get("CLAUDE_CODE_SESSION_ID")
+    found = glob.glob(os.path.join(job_time.RECORDS, f"{session}*.jsonl")) if session else []
+    if len(found) != 1:
+        print("NOT CHECKED: this session has no record on this computer. Check by hand: commands that still run, Unity free, every agent rated.")
+        return 2
+    files = sorted(glob.glob(os.path.join(found[0][:-6], "subagents", "*.jsonl")))
+    records = [job_time.read(f) for f in [found[0], *files]]
+    metas = [json.load(open(f[:-6] + ".meta.json", encoding="utf-8")) for f in files if os.path.exists(f[:-6] + ".meta.json")]
+    calls = [c for r in records for c in r["calls"]]
+    text = "\n".join(json.dumps(c["in"], ensure_ascii=False) for c in calls)
+    names = set(re.findall(r"\b[\w.-]+-\d{3,5}\b", text))  # AI Console names: ui-4821
+    began = datetime.datetime.fromtimestamp(min((t for r in records for t, _ in r["marks"]), default=0), datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+    points = running_commands() + unity(names) + unrated(metas, began)
+    if wrote_motion(calls) and not LIBRARY.search(text):
+        points.append("motion was made without a look into the library → `python .claude/library/lib.py best <moment>`: is a known one better? Then use it. Tell the person what you compared.")
+    for i, point in enumerate(points, 1):
+        print(f"{i}. {point}")
+    main_time = job_time.split(records[0], [t for r in records[1:] for t, _ in r["marks"]])
+    print(f"Time so far: {sum(main_time.values()) - main_time['person']} min of work, {main_time['person']} min waiting for the person, {len(files)} agents. More: job_time.py this")
+    print(f"NOT FINISHED: {len(points)} open" if points else "FINISHED: nothing left open")
+    return int(bool(points))
+
+
+if __name__ == "__main__":
+    sys.exit(main())

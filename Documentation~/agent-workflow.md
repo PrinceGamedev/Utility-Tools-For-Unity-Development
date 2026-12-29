@@ -70,6 +70,19 @@ nobody thinks up the same thing twice.
 The page and phone tools need Python 3.9 or newer with `pillow`, and Edge, Chrome or Chromium. Reading a reference video needs `opencv-python`. The phone check uses the `adb` that comes with Unity's
 Android support, and needs nothing in the game.
 
+## One index
+
+`workflow/README.md` is read first by every session and every agent. It names everything there is, by the moment you need it: about to make something move → the library; about to call a job done → `finish.py`. It holds no details, so it
+costs little, and a test keeps it complete. `/project-setup` offers one line for your `CLAUDE.md` that points to it.
+
+## One Unity, several agents
+
+- **One wait:** `unity.py send` puts work in Unity's line and ends once, with the answer or with the reason there is none. Agents don't ask in between.
+- **One test run:** each game test is a small file in `workflow/game-tests/`. `unity.py tests` plays them one after another, each in its own started game, and puts the player's save back.
+- **At most 3 builders at a time.** More only stand in line.
+- **`finish.py` before "done":** commands that still run, Unity left reserved, agents nobody rated, motion made without a look into the library.
+- **`job_time.py this`:** how long the job really took by the clock, and what the time went to.
+
 ## How it keeps quality without wasting work
 
 - **Checked while it is made.** An agent builds a small first piece and stops. The lead opens the real result before anything is built on it.

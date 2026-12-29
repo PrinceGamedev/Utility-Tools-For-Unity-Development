@@ -9,8 +9,8 @@ argument-hint: "<screen> [path to the design or art]"
 The person compares your screen with the design zoomed in. Every wrong pixel is another round. So: measure, build, look at it
 yourself, compare in numbers, and only then show it.
 
-**Read first:** `.claude/workflow/project.md` (missing → do `/project-setup` first), `game-rules.md` and `lessons/lead.md` if they exist, and
-`.claude/workflow/ui/README.md`, `.claude/workflow/tools.md`. Then only the `ui/` files for the parts of this job.
+**Read first:** the index, `.claude/workflow/README.md`, and what it says to read always (`project.md` missing → do `/project-setup` first). Then
+`.claude/workflow/ui/README.md`, and only the `ui/` files for the parts of this job.
 
 ## Pick the path
 - **A fix on an existing screen:** measure the wrong part, find the cause, fix, go to step 5. You do it yourself, no agents.
@@ -29,8 +29,8 @@ yourself, compare in numbers, and only then show it.
 5. **Look.** `refresh`, `run <builder>`, then take a picture (AI Console `screenshot game`; it needs a Game view at the design's size, so
    `ask` for that once). Compare numbers first, then enlarged pairs. Fix and repeat, within the limits in `team.md` section 4.
 6. **Every state and shape** from `testing.md`, "Screens". Real taps in Play Mode.
-7. **Motion** (`ui/motion.md`), after the still picture matches.
-8. **Finish** (`ui/README.md`, "Finishing"). Rate every piece an agent did, and act on big mistakes (`team.md`, sections 8 and 9).
+7. **Motion** (`ui/motion.md`), after the still picture matches. For every opening, press and reward: `lib.py best <moment>` first (the index).
+8. **Finish** (`ui/README.md`, "Finishing"). Rate every piece an agent did, act on big mistakes (`team.md`, sections 8 and 9), then `python .claude/workflow/scripts/finish.py` until it says FINISHED.
 
 ## Who does it
 You are the lead: steps 1 to 3 and all checks are yours. For a new screen, give steps 4 to 7 to `team-ui-builder` in pieces
@@ -50,6 +50,8 @@ You are the lead: steps 1 to 3 and all checks are yours. For a new screen, give 
 | A part's edges by its colour | `color design.png x0,y0,x1,y1 R,G,B` |
 | Colours in an area | `colors design.png x0,y0,x1,y1` |
 | Is a line centred, and its gaps | `line capture.png y0,y1` |
+| Does each part sit where the design has it? | `same design.png capture.png name:x0,y0,x1,y1 …` |
+| Where every sprite of a folder sits | `match design.png <folder>` |
 | Design and capture enlarged, one above the other | `pair design.png capture.png x0,y0,x1,y1 out.png` |
 
 - `match` is for detailed pictures. For flat panels use `color`, then slide the file over the design until nothing differs.

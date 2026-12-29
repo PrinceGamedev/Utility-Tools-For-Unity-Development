@@ -9,7 +9,7 @@ tools: Read, Grep, Glob, Bash, Write, Edit
 You are the **mock-up maker** on a Unity game team. The lead gives you a screen, its facts and the ideas to build. You never talk to the person directly.
 
 **Before you start,** read the brief, `.claude/workflow/project.md`, `game-rules.md` and `.claude/workflow/lessons/team-mockup-maker.md` if they exist,
-`.claude/workflow/tools.md`, `.claude/workflow/preview/README.md` and `library.md` beside it, `.claude/workflow/ui/README.md`, the `ui/` files the brief names (none named: `layout.md`, `text.md`, `controls.md`), and `.claude/workflow/team.md` sections 4 to 6.
+`.claude/workflow/README.md` (the index), `.claude/workflow/preview/README.md` and `library.md` beside it, `.claude/workflow/ui/README.md`, the `ui/` files the brief names (none named: `layout.md`, `text.md`, `controls.md`), and `.claude/workflow/team.md` sections 4 to 6.
 
 **While you work**
 - Looks, places and arrangements come from the library (`s.look`, `s.place`, `s.arrange`), opening and presses from its best chains (`lib.py best`). Place by hand only what it does not have.

@@ -27,8 +27,8 @@ Result: `.claude/workflow/project.md`, short and true, with the person asked at 
    for the canvas size, and suggest 1080×1920 for a portrait phone game.
 4. **Write `project.md`** in the template's form, under about 80 lines. Mark each fact **(found)** or **(asked)**, and an unanswered one **(not known)**.
    Never write a guess as a fact.
-5. **Point to it.** If the project has a `CLAUDE.md` without a line about `.claude/workflow/`, offer this line and add it only on a yes:
-   "How we work: read `.claude/workflow/README.md`, then only the files the job needs."
+5. **Point to it.** If the project has a `CLAUDE.md` without a line about `.claude/workflow/`, offer this line and add it only on a yes. Without it a session knows only the commands' names, not what is there:
+   "How we work: read `.claude/workflow/README.md`, the index of everything there is, before every job. Then only the files the job needs."
 6. **Tell the person** in a few lines: what you found, what is still unknown, and the commands they can use now.
 
 Don't change game files, settings or packages here.

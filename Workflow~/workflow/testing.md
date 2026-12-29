@@ -34,9 +34,16 @@ Small fix → level 1, and look at the thing you fixed. Never a full session for
 | Buying, rewards, ads | Paid once, given once. Cancelled, failed, offline and tapped twice. |
 | New effect, particle or shader | A real, cheap phone, with `/phone-check`. The Editor says nothing about speed. |
 
+## Tests in the running game
+Each start of the game costs everybody about a minute. So they run together, once per round:
+1. **Whoever builds a piece writes its test:** an `[AgentCommand]` that plays the thing in the running game and writes a report, `ok …` and `FAIL …` line by line, with `FINISHED` in the last one.
+2. **It is registered** as one small file, `.claude/workflow/game-tests/<name>.json`: `{"run": "run shop.playtest", "report": "Logs/Tests/shop.txt"}`. What saves the player's data before and puts it back after goes in `_start.json`.
+3. **The lead runs them all,** as one background command: `python .claude/workflow/scripts/unity.py tests <name> <code>`. After fixes only the ones that failed or that the fix touches, by name. At the very end all of them once more.
+A builder starts the game itself only once, to see that its own test works.
+
 ## A full session
 1. **Write the list first:** what is tested, in which order, what each must show. Riskiest first.
-2. **Take the lease** once for the whole session. Put commands that belong together in one request.
+2. **Take the lease** in the same request as the work it is for, and give it back when you only read or think. Put commands that belong together in one request.
 3. **A blocker stops the session.** Report it; don't test on top of something broken. Smaller problems are noted, and the session goes on.
 4. **Don't fix while testing.** Collect, then hand over the list. A fix in the middle makes the earlier results worthless.
 5. **After the fixes,** repeat what failed and what the fixes touch. Then the whole suite once more, not the whole session.
@@ -61,6 +68,10 @@ A test that fails only sometimes is a real problem. Run it 5 times, report how o
 - Start it through the game's own call. Playing the animator directly hides mistakes.
 - A still proves layout, not motion. Look at several frames, or say the motion was not seen.
 - Log a moving part's position per frame when something "jumps". Numbers show what the eye guesses at.
+
+## The end
+`python .claude/workflow/scripts/finish.py` is the last step of every job: commands that still run, Unity left reserved, agents nobody rated, motion made without the library. **Say "done" only after FINISHED.** What stays open on
+purpose goes in the answer.
 
 ## Time
 - Never refresh or start tests while a person is playing.

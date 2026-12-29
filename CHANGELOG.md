@@ -25,12 +25,27 @@ All notable changes to this package are documented here. Both the package and ea
   stronger model, and big work is reviewed by an agent that isn't told how it was made.
 - Every piece of work is rated by whoever checked it. The report shows each agent by area, what to improve, who to reuse and who to replace.
 - Files you edited or already had are never overwritten or deleted.
+- **One index, read first by every session and agent** (`workflow/README.md`): what there is and at which moment to use it, from the library's moments to the last check. In a real job of 16 popups the library was used 0 times,
+  because the list of tools said what exists but not when to use it.
+- **One wait instead of many:** `unity.py send` and `unity.py until` end once, with the answer or with why there is none (a dialog, Unity closed, nothing happened for 10 minutes). In that job 324 commands only asked whether Unity was done.
+- **One shared test run in the game:** builders register their game tests as small files, `unity.py tests` plays them one after another, puts the save back each time, and never runs a test outside the game.
+- **`finish.py` decides when a job is done:** no command left running, Unity free, every agent rated, motion looked up in the library.
+- **`job_time.py`:** the whole time of a job by the clock, with waiting for the person and nights apart, and what everybody did: think, test, build, review.
+- For screens: `psd.py` lists every layer of a PSD with its hidden states, text sizes and effects; `measure.py same` says how far each part sits off; `scene_diff.py` names the objects a rebuild lost.
+- At most 3 agents share one Editor. Six had waited 7 hours together, while Unity worked 2.
 
 ### AI Console 1.9.0
 Faults found in a day of real use: three agents, one Editor, 171 requests. Each was reproduced in Unity before it was fixed.
 - **New: the trace.** `Logs/AIConsole/trace/` has one text file per Unity session. Every request shows what the agent called and how Unity
   reacted: how long it waited and why (another request, a lease, a dialog, a compile, a reload…), and what each command's time went to.
   It also lists every compile, reload, import, test run and build. Causes come from Unity's own events; what they don't explain is marked `not-known`.
+- **`lease take` waits in line.** Sent alone while another agent held the Editor it was refused, so its agent had to ask again and again, and whoever asked in between went first: one waited 45 minutes. Now it is answered when it is
+  your turn. While others wait, a lease ends 15 minutes after it was taken, however often it is renewed.
+- **A waiting request says so.** Its answer file has `state=waiting place=2 of=3` and why, until Unity takes it.
+- **Scripts saved while the game runs load after it.** Loaded into the running game they empty every static field, and most games hang. While agents work, the Console holds them back until `stop`, which then waits until they are
+  loaded; `refresh` is refused during that time. Off: Project Settings › AI Console › Load scripts after Play Mode.
+- **`play` no longer fails after 2 minutes when a script was saved while the game started.** It waited for a compile that could only come after the game: 10 times in one day. It answers at once, and names a changed script when Unity
+  stopped the game because of one.
 - **New command `times`:** where the time went, by area, command and agent, with the slowest commands, the waits, possible loops and a Unity session
   that has become slow.
 - **The answer after a compile shows the lease and the queue.** Both were read from disk only after the answer was written,

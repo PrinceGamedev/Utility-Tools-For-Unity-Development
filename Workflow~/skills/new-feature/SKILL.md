@@ -6,7 +6,7 @@ argument-hint: "<what the player should get>"
 
 # New feature
 
-**Read first:** `.claude/workflow/project.md` (missing → do `/project-setup` first), `game-rules.md` and `lessons/lead.md` if they exist, `team.md`,
+**Read first:** the index, `.claude/workflow/README.md`, and what it says to read always (`project.md` missing → do `/project-setup` first), then `team.md` and
 `testing.md`. For screens also use `/ui-setup`, for a new look `/mockup`, `/animation-lab` or `/particle-lab` first.
 
 You are the **lead**.
@@ -21,7 +21,7 @@ You are the **lead**.
 5. **Review.** Big job: outside review after the first piece and at the end (`review.md`).
 6. **Test:** a full session for a big job (`testing.md`), by an agent that did not build it.
 7. **Finish.** Update the system's doc. New corrections become rules. Every piece an agent did is rated, and big mistakes are acted on (`team.md`,
-   sections 8 and 9).
+   sections 8 and 9). Then `python .claude/workflow/scripts/finish.py` until it says FINISHED.
 8. **Tell the person:** what works now, how to see it, what was tested with real results, what was not, what is theirs to decide.
 
 Simple beats clever: reuse what exists, no options nobody asked for. Don't commit unless asked.

@@ -6,7 +6,7 @@ measure.py — read positions, sizes and colours off a UI reference or a capture
 Positions are printed in pixels AND as canvas coordinates (origin at the image centre, y up):
 canvas x = px - width/2, canvas y = height/2 - py. Regions are x0,y0,x1,y1 in pixels.
 
-  match  REF SPRITE [SPRITE...] [--region R] [--scales LO:HI]
+  match  REF SPRITE|FOLDER [...] [--region R] [--scales LO:HI]
          Where each sprite sits on REF. "rms" near 0 = exact. --scales tries sizes (e.g. 0.4:0.6) for art
          drawn smaller than its file. Reliable for detailed sprites (letters, icons); NOT for flat panels.
   text   IMG R [--min 235] [--cap 0.7]
@@ -19,12 +19,16 @@ canvas x = px - width/2, canvas y = height/2 - py. Regions are x0,y0,x1,y1 in pi
   line   IMG Y0,Y1
          A text + badge line: left / right margins, how far its centre is from the image's, and the gaps
          between its parts. Run it on captures with 1, 2 and 3 digit values.
+  same   REF CAPTURE NAME:R [NAME:R ...]
+         For each named region: how much the capture differs, and the shift at which it differs least.
+         "in place" = shift 0,0. "2 right, 1 down" = the capture's part sits that much too far. Up to 6 px.
   pair   REF CAPTURE R OUT.png [--scale 3] [--shift DY]
          The same region of both, stacked (reference on top), enlarged — for looking at corners and edges.
          --shift moves the capture's region down by DY pixels (when your layout sits higher / lower).
 
 If a printed box touches the region's edge, the region clipped it: widen the region and measure again.
 """
+import pathlib
 import sys
 
 import numpy as np
@@ -68,7 +72,8 @@ def cmd_match(args):
     lo, hi = (float(v) for v in option("--scales", "1:1").split(":"))
     scales = [1.0] if lo == hi else list(np.arange(lo, hi + 1e-6, 0.005))
     area = ref[y0:y1, x0:x1]
-    for path in args[1:]:
+    paths = [f for a in args[1:] for f in (sorted(map(str, pathlib.Path(a).rglob("*.png"))) if pathlib.Path(a).is_dir() else [a])]
+    for path in paths:
         sprite = cv2.imread(path, cv2.IMREAD_UNCHANGED)
         best = None
         for s in scales:
@@ -76,12 +81,14 @@ def cmd_match(args):
             if t.shape[0] > area.shape[0] or t.shape[1] > area.shape[1]:
                 continue
             mask = (t[..., 3] > 250).astype(np.float32) if t.shape[2] == 4 else np.ones(t.shape[:2], np.float32)
+            if mask.sum() < 30:
+                continue
             r = cv2.matchTemplate(area, t[..., :3].astype(np.float32), cv2.TM_SQDIFF, mask=np.dstack([mask] * 3))
             v, _, loc, _ = cv2.minMaxLoc(r / max(1.0, mask.sum() * 3))
             if best is None or v < best[0]:
                 best = (v, s, loc[0] + x0, loc[1] + y0, t.shape[1], t.shape[0])
         if best is None:
-            print(f"{path}: larger than the region")
+            print(f"{path}: larger than the region, or see-through everywhere")
             continue
         v, s, x, y, tw, th = best
         print(f"{path.replace(chr(92), '/').split('/')[-1]:28} rms {v ** 0.5:6.1f}  scale {s:.3f}  x {x}..{x + tw}  y {y}..{y + th}  "
@@ -142,6 +149,26 @@ def cmd_line(args):
     print("gaps of background wider than 6 px inside the line (x, width):", [(int(x), int(n)) for x, n in gaps] if gaps else "none")
 
 
+def cmd_same(args):
+    ref, cap = load(args[0]), load(args[1])
+    if ref.shape != cap.shape:
+        sys.exit(f"different sizes: {ref.shape[1]}x{ref.shape[0]} and {cap.shape[1]}x{cap.shape[0]}. Take the capture at the design's size.")
+    reach, h, w = 6, ref.shape[0], ref.shape[1]
+    for arg in args[2:]:
+        name, _, box = arg.rpartition(":")
+        x0, y0, x1, y1 = region(box, ref.shape)
+        part = ref[y0:y1, x0:x1]
+        tried = []
+        for dy in range(-reach, reach + 1):
+            for dx in range(-reach, reach + 1):
+                if x0 + dx >= 0 and y0 + dy >= 0 and x1 + dx <= w and y1 + dy <= h:
+                    tried.append((np.abs(part - cap[y0 + dy:y1 + dy, x0 + dx:x1 + dx]).mean(), abs(dx) + abs(dy), dx, dy))
+        now = next(t[0] for t in tried if t[1] == 0)
+        best, _, dx, dy = min(tried)
+        words = [f"{abs(dx)} {'right' if dx > 0 else 'left'}"] * (dx != 0) + [f"{abs(dy)} {'down' if dy > 0 else 'up'}"] * (dy != 0)
+        print(f"{name or box}: differs {now:.2f} of 255, " + (f"sits {', '.join(words)} (there {best:.2f})" if words else "in place"))
+
+
 def cmd_pair(args):
     ref, cap = Image.open(args[0]).convert("RGB"), Image.open(args[1]).convert("RGB")
     x0, y0, x1, y1 = (int(v) for v in args[2].split(","))
@@ -154,7 +181,7 @@ def cmd_pair(args):
     print(f"wrote {args[3]} (reference on top, capture below, x{scale})")
 
 
-COMMANDS = {"match": cmd_match, "text": cmd_text, "color": cmd_color, "colors": cmd_colors, "line": cmd_line, "pair": cmd_pair}
+COMMANDS = {"match": cmd_match, "text": cmd_text, "color": cmd_color, "colors": cmd_colors, "line": cmd_line, "same": cmd_same, "pair": cmd_pair}
 
 if __name__ == "__main__":
     if len(sys.argv) < 2 or sys.argv[1] not in COMMANDS:

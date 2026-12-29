@@ -10,7 +10,10 @@
 
 ## Import
 - **Slice every flat panel, frame and bar** to a small source. The script stretches it back and fails if it differs from the
-  original. Leave two flat rows and columns inside each border, or the edge smears when stretched.
+  original.
+- **Slice borders are measured on the file, never guessed:** the longest run of identical columns (or rows) is the middle. Each border ends just inside it, so two flat ones stay in the middle, or the edge smears when stretched.
+- **How a sprite comes in:** type Sprite, mode Single, no mipmaps, borders from the slicing script.
+- **List the target folder first.** On Windows a folder written with other capitals takes in the new files unseen.
 - **A panel with a gradient is sliced only across the flat direction.**
 - **Use art at its own pixel size** when the artist paints at canvas size. Don't scale to taste.
 - **No lossy compression on small detailed art** such as icons and lettering.
@@ -19,12 +22,21 @@
 - **A painted shadow makes the file bigger than the thing.** Place the visible body where it belongs and let the shadow spill out.
   Never use such a picture as a mask.
 
+## Before you call something missing
+Most "missing" art was there. Try in this order, and only what is left goes to the artist:
+1. **Does the game ever show that state?** Play it. No → nothing is missing.
+2. **Hidden layers of the PSD:** `python .claude/skills/ui-setup/scripts/psd.py file.psd` lists all of them, `(off)` = hidden.
+3. **A delivered sprite of the same part,** sliced to the new size.
+4. **A part of another new screen.**
+5. Ask for the exact piece in plain words ("I want an icon for Sign Out"), and say what is there already. Never quietly replace a missing icon with only text.
+
 ## Making what is missing
 - **A new part is made from the current design's own pieces**, never from old screens. Old art reads as another game.
 - **Get a picture of the look first** (a sketch is enough), then show the made part alone before building on it.
 - **Boxes for one feature come from one family at one scale.** Mixed sets have corners and rims that don't match.
 - **States of one part are one picture recoloured**, so they swap in place. "Selected" is a ring fitted to the part.
 - **Match the finish of the art around it.** Compare side by side, enlarged. Too glossy and thin light edge lines were rejected.
+- **A made part comes out of the slicing script too,** marked `generated` in the screen's doc. A soft shape fades to fully clear at its edge.
 - **Generated art needs an exact prompt:** layout, shapes, colours as hex, margins, and what must not appear.
 - **A picture that stands for a thing is that thing's own picture**, read from one source everywhere.
 - **An icon's details take their colour from the icon.** Red means "alert"; don't use it as decoration.

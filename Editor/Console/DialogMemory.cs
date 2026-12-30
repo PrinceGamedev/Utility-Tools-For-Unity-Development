@@ -16,6 +16,14 @@ namespace UtilityTools.AIConsole
         public string title = "";
         public string textStartsWith = "";
         public string button = "";
+        /// <summary>Only while an agent's command runs. An answer an agent was told must not decide a build the user makes by hand.</summary>
+        public bool agentOnly;
+        /// <summary>"development" or "release": only in that kind of build. Empty: always.</summary>
+        public string build = "";
+
+        /// <summary>When it is given, in words: " in development builds an agent starts", or "" for always.</summary>
+        internal string Scope =>
+            !string.IsNullOrEmpty(build) ? $" in {build} builds{(agentOnly ? " an agent starts" : "")}" : agentOnly ? " while an agent's command runs" : "";
     }
 
     /// <summary>
@@ -59,21 +67,25 @@ namespace UtilityTools.AIConsole
             return Normalize(title) + "|" + t;
         }
 
-        internal static DialogRule RuleFor(string title, string text, string button)
+        internal static DialogRule RuleFor(string title, string text, string button, bool byAgent = false, string build = "")
         {
             string t = Normalize(text);
             if (t.Length > RuleTextLength) t = t.Substring(0, RuleTextLength);
-            return new DialogRule { title = Normalize(title), textStartsWith = t, button = NativeDialogs.Label(button) };
+            return new DialogRule { title = Normalize(title), textStartsWith = t, button = NativeDialogs.Label(button), agentOnly = byAgent, build = build ?? "" };
         }
 
         /// <summary>The first rule for this dialog whose button the dialog has, or null.</summary>
-        internal static DialogRule Match(IEnumerable<DialogRule> rules, string title, string text, IReadOnlyList<string> buttons)
+        /// <param name="byAgent">An agent's command is running, so the dialog is its own.</param>
+        /// <param name="build">The kind of build that runs, or "".</param>
+        internal static DialogRule Match(IEnumerable<DialogRule> rules, string title, string text, IReadOnlyList<string> buttons, bool byAgent = false, string build = "")
         {
             if (rules == null) return null;
             string t = Normalize(text), n = Normalize(title);
             foreach (var rule in rules)
             {
                 if (rule == null || string.IsNullOrEmpty(rule.button)) continue;
+                if (rule.agentOnly && !byAgent) continue;
+                if (!string.IsNullOrEmpty(rule.build) && !string.Equals(rule.build, build, StringComparison.OrdinalIgnoreCase)) continue;
                 if (!string.Equals(Normalize(rule.title), n, StringComparison.OrdinalIgnoreCase)) continue;
                 if (!t.StartsWith(Normalize(rule.textStartsWith), StringComparison.OrdinalIgnoreCase)) continue;
                 if (NativeDialogs.FindButton(buttons, rule.button) < 0) continue;
@@ -85,7 +97,8 @@ namespace UtilityTools.AIConsole
 
         internal static bool SameDialog(DialogRule a, DialogRule b) =>
             string.Equals(Normalize(a.title), Normalize(b.title), StringComparison.OrdinalIgnoreCase) &&
-            string.Equals(Normalize(a.textStartsWith), Normalize(b.textStartsWith), StringComparison.OrdinalIgnoreCase);
+            string.Equals(Normalize(a.textStartsWith), Normalize(b.textStartsWith), StringComparison.OrdinalIgnoreCase) &&
+            a.agentOnly == b.agentOnly && string.Equals(a.build ?? "", b.build ?? "", StringComparison.OrdinalIgnoreCase);
 
         /// <summary>
         /// dialog.txt: the button's label on the first line; a line "remember" asks to give that answer every

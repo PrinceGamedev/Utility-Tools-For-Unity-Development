@@ -167,7 +167,7 @@ namespace UtilityTools.AIConsole
         }
     }
 
-    internal sealed class ClaimVerb : IAgentVerb
+    internal sealed class ClaimVerb : IInstantVerb
     {
         public string Name => "claim";
         public string Usage => "claim <resource> [<resource> …] [for <minutes>] [why <text>]";
@@ -182,7 +182,7 @@ namespace UtilityTools.AIConsole
         public AgentVerbResult Check(AgentVerbCall call) => AgentVerbResult.Failure("interrupted");
     }
 
-    internal sealed class ReleaseVerb : IAgentVerb
+    internal sealed class ReleaseVerb : IInstantVerb
     {
         public string Name => "release";
         public string Usage => "release [<resource> …]  (all your keys when none named)";
@@ -193,7 +193,7 @@ namespace UtilityTools.AIConsole
         public AgentVerbResult Check(AgentVerbCall call) => AgentVerbResult.Failure("interrupted");
     }
 
-    internal sealed class KeysVerb : IAgentVerb
+    internal sealed class KeysVerb : IInstantVerb
     {
         public string Name => "keys";
         public string Usage => "keys — who holds what, who waits";

@@ -53,7 +53,7 @@ always keeps `batch` and `picked_up`, because every batch rewrites that one file
 
 Each line is `#k <command> -> queued|running|done|failed: <result>`. Output longer than a line goes to
 `Logs/AIConsole/out/` and the result names the file. Answers older than a day are deleted; `history.jsonl` keeps one
-line per finished batch.
+line per finished batch, with how long it waited and how long each command took.
 
 ## All commands
 
@@ -63,16 +63,17 @@ line per finished batch.
 | `compile` | Requests a script compile | As `refresh` |
 | `compile all` | Clean rebuild of every assembly (slow); every compile warning is reported again | As `refresh` |
 | `clear` | Clears the console like the Clear button (compile errors stay) | `cleared` |
-| `play` / `stop` | Enters / leaves Play Mode | `mode=play` / `mode=edit`, or why not |
+| `play` / `stop` | Enters / leaves Play Mode | `mode=play` / `mode=edit`, or why not. While agents work, scripts saved during the game load after `stop`, and `refresh` is refused until then |
 | `pause` / `resume` | Pauses / resumes Play Mode | |
 | `wait <s>` | Waits up to 300 s, e.g. between `play` and `stop` | |
 | `mark <label>` | Adds a marker entry to bracket a test run | The marker's `#id` |
 | `show <id>` | Opens the AI Console on that entry for you | |
 | `ask <text>` | Shows a request card and waits for you | `user=done note="…" logs=#a..#b` |
 | `status` | Nothing; the batch ends with the status line | |
+| `times [today\|<N>h\|<N>d\|all] [agent]` | Adds up where the time went (default: last 24 hours): by area, command and agent, the slowest commands, waits, and warnings for possible loops and a Unity session that got slow | The report, also in `time-report.md` |
 | `scene` / `scene open <path> [force]` | Lists open scenes / opens one (`force` discards unsaved changes) | `opened …` |
 | `packages resolve` | Re-reads `Packages/manifest.json`, waits for any compile | `resolved; compiled` |
-| `run` / `run <id> [args]` | Lists / calls the project's agent commands | The method's return value, or the error with its file and line |
+| `run` / `run <id> [args]` | Lists / calls the project's agent commands | The method's return value and any warning or error it logged, or the error with its file and line |
 | `test editmode\|playmode [filter]` | Runs Unity tests; filter = regex on the full test name | `passed=N failed=N … results=tests/….xml failing: …` |
 | `screenshot game\|scene [file.png] [w h]` | Saves a PNG | `saved shots/….png` |
 | `inspect <path> [component]` | A GameObject's components and serialized fields | Summary + `out/` file |
@@ -80,7 +81,7 @@ line per finished batch.
 | `claim` / `release` / `keys` / `changes` | Keys for scenes, prefabs and files, see [Several agents](multiple-agents.md#keys) | |
 | `hello <task>` / `tell <agent\|all> <text>` / `agents` / `handover <text>` | The [agents board](multiple-agents.md#the-agents-board): say what you work on, message others, see who does what, leave notes for the next session | `hello A: "…" — other agents: … — earlier work on this: …` |
 | `menu <path>` | Runs a menu item. **Off** unless allowed in [Settings](settings.md) | |
-| `call <Type.Method>` | Calls a static method without parameters in the project's code. **Off** unless allowed; prefer `run` | The return value, or `ok` |
+| `call <Type.Method>` | Calls a static method without parameters in the project's code. **Off** unless allowed; prefer `run` | The return value or `ok`, and any warning or error it logged |
 
 ## Project commands: `run`
 
@@ -118,7 +119,7 @@ while you did it, so it reads exactly the reproduction and nothing else. While i
 ## Tests
 
 `test` needs the Test Framework package. It reports `passed=… failed=… results=tests/….xml` plus the names of failing
-tests. After a Play Mode run it waits until Unity has put your scenes back.
+tests. It answers when Unity's test runner is really finished, clean-up included, so `play` can follow at once.
 
 ## Screenshots
 
@@ -131,7 +132,12 @@ what to do. Screenshots go to `shots/`.
 ## Commands while another agent holds the Editor
 
 `status`, `show`, `mark`, `wait`, `lease`, `inspect`, `screenshot`, `claim`, `release`, `keys`, `changes`, `hello`, `tell`, `agents` and `handover` run even
-while another agent holds the [Editor lease](multiple-agents.md#the-editor-lease). Everything else waits in the queue.
+while another agent holds the [Editor lease](multiple-agents.md#the-editor-lease). Everything else waits in the queue, and so does
+a request that mixes one of these with, say, `refresh`.
+
+`claim`, `release`, `keys`, `changes`, `hello`, `tell`, `agents`, `handover`, `status` and `lease renew|release|status` are also
+answered between the commands of another agent's running request. One command that keeps Unity busy for minutes still
+blocks everything: split long `run` commands into shorter ones.
 
 ## Speed
 

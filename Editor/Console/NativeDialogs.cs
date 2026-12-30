@@ -12,6 +12,8 @@ namespace UtilityTools.AIConsole
         public string Title = "";
         public string Text = "";
         public readonly List<string> Buttons = new List<string>();
+        /// <summary>It shows a progress bar: Unity is working, and a button on it (Cancel) stops that work instead of answering a question.</summary>
+        public bool HasProgressBar;
         /// <summary>The window; a new handle means the dialog was opened again.</summary>
         internal IntPtr Handle;
         internal readonly List<IntPtr> ButtonHandles = new List<IntPtr>();
@@ -51,6 +53,7 @@ namespace UtilityTools.AIConsole
         private const int BS_PUSHBUTTON = 0x00;
         private const int BS_DEFPUSHBUTTON = 0x01;
         private const int TextTimeoutMs = 200;
+        private const string ProgressBarClass = "msctls_progress32"; // the Windows control in every Unity progress window
 
         private delegate bool EnumWindowsProc(IntPtr hWnd, IntPtr lParam);
 
@@ -134,6 +137,10 @@ namespace UtilityTools.AIConsole
                     if (type != BS_PUSHBUTTON && type != BS_DEFPUSHBUTTON) continue; // a "don't ask again" box is not an answer
                     dialog.Buttons.Add(Label(TextOf(child)));
                     dialog.ButtonHandles.Add(child);
+                }
+                else if (cls == ProgressBarClass)
+                {
+                    dialog.HasProgressBar = true;
                 }
                 else if (cls == "Static" || cls == "Edit")
                 {

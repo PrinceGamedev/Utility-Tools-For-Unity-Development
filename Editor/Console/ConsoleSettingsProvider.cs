@@ -518,6 +518,9 @@ namespace UtilityTools.AIConsole
                 s.aiAllowDialogAnswers = EditorGUILayout.Toggle(new GUIContent("Let agents answer dialogs",
                     "A dialog box stops the Editor until it is answered. Agents always see its text and buttons in status.txt; " +
                     "with this on they can press the button you choose by writing its label to dialog.txt. Off by default."), s.aiAllowDialogAnswers);
+                s.aiHoldScriptsInPlay = EditorGUILayout.Toggle(new GUIContent("Load scripts after Play Mode",
+                    "While agents work, a script changed during Play Mode is loaded when it ends. Loaded into the running game it " +
+                    "empties every static field, and most games hang. Without agents Unity does as its own preference says."), s.aiHoldScriptsInPlay);
             }
 
             DrawRememberedDialogAnswers(s);
@@ -555,7 +558,7 @@ namespace UtilityTools.AIConsole
                 string shown = start.Length > 60 ? start.Substring(0, 60) + "…" : start;
                 using (new EditorGUILayout.HorizontalScope())
                 {
-                    EditorGUILayout.LabelField(new GUIContent($"{rule.title}: \"{shown}\" → {rule.button}", start), EditorStyles.wordWrappedMiniLabel);
+                    EditorGUILayout.LabelField(new GUIContent($"{rule.title}: \"{shown}\" → {rule.button}{rule.Scope}", start), EditorStyles.wordWrappedMiniLabel);
                     if (GUILayout.Button(new GUIContent("Forget", "Ask about this dialog again"), GUILayout.Width(70)))
                     {
                         s.dialogRules.RemoveAt(i);

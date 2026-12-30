@@ -420,7 +420,7 @@ Live data from the Unity Editor. Cheapest first:
 Ids are shared with the AI Console window: the user may say ""look at #812"".
 `ask=pending` in status: you asked the user something and they have not answered yet.
 
-**Driving the Editor — commands.txt → results.txt (one agent only; with several agents use queue/ below)**
+## Driving the Editor — commands.txt → results.txt (one agent only; with several agents use queue/ below)
 Write commands, one per line, to `{folder}/commands.txt`. Unity takes the file (it disappears), runs the
 commands in order and rewrites `{folder}/results.txt`: line 1 `state=running|done batch=N picked_up=…`,
 then `#k <command> -> queued|running|done|failed: <result>`, and when done a final `status:` line.
@@ -432,21 +432,22 @@ Your batch is finished when commands.txt is gone and results.txt starts with `st
 | `compile` | requests a script compile | as refresh |
 | `compile all` | clean rebuild of every assembly (slow): all compile warnings are reported again | as refresh |
 | `clear` | clears the console like the Clear button (compile errors stay) | `cleared` |
-| `play` / `stop` | enters / leaves Play Mode | `mode=play` / `mode=edit`, or why not |
+| `play` / `stop` | enters / leaves Play Mode | `mode=play` / `mode=edit`, or why not. Scripts saved while the game runs load after `stop`; `refresh` is refused until then |
 | `pause` / `resume` | pauses Play Mode | |
 | `wait <s>` | waits (≤ 300 s), e.g. between play and stop | |
 | `mark <label>` | adds a marker entry to bracket a test run | `#id` of the marker |
 | `show <id>` | opens the AI Console on that entry for the user | |
 | `ask <text>` | shows a request card with Done / Can't do it; waits for the user | `user=done note=""…"" logs=#a..#b (…)` |
-| `lease take <min> <task>` | reserves the Editor for you (≤ {AgentLease.MaxMinutes} min) | `taken until …` / `held by …` |
+| `lease take <min> <task>` | reserves the Editor for you (≤ {AgentLease.MaxMinutes} min) | `taken until …`; while another agent holds it, the request waits in line |
 | `lease renew <min>` / `release` / `break` / `status` | extend, free, force-free a stuck lease, show it | |
 | `scene` / `scene open <path> [force]` | lists open scenes / opens one (`force` discards unsaved changes) | `opened …` |
 | `packages resolve` | re-reads Packages/manifest.json, waits for any compile | `resolved; compiled` / `…nothing to compile` |
-| `run` / `run <id> [args]` | lists / calls the project's `[UtilityTools.AgentCommand(""id"")]` static methods | the method's return value; if it throws, `failed: <error> (Assets/X.cs:12 X.Method)`, and errors.md has all its frames |
+| `run` / `run <id> [args]` | lists / calls the project's `[UtilityTools.AgentCommand(""id"")]` static methods | the method's return value, plus any warning or error it logged; if it throws, `failed: <error> (Assets/X.cs:12 X.Method)`, and errors.md has all its frames |
 | `test editmode\|playmode [filter]` | runs Unity tests; filter = regex on the full test name | `passed=N failed=N … results=tests/….xml failing: …` |
 | `screenshot game\|scene [file.png] [w h]` | saves a PNG; `game` without a size is the Game view at its own resolution with UI, in Edit Mode too; with a size, or `scene`: camera only, no UI | `saved shots/….png` |
 | `inspect <path> [component]` | a GameObject's components and serialized fields | summary + `out/` file |
 | `status` | nothing; the batch ends with the status line | |
+| `times [today\|<N>h\|<N>d\|all] [agent]` | where the time went: by area, command and agent, the slowest, possible loops | the report, also in `time-report.md` |
 | `menu <path>` | runs a menu item — only if allowed in Project Settings | |
 | `call <Type.Method>` | calls a static method without parameters in the project's own code — only if allowed in Project Settings; prefer `run` | the return value, or `ok` |
 
@@ -459,7 +460,7 @@ Wait for a batch (bash):
 PowerShell:
 `$f='{folder}'; Set-Content $f/commands.txt 'refresh'; for($i=0;$i -lt 600;$i++){{ if(!(Test-Path $f/commands.txt) -and (Get-Content $f/results.txt -TotalCount 1) -like 'state=done*'){{break}}; Start-Sleep -Milliseconds 200 }}; Get-Content $f/results.txt`
 
-**Several agents — queue/ → results/**
+## Several agents — queue/ → results/
 Agents working at the same time must not share commands.txt. Each agent writes its own request file
 `{folder}/queue/<agent>_<anything>.txt` (write `<name>.tmp`, then rename; `.tmp` files are ignored).
 The agent id is the text before the first `_`: pick one no other session uses (`ui-4821`), and a random session code
@@ -469,12 +470,18 @@ name whose session has been gone 30 minutes is taken over. Unity runs one batch 
 answer to `{folder}/results/<same name>`: same format as results.txt; when something is
 wrong, line 1 also has `batch=… picked_up=… agent=… request=…`.
 Your batch is finished when your request file is gone and your answer starts with `state=done`. Answers older
-than a day are deleted; `{folder}/history.jsonl` keeps one line per finished batch.
+than a day are deleted. `{folder}/trace/` has one text file per Unity session: every request with why it waited and what
+Unity did meanwhile. Asked why something was slow? Read it there instead of guessing (search your request's name; a cause
+is explained at the top of the file). If it can't answer, write the question and the missing data in
+`{folder}/trace/missing-data.txt`. `{folder}/history.jsonl` keeps one line per finished batch: when it was
+written, picked up and answered, and the seconds each command took.
 Wait for your answer (bash, polls 5 times a second):
 `f={folder}; r=ui-4821_$(date +%s).txt; printf 'session s7f3k\nrefresh\n' > $f/queue/$r.tmp && mv $f/queue/$r.tmp $f/queue/$r; for i in $(seq 600); do grep -q '^state=done' $f/results/$r 2>/dev/null && break; grep -q '^state=blocked' $f/status.txt && break; sleep 0.2; done; cat $f/results/$r 2>/dev/null; grep -h '^state=b' $f/status.txt`
 Several commands in one request file cost one round trip instead of one per command.
+While Unity works for others or is reserved, your answer file says `state=waiting place=2 of=3` and why. You keep your
+place, first come, first served: don't send the request again, read the same file later. Deleting your file in queue/ leaves the line.
 
-**Agents board — who is working on what**
+## Agents board — who is working on what
 Agents in separate sessions can't see each other's chats; the board shows them to each other.
 - Start with `hello <your task>` (`hello fixing the merge animation in Grid.cs`). The answer lists the other active
   agents with their tasks and keys. Send it again when your task changes.
@@ -491,16 +498,20 @@ Agents in separate sessions can't see each other's chats; the board shows them t
   saved files and how your last command ended (`ended with 2 compile errors`). `agents.md` lists recent handovers; they
   are kept 7 days.
 
-**Editor lease** — exclusive use for multi-step work (play → test → stop). `lease take <minutes> <task>` (max
-{AgentLease.MaxMinutes}); `lease release` when done. While another agent holds it, batches that do anything beyond
-`status` `show` `mark` `wait` `lease` `inspect` `screenshot` stay queued until it's released or expires. With no lease, every batch runs.
+## Editor lease
+Exclusive use for multi-step work (play → test → stop). `lease take <minutes> <task>` (max
+{AgentLease.MaxMinutes}); `lease release` when done. While another agent holds it, a batch runs only if every command in it is one of
+{AgentLease.FreeCommands()}; any other batch, `lease take` too, stays in line until the lease is released or expires. So send `tell`
+or `claim` in a file of its own, not together with a `refresh`. With no lease, every batch runs. Put `lease take` and the
+work it is for in one request: both start the moment it is your turn. While others wait, a lease ends {AgentLease.MaxMinutes} minutes after it was taken, renewed or not.
 `status.txt` shows `queue=N` and `lease=free` or `lease=<agent> lease_until=<time>`; `{folder}/lease.json` holds
 the details. `lease break` frees a stuck lease (logged in the console).
 
-**Logging in new code** (`using UtilityTools.Logging;`, stripped from release builds): `static readonly LogChannel Log = new LogChannel(""Spawner"", ""#4FC3F7"");` then `Log.Info(""Spawned"", (""count"", n));`.
+## Logging in new code
+`using UtilityTools.Logging;`, stripped from release builds: `static readonly LogChannel Log = new LogChannel(""Spawner"", ""#4FC3F7"");` then `Log.Info(""Spawned"", (""count"", n));`.
 Tags are defined once with their colour in the project's static class of `LogTag`s (`public static readonly LogTag UI = new LogTag(""UI"", ""#4FC3F7"");`). Reuse them (`Debug.Log($""{{Tags.UI}} Opened"")` or `Log.Tagged(Tags.UI).Info(""…"")`) and add new tags to that class instead of typing ad-hoc `[Tag]` strings.
 
-**Keys — several agents changing one project**
+## Keys — several agents changing one project
 Before changing a scene, a prefab, a part of one, a script or a folder that another agent may also change, take its key;
 reading never needs one. `claim <resource> [<resource> …] [for <minutes>] [why <task>]` (default 10 min, max 30):
 - Resources: an asset path (`Assets/Scenes/Home.unity`), a folder ending in `/` (`Assets/Scripts/UI/`), a part of a prefab
@@ -527,7 +538,7 @@ reading never needs one. `claim <resource> [<resource> …] [for <minutes>] [why
 - A failed compile names whose files broke it: `errors in Grid.cs (held by B); none in files you hold`.
 - A scene or prefab the user has unsaved changes in can't be claimed: `ask` the user to save or discard first.
 
-**When Unity stops answering — status.txt says why**
+## When Unity stops answering — status.txt says why
 A dialog box (`EditorUtility.DisplayDialog`, a package asking to restart, …) stops the whole Editor until someone
 answers it, and nobody sees it while Unity is in the background. A watchdog thread notices within about a second:
 `state=blocked for=12s dialog=""Warning"" text=""…"" buttons=""Yes|No"" answer=""…""`. Nothing in the queue runs until it is answered.
@@ -538,6 +549,8 @@ dialog is open is discarded. Reading dialogs works on Windows; elsewhere `state=
 A dialog that keeps coming back (`seen=2` or more, counted across sessions in `{folder}/dialogs-seen.txt`): suggest
 fixing its cause for good (`fix=""…""` gives the fix for dialogs known to repeat). If the user would rather not, add a
 second line `remember` to dialog.txt (`No` then `remember`): from then on Unity gives that answer by itself and logs it.
+Remembered while your command ran, it counts only for agents' commands, and in a build only for that kind of build
+(development or release). A build the user starts by hand still asks.
 Remembered answers are listed, and can be forgotten, in Project Settings › Utility Tools › AI Console.
 `state=busy` (no dialog, still for 10 s or more): a long import, build or command; wait.
 `state=closed`, or nothing picked up within ~10 s without `blocked`/`busy`: Unity is closed — ask the user to open it.

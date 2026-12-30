@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using UnityEngine;
 
 namespace UtilityTools.AIConsole
@@ -34,6 +35,20 @@ namespace UtilityTools.AIConsole
         private static readonly HashSet<string> FreeVerbs =
             new HashSet<string>(StringComparer.Ordinal) { "status", "help", "show", "mark", "wait", "lease" };
 
+        /// <summary>The commands that run while another agent holds the lease, as the guides for agents list them.</summary>
+        internal static string FreeCommands() =>
+            string.Join(" ", FreeVerbs.Concat(AgentVerbs.All.Where(v => v.ReadOnly).Select(v => v.Name))
+                .OrderBy(n => n, StringComparer.Ordinal).Select(n => "`" + n + "`"));
+
+        /// <summary>True for <c>lease take …</c> and <c>lease break</c>: they decide who gets Unity next, so they wait their turn.</summary>
+        internal static bool Takes(string arg)
+        {
+            string action = (arg ?? "").TrimStart().ToLowerInvariant();
+            return IsTake(arg) || action.StartsWith("break", StringComparison.Ordinal);
+        }
+
+        private static bool IsTake(string arg) => (arg ?? "").TrimStart().StartsWith("take", StringComparison.OrdinalIgnoreCase);
+
         internal static bool NeedsLease(string verb)
         {
             if (FreeVerbs.Contains(verb ?? "")) return false;
@@ -43,20 +58,24 @@ namespace UtilityTools.AIConsole
         internal static bool IsActive(LeaseInfo lease, DateTime nowUtc) =>
             lease != null && !string.IsNullOrEmpty(lease.agent) && TryParse(lease.expires, out var until) && until > nowUtc;
 
-        /// <summary>True when <paramref name="agent"/> may run this batch now.</summary>
+        /// <summary>
+        /// True when <paramref name="agent"/> may run this batch now. <c>lease take</c> waits in line like any other work: refused
+        /// instead, its agent has to ask again and again, and whoever asked in between goes first.
+        /// </summary>
         internal static bool Allows(LeaseInfo lease, string agent, IReadOnlyList<CommandLine> commands, DateTime nowUtc)
         {
             if (!IsActive(lease, nowUtc) || lease.agent == agent) return true;
             foreach (var c in commands)
-                if (NeedsLease(c.Verb)) return false;
+                if (NeedsLease(c.Verb) || c.Verb == "lease" && IsTake(c.Arg)) return false;
             return true;
         }
 
         /// <summary>
         /// Applies one <c>lease …</c> command for <paramref name="agent"/>. Pure: returns the new lease
-        /// (<c>null</c> = free) and the result text; the caller stores it.
+        /// (<c>null</c> = free) and the result text; the caller stores it. While <paramref name="othersWait"/>, a lease is
+        /// not extended past <see cref="MaxMinutes"/> after it was taken.
         /// </summary>
-        internal static string Apply(LeaseInfo current, string agent, string arg, DateTime nowUtc, out LeaseInfo next, out bool ok)
+        internal static string Apply(LeaseInfo current, string agent, string arg, DateTime nowUtc, out LeaseInfo next, out bool ok, bool othersWait = false)
         {
             bool active = IsActive(current, nowUtc);
             bool mine = active && current.agent == agent;
@@ -74,6 +93,7 @@ namespace UtilityTools.AIConsole
                 case "take":
                     if (!TryMinutes(words, out int takeMinutes, out string takeNote)) { ok = false; return Usage; }
                     if (active && !mine) { ok = false; return "held by " + Describe(current); }
+                    if (mine && othersWait && !Extend(current, nowUtc, ref takeMinutes, ref takeNote)) { ok = false; return TheirTurn; }
                     string task = words.Length > 2 ? words[2] : mine ? current.task : "";
                     next = new LeaseInfo
                     {
@@ -92,6 +112,7 @@ namespace UtilityTools.AIConsole
                         return active ? "you don't hold the lease — held by " + Describe(current) : "the lease is free — use `lease take`";
                     }
                     if (!TryMinutes(words, out int renewMinutes, out string renewNote)) { ok = false; return Usage; }
+                    if (othersWait && !Extend(current, nowUtc, ref renewMinutes, ref renewNote)) { ok = false; return TheirTurn; }
                     next = new LeaseInfo
                     {
                         agent = current.agent,
@@ -150,6 +171,20 @@ namespace UtilityTools.AIConsole
         }
 
         // ---------- Helpers ----------
+
+        private const string TheirTurn = "others wait in line and your time is up — finish, `lease release`, then `lease take` again: you get the next free place";
+
+        /// <summary>Shortens an extension to what is left of <see cref="MaxMinutes"/>; false when nothing is left.</summary>
+        private static bool Extend(LeaseInfo mine, DateTime nowUtc, ref int minutes, ref string note)
+        {
+            if (!TryParse(mine.taken, out var taken)) return true;
+            int left = (int)Math.Floor((taken.AddMinutes(MaxMinutes) - nowUtc).TotalMinutes);
+            if (left < 1) return false;
+            if (minutes <= left) return true;
+            minutes = left;
+            note = " (shortened: others wait in line)";
+            return true;
+        }
 
         private static bool TryMinutes(string[] words, out int minutes, out string note)
         {

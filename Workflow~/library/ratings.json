@@ -1,0 +1,25 @@
+{
+ "ratings": [
+  {"id": "first-light", "chain": "light-behind-item", "project": "first", "stars": 4.0, "pick": true, "note": "yellow, blue and pink rays were rejected before"},
+  {"id": "first-bag", "chain": "bag-calls", "project": "first", "stars": 5.0, "pick": true, "note": "called crazy good, wanted for the other packs too"}
+ ],
+ "avoid": [
+  {"about": "idle", "tried": "a shine running over the screen's title", "score": 2.0, "why": "no shine needed in title"},
+  {"about": "idle", "tried": "rays in the colour of the card or the background behind an item", "score": 1.0, "why": "it blends with the background; rays are worst"},
+  {"about": "idle", "tried": "a small show for each pack every 9 seconds, its parts one after the other", "score": 2.0, "why": "frequency is too high; all in one pack should start at the same time"},
+  {"about": "idle", "tried": "a whole cloud picture moving as one", "score": 2.0, "why": "looks like fog or soap foam"},
+  {"about": "idle", "tried": "a very strong, bright effect on a page people read", "score": 1.0, "why": "too attractive, it hurts my eyes"},
+  {"about": "calls", "tried": "small things flying out of a bag or chest", "score": 2.0, "why": "bag animations are not good"},
+  {"about": "unlocks", "tried": "stars bursting out with growing rings", "score": 2.0, "why": "star particle not good, add a different one"},
+  {"about": "unlocks", "tried": "stars with a dark outline", "score": 2.0, "why": "stars don't match the screen"},
+  {"about": "unlocks", "tried": "flower petals on a screen without any scenery", "score": 2.0, "why": "it won't match, there is no scenery"}
+ ],
+ "liked": [
+  {"about": "unlocks", "what": "the finished badge flies to the next level; each hit has its own small effect and nothing covers the number", "why": "I really like that animation"},
+  {"about": "unlocks", "what": "many small bright stars that stay a while, with small golden dots flying out between them, slightly twinkling", "why": "star count was too low; add this type of particles too"},
+  {"about": "idle", "what": "soft white rays turning slowly behind the item, a little faded, with a little glow", "why": "little faded rays, add a little glow"},
+  {"about": "idle", "what": "each pack has its show about every 25 seconds, never two packs at once, all parts of one pack at the same moment", "why": "other than that it's great"},
+  {"about": "idle", "what": "the title stays still, only the flowers on it sway", "why": "no shine needed in title"}
+ ],
+ "dropped": []
+}

@@ -1,0 +1,160 @@
+{
+ "big-win": {
+  "like": "a rare win",
+  "does": "Confetti from below, sparkles above.",
+  "settings": {
+   "many": {"default": 1, "min": 0.4, "max": 2, "what": "times the usual number of pieces"}
+  },
+  "layers": [
+   {"piece": "confetti", "with": {"amount": "30 * many"}},
+   {"piece": "twinkles", "after": 0.15, "with": {"amount": 8, "seconds": 0.9, "colours": ["#fff4c0"]}}
+  ],
+  "wrong_when": ["played for every small success"],
+  "proof": "checked in the preview only"
+ },
+ "cleave": {
+  "like": "crystal, cut gems, anything cut cleanly",
+  "does": "A line of light, then the two halves slide apart and a few splinters fly. Needs a picture of each half.",
+  "settings": {
+   "left": {"default": "wedge", "picture": true, "what": "picture of the upper left half"},
+   "right": {"default": "wedge", "picture": true, "what": "picture of the lower right half"},
+   "shine": {"default": "#ffffff", "what": "colour of the cut"}
+  },
+  "layers": [
+   {"piece": "half", "with": {"picture": "left", "turn-to": -1, "colours": ["#ffffff"]}},
+   {"piece": "half", "with": {"picture": "right", "turn-to": 1, "colours": ["#ffffff"]}},
+   {"piece": "splinters", "with": {"amount": 4, "force": 0.5, "colours": ["shine"]}}
+  ],
+  "wrong_when": ["the light comes together with the halves: flash the thing 0.05 s before"],
+  "proof": "checked in the preview only"
+ },
+ "crumble": {
+  "like": "sand, plaster, sugar, old stone",
+  "does": "It gives in and pours down, with a little powder.",
+  "settings": {
+   "body": {"default": "#5ab8ff", "what": "the thing's colour"},
+   "many": {"default": 1, "min": 0.4, "max": 2, "what": "times the usual number of pieces"}
+  },
+  "layers": [
+   {"piece": "grit", "with": {"amount": "10 * many", "colours": ["body", "light(body, 0.3)", "dark(body, 0.25)"]}},
+   {"piece": "puff", "with": {"amount": 2, "force": 0.5, "colours": ["body"]}}
+  ],
+  "wrong_when": ["the thing swells before it: it should give in (scale 0.9)"],
+  "proof": "checked in the preview only"
+ },
+ "glass-break": {
+  "like": "glass, ice, cut gems",
+  "does": "Splinters ring out, shards drop, a glint stays.",
+  "settings": {
+   "body": {"default": "#5ab8ff", "what": "the thing's colour"},
+   "many": {"default": 1, "min": 0.4, "max": 2, "what": "times the usual number of pieces"}
+  },
+  "layers": [
+   {"piece": "splinters", "with": {"amount": "8 * many", "colours": ["light(body, 0.6)"]}},
+   {"piece": "shards", "with": {"amount": "9 * many", "colours": ["body", "light(body, 0.35)", "dark(body, 0.2)"]}},
+   {"piece": "twinkles", "after": 0.08, "with": {"amount": "3 * many", "seconds": 0.4, "colours": ["#ffffff"]}}
+  ],
+  "wrong_when": ["used for soft things"],
+  "proof": "checked in the preview only"
+ },
+ "heavy-land": {
+  "like": "something heavy lands",
+  "does": "Dust to both sides and a few crumbs. Start it from the foot.",
+  "settings": {
+   "ground": {"default": "#ffffff", "what": "the dust's colour"},
+   "many": {"default": 1, "min": 0.4, "max": 2, "what": "times the usual number of pieces"}
+  },
+  "layers": [
+   {"piece": "dust", "across": "0 - size * 0.42", "with": {"side": -1, "amount": "6 * many", "colours": ["ground"]}},
+   {"piece": "dust", "across": "size * 0.42", "with": {"side": 1, "amount": "6 * many", "colours": ["ground"]}},
+   {"piece": "crumbs", "with": {"amount": "4 * many", "force": 0.45, "colours": ["ground"]}}
+  ],
+  "wrong_when": ["the thing did not squash: dust alone has no weight"],
+  "proof": "follows a rule that was accepted in a game"
+ },
+ "jelly-burst": {
+  "like": "jelly, fruit, water",
+  "does": "It bursts into drops with a short spray.",
+  "settings": {
+   "body": {"default": "#5ab8ff", "what": "the thing's colour"},
+   "many": {"default": 1, "min": 0.4, "max": 2, "what": "times the usual number of pieces"}
+  },
+  "layers": [
+   {"piece": "drops", "with": {"amount": "15 * many", "colours": ["body", "light(body, 0.4)"]}},
+   {"piece": "splinters", "with": {"amount": "6 * many", "force": 0.7, "colours": ["light(body, 0.6)"]}}
+  ],
+  "wrong_when": ["the drops are paler than the thing"],
+  "proof": "checked in the preview only"
+ },
+ "magic-appear": {
+  "like": "something special appears",
+  "does": "Light gathers, meets in the middle and opens. The thing pops in 0.3 s after the start.",
+  "settings": {
+   "shine": {"default": "#ffe9a0", "what": "the light's colour"}
+  },
+  "layers": [
+   {"piece": "gather", "with": {"amount": 16, "seconds": 0.35, "colours": ["shine"]}},
+   {"piece": "glow-pop", "after": 0.28, "with": {"wide": 2.6, "seconds": 0.4, "colours": ["light(shine, 0.4)"]}},
+   {"piece": "twinkles", "after": 0.34, "with": {"amount": 6, "colours": ["#ffffff", "shine"]}}
+  ],
+  "wrong_when": ["the thing is there before the light has met"],
+  "proof": "checked in the preview only"
+ },
+ "metal-hit": {
+  "like": "metal, swords, coins hitting",
+  "does": "Sparks and thin lines from the point of contact.",
+  "settings": {
+   "hot": {"default": "#ffd98a", "what": "the sparks' colour"},
+   "many": {"default": 1, "min": 0.4, "max": 2, "what": "times the usual number of pieces"}
+  },
+  "layers": [
+   {"piece": "sparks", "with": {"amount": "11 * many", "colours": ["hot", "#ffffff"]}},
+   {"piece": "splinters", "with": {"amount": "5 * many", "force": 0.8, "colours": ["light(hot, 0.5)"]}},
+   {"piece": "glow-pop", "with": {"wide": 1.4, "seconds": 0.18, "colours": ["light(hot, 0.6)"]}}
+  ],
+  "wrong_when": ["it starts in the middle of the thing and not where it touches"],
+  "proof": "checked in the preview only"
+ },
+ "reward-lands": {
+  "like": "a coin or prize arrives at its counter",
+  "does": "A small glint and two lights that float up. At every landing.",
+  "settings": {
+   "metal": {"default": "#ffd24a", "what": "the colour of the reward"}
+  },
+  "layers": [
+   {"piece": "glow-pop", "with": {"wide": 1.6, "seconds": 0.25, "colours": ["light(metal, 0.4)"]}},
+   {"piece": "motes", "with": {"amount": 3, "seconds": 0.6, "colours": ["light(metal, 0.5)"]}}
+  ],
+  "wrong_when": ["a growing ring: it reads as a ripple in water"],
+  "proof": "follows a rule that was accepted in a game"
+ },
+ "soft-puff": {
+  "like": "fur, wool, clouds",
+  "does": "It lets go and drifts away.",
+  "settings": {
+   "body": {"default": "#5ab8ff", "what": "the thing's colour"},
+   "many": {"default": 1, "min": 0.4, "max": 2, "what": "times the usual number of pieces"}
+  },
+  "layers": [
+   {"piece": "fluff", "with": {"amount": "9 * many", "colours": ["body", "light(body, 0.4)"]}},
+   {"piece": "motes", "after": 0.05, "with": {"amount": "5 * many", "colours": ["light(body, 0.7)"]}}
+  ],
+  "wrong_when": ["too slow for something that happens many times a minute"],
+  "proof": "checked in the preview only"
+ },
+ "stone-break": {
+  "like": "stone, wood, bricks",
+  "does": "Heavy pieces drop, crumbs jump, dust stays.",
+  "settings": {
+   "body": {"default": "#5ab8ff", "what": "the thing's colour"},
+   "many": {"default": 1, "min": 0.4, "max": 2, "what": "times the usual number of pieces"}
+  },
+  "layers": [
+   {"piece": "shards", "with": {"amount": "7 * many", "big": 0.42, "force": 0.75, "colours": ["body", "dark(body, 0.25)"]}},
+   {"piece": "crumbs", "with": {"amount": "9 * many", "colours": ["dark(body, 0.15)", "light(body, 0.2)"]}},
+   {"piece": "puff", "with": {"amount": 5, "colours": ["light(body, 0.55)"]}}
+  ],
+  "wrong_when": ["the dust hides the pieces"],
+  "proof": "checked in the preview only"
+ }
+}

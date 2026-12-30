@@ -93,8 +93,9 @@ Project facts (edit these): Canvas reference size 1125x2436, CanvasScaler matche
 use <your press script>. Tweens use <DOTween / your choice>.
 
 Steps:
-1. Understand. Read the current screen's script and scene. List what the mock-up doesn't cover. Ask once, with
-   your recommendation for each question.
+1. Understand. If the project has a UI rules doc, list its headings and read the general rules plus the sections for
+   this screen's parts, not the whole file. Read the current screen's script and scene. List what the mock-up
+   doesn't cover. Ask once, with your recommendation for each question.
 2. Bring the art in under Assets/<YourUiFolder>/<Screen>/, with the right import settings. Then `refresh`.
 3. Measure every position, size, font size and colour from the reference image with a script. Never guess.
 4. Build with an Editor builder script that has an [AgentCommand]; never edit the hierarchy by hand.

@@ -126,5 +126,45 @@ namespace UtilityTools.Tests
             Assert.IsTrue(AgentLease.Allows(null, "beta", changing, Now), "no lease: everyone runs");
             Assert.IsTrue(AgentLease.Allows(HeldBy("alpha", -1), "beta", changing, Now), "expired lease: everyone runs");
         }
+
+        [Test]
+        public void TakingAHeldLeaseWaitsInLine()
+        {
+            var held = HeldBy("alpha", 5);
+            var take = CommandLine.Parse("lease take 5 my test");
+            Assert.IsFalse(AgentLease.Allows(held, "beta", take, Now), "it waits, it is not refused");
+            Assert.IsTrue(AgentLease.Allows(held, "alpha", take, Now));
+            Assert.IsTrue(AgentLease.Allows(null, "beta", take, Now));
+            foreach (string free in new[] { "lease status", "lease break", "lease release" })
+                Assert.IsTrue(AgentLease.Allows(held, "beta", CommandLine.Parse(free), Now), free);
+        }
+
+        [TestCase("renew 12")]
+        [TestCase("take 12 again")]
+        public void WhileOthersWait_ALeaseEndsFifteenMinutesAfterItWasTaken(string arg)
+        {
+            var held = HeldBy("alpha", 3);
+            held.taken = AIFormat.Iso(Now.AddMinutes(-10).Ticks);
+
+            string shortened = AgentLease.Apply(held, "alpha", arg, Now, out var next, out bool ok, othersWait: true);
+            Assert.IsTrue(ok);
+            StringAssert.Contains("shortened", shortened);
+            Assert.IsTrue(AgentLease.IsActive(next, Now.AddMinutes(4)));
+            Assert.IsFalse(AgentLease.IsActive(next, Now.AddMinutes(6)));
+
+            Assert.IsTrue(AgentLease.IsActive(Extended(held, arg), Now.AddMinutes(11)), "nobody waits: as long as asked");
+
+            held.taken = AIFormat.Iso(Now.AddMinutes(-15).Ticks);
+            string refused = AgentLease.Apply(held, "alpha", arg, Now, out var kept, out ok, othersWait: true);
+            Assert.IsFalse(ok);
+            StringAssert.Contains("lease release", refused);
+            Assert.AreSame(held, kept, "what is left of it stays");
+        }
+
+        private static LeaseInfo Extended(LeaseInfo held, string arg)
+        {
+            AgentLease.Apply(held, "alpha", arg, Now, out var next, out _);
+            return next;
+        }
     }
 }

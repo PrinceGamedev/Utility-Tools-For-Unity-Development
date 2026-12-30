@@ -45,6 +45,8 @@ Not sure if something is a bug? Open an issue anyway, or email **gamedeveloper.p
   runs while the Editor is idle.
 - **Measured.** If a change claims to be faster or cheaper, include the numbers and how you got them. See
   [Benchmarks](Documentation~/benchmarks.md) for how the existing numbers were measured.
+- **Data, not guesses.** The [trace](Documentation~/ai-console/trace.md) records why requests wait. If it can't answer a question, extend
+  the recorder in `Editor/Console/Trace` first, with its word in the legend and a test, and then look again.
 - **Correct for agents.** Agents must never be shown stale or wrong data. Being cheap matters less than being right.
 - **Few tokens.** Every line an agent reads costs tokens. The managed section in `CLAUDE.md` / `AGENTS.md` has a size
   budget that a test enforces.

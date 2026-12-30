@@ -8,6 +8,80 @@ All notable changes to this package are documented here. Both the package and ea
 
 ## [Unreleased]
 
+### Agent Workflow 1.0.0
+**New: teach agents how you work once, for every project.** Commands, agents and rules for Claude Code, installed into `.claude/` from
+**Project Settings › Utility Tools › Agent Workflow** or with `run workflow.setup`. See [Agent workflow](Documentation~/agent-workflow.md).
+- Commands `/project-setup`, `/mockup`, `/animation-lab`, `/particle-lab`, `/ui-setup`, `/new-feature`, `/phone-check`, `/review-work` and `/team-review`; agents `team-developer`,
+  `team-ui-builder`, `team-mockup-maker`, `team-animator`, `team-particle-artist`, `team-sr-developer` and `team-outside-reviewer`.
+- Designs, motions and particles are chosen on a browser page with the game's own art: several versions, slow motion, every state and screen shape, ratings.
+- **What was picked is built from its data, not written again in C#.** `run ui.build` makes a screen as a prefab with every state and moment, `run motion.build` the motion for things that exist already. The new `MotionPlayer`
+  gives them to **DOTween**, which plays every animation; particles are drawn with the page's own formulas, in any canvas and in the world. Without DOTween or Unity UI the Console and the commands say what to install. `run ui.shot` and `film.py compare` prove it against the page.
+- **A screen's logic is written once, in C#.** A preview page runs the same file as Unity (`IScreen`), turned into JavaScript on your computer by Unity's own C# compiler. What can't be exactly the same is refused with its line.
+- A library of motion, particle and UI pieces and of rated chains, `.claude/library/`. Every rating makes it better: chains are ranked, improvements are explained, weak ones are dropped. A project keeps what it learned in one file,
+  and `lib.py merge` takes that file into the package for everybody.
+- Agents get only the tools they need and one page with every command, so they start with far less to read.
+- `/phone-check` measures frames, hitches, each marked effect, errors, memory and heat on an Android phone, without anything in the game.
+- Rules for team work, testing, review and UI: work is checked piece by piece, an agent stops after 2 failed tries and the work moves up to a
+  stronger model, and big work is reviewed by an agent that isn't told how it was made.
+- Every piece of work is rated by whoever checked it. The report shows each agent by area, what to improve, who to reuse and who to replace.
+- Files you edited or already had are never overwritten or deleted.
+- **One index, read first by every session and agent** (`workflow/README.md`): what there is and at which moment to use it, from the library's moments to the last check. In a real job of 16 popups the library was used 0 times,
+  because the list of tools said what exists but not when to use it.
+- **One wait instead of many:** `unity.py send` and `unity.py until` end once, with the answer or with why there is none (a dialog, Unity closed, nothing happened for 10 minutes). In that job 324 commands only asked whether Unity was done.
+- **One shared test run in the game:** builders register their game tests as small files, `unity.py tests` plays them one after another, puts the save back each time, and never runs a test outside the game.
+- **`finish.py` decides when a job is done:** no command left running, Unity free, every agent rated, motion looked up in the library.
+- **`job_time.py`:** the whole time of a job by the clock, with waiting for the person and nights apart, and what everybody did: think, test, build, review.
+- For screens: `psd.py` lists every layer of a PSD with its hidden states, text sizes and effects; `measure.py same` says how far each part sits off; `scene_diff.py` names the objects a rebuild lost.
+- At most 3 agents share one Editor. Six had waited 7 hours together, while Unity worked 2.
+- **The written rules are measured before you see a page.** `film.py check` finds a shine nobody asked for, starbursts, growing rings, outlined stars, the same burst in every moment, light with a square edge, effects over numbers, and
+  parts a little off the middle, on a phone, a tall phone and a tablet. In one day four corrections had been rules already.
+- **An old page made by hand is moved onto the kit** by the next job that works on it, with its marks. Two jobs had gone on with such pages, so no rule could be checked and nothing was learned.
+- **The library learns from your words.** "I really like the C animation but …" is enough; `lib.py remember` keeps what was liked or rejected without a page. New moment `idle` for light that is always on, with first pieces from a real game.
+- **Marks and a Send button.** Drag a box on any page, write, press Send: the waiting agent is told (`marks.py`). The page's server stays up and comes back at the same address.
+- **UI Marks for Unity** (Tools › Utility Tools › UI Marks): the same on the real game screen, on a picture or live with a short clip. One format for both, kept in git; answered marks are never lost. Marks of the older tool are taken over.
+- **`run ui.check`:** centring and what leaves the screen, for every built screen, on a phone, a tall phone and a tablet.
+- **What repeated:** `repeats.py`, shown by `finish.py`, lists what you had to say or an agent had to run again and again, and what would end it.
+- `job_time.py` and `finish.py` no longer count a library lookup that failed.
+
+### AI Console 1.9.0
+Faults found in a day of real use: three agents, one Editor, 171 requests. Each was reproduced in Unity before it was fixed.
+- **A remembered dialog answer is kept to its case.** Given in an agent's development build, it answers only agents' development builds; their release builds and the builds you start still ask. Agents offer it the first time
+  (one dialog had come 8 times without that), and press with `unity.py answer`.
+- **New: the trace.** `Logs/AIConsole/trace/` has one text file per Unity session. Every request shows what the agent called and how Unity
+  reacted: how long it waited and why (another request, a lease, a dialog, a compile, a reload…), and what each command's time went to.
+  It also lists every compile, reload, import, test run and build. Causes come from Unity's own events; what they don't explain is marked `not-known`.
+- **`lease take` waits in line.** Sent alone while another agent held the Editor it was refused, so its agent had to ask again and again, and whoever asked in between went first: one waited 45 minutes. Now it is answered when it is
+  your turn. While others wait, a lease ends 15 minutes after it was taken, however often it is renewed.
+- **A waiting request says so.** Its answer file has `state=waiting place=2 of=3` and why, until Unity takes it.
+- **Scripts saved while the game runs load after it.** Loaded into the running game they empty every static field, and most games hang. While agents work, the Console holds them back until `stop`, which then waits until they are
+  loaded; `refresh` is refused during that time. Off: Project Settings › AI Console › Load scripts after Play Mode.
+- **`play` no longer fails after 2 minutes when a script was saved while the game started.** It waited for a compile that could only come after the game: 10 times in one day. It answers at once, and names a changed script when Unity
+  stopped the game because of one.
+- **New command `times`:** where the time went, by area, command and agent, with the slowest commands, the waits, possible loops and a Unity session
+  that has become slow.
+- **The answer after a compile shows the lease and the queue.** Both were read from disk only after the answer was written,
+  so an agent holding the lease read that it was free.
+- **"Compiling Scripts" is `busy`, not `blocked`.** Unity's progress windows are recognised by their progress bar. Before, one
+  with a Cancel button counted as a question, and an agent allowed to answer dialogs could have cancelled a compile.
+- **`test` answers when Unity's test runner is really finished**, clean-up included. `play` right after a test run logged
+  errors, or was ended by the clean-up.
+- **Settings are right from the moment Unity starts.** Until scripts were next compiled, every setting had its default. So a
+  dialog open at startup (the Input System's "enable the backends?") was never answered: agents were told answering is off, and
+  remembered answers were not used. Existing settings files get the missing script link once; commit that one-line change.
+- **`status.txt` is written soon after Unity starts**, also when Unity stays in the background.
+- **Messages get through while another agent works.** `tell`, `claim`, `release`, `keys`, `changes`, `agents`, `hello`,
+  `handover`, `status` and `lease renew|release|status` are answered between the commands of a running request, and Unity gets a
+  turn after every slow command. One command that runs for minutes still blocks everything.
+- **The guide for agents lists every command that runs during another agent's lease.** It left out `tell`, `claim` and others, so
+  agents didn't try them. The list now comes from the code.
+- **`run` and `call` add the warnings and errors the method logged**: `ok — logged warning: stop Play Mode first`.
+- **`history.jsonl` keeps times**: when a request was written, picked up and answered, and the seconds of each command.
+- **Nothing is left behind by a script reload.** The console window created a font (with a 1 MB texture) and the `test` command an
+  API object on every reload. The window now uses the Editor's own monospace font.
+- **Agents read only the part of a doc they need.** The managed section (now v12) tells them to list the headings of a large
+  `.md` first, then read the matching sections. This also covers "read the UI rules first", so every project works the same.
+  It adds about 100 tokens to the section. `AI-README.md` now has real headings, so it can be read that way too.
+
 ### AI Console 1.8.0
 Three weak spots found by comparing the AI Console with other ways of driving Unity.
 - **A command that throws says where.** `run <id>` (and `call`) now answers

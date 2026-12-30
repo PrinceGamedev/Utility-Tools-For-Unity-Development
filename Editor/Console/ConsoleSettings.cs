@@ -67,75 +67,6 @@ namespace UtilityTools.AIConsole
         public ChannelOverride mode;
     }
 
-    /// <summary>Team settings — ProjectSettings/UtilityToolsConsole.asset (commit it).</summary>
-    [FilePath("ProjectSettings/UtilityToolsConsole.asset", FilePathAttribute.Location.ProjectFolder)]
-    internal sealed class ConsoleProjectSettings : ScriptableSingleton<ConsoleProjectSettings>
-    {
-        // Logging
-        public LogLevel globalMinLevel = LogLevel.Verbose;
-        public bool richTextTags = true;
-        public List<ChannelSetting> channels = new List<ChannelSetting>();
-        public List<TagSetting> tags = new List<TagSetting>();
-
-        // Logs in builds: which tags each kind of player build keeps
-        public BuildLogRules devBuildLogs = new BuildLogRules();
-        public BuildLogRules releaseBuildLogs = new BuildLogRules();
-
-        // Capture
-        public int maxEntries = 10000;
-
-        // AI bridge
-        public bool aiFilesEnabled = true;
-        public string aiFolder = "Logs/AIConsole";
-        public int aiMaxFileMB = 8;
-        public bool aiIncludeInfoLogs = true;
-        public int aiTopGroups = 10;
-        public int aiUserFrames = 3;
-
-        // AI agents: commands.txt and the managed section in CLAUDE.md / AGENTS.md
-        public bool aiCommandsEnabled = true;
-        public bool aiAllowMenuCommands;
-        public bool aiAllowCallCommands;
-        public bool aiAllowDialogAnswers;
-        /// <summary>Dialogs answered the same way every time (the user chose that over fixing their cause).</summary>
-        public List<DialogRule> dialogRules = new List<DialogRule>();
-        public bool agentAutoUpdate = true;
-
-        public static event Action Changed;
-
-        public void SaveAndNotify()
-        {
-            Save(true);
-            Changed?.Invoke();
-        }
-
-        public ChannelSetting Find(string channel)
-        {
-            for (int i = 0; i < channels.Count; i++)
-                if (channels[i].name == channel) return channels[i];
-            return null;
-        }
-
-        public TagSetting FindTag(string tag)
-        {
-            for (int i = 0; i < tags.Count; i++)
-                if (string.Equals(tags[i].name, tag, StringComparison.OrdinalIgnoreCase)) return tags[i];
-            return null;
-        }
-
-        public ChannelSetting GetOrAdd(string channel)
-        {
-            var s = Find(channel);
-            if (s == null)
-            {
-                s = new ChannelSetting { name = channel };
-                channels.Add(s);
-            }
-
-            return s;
-        }
-    }
-
     internal enum RowDensity { Compact, Comfortable }
 
     /// <summary>Where the details pane docks. Auto = right when the window is wide, bottom otherwise.</summary>
@@ -143,63 +74,6 @@ namespace UtilityTools.AIConsole
 
     /// <summary>Side strip: icons + names, icons only, or hidden (a thin edge to bring it back).</summary>
     internal enum RailMode { Expanded, Compact, Hidden }
-
-    /// <summary>Personal settings — UserSettings/UtilityToolsConsole.asset (not committed by default).</summary>
-    [FilePath("UserSettings/UtilityToolsConsole.asset", FilePathAttribute.Location.ProjectFolder)]
-    internal sealed class ConsoleUserSettings : ScriptableSingleton<ConsoleUserSettings>
-    {
-        public bool pauseOnError;
-        public bool clearOnPlay = true;
-        public bool collapse;
-        public bool follow = true;
-        public bool showTimeline = true;
-        public bool showEngineFrames;
-        public RowDensity density = RowDensity.Compact;
-        public float detailHeight = 260f;
-        public float detailWidth = 420f;
-        public DetailsDock detailsDock = DetailsDock.Auto;
-        public bool detailsOpen = true;
-        public bool systemsOpen = true;
-        public RailMode railMode = RailMode.Expanded;
-
-        /// <summary>Text size step 0–5 (11 → 18 px); scales rows, details, chips and the side strip.</summary>
-        public int textSize = 2;
-
-        // Tag filter (persisted): selected tags and whether a log must have all of them or any.
-        public List<string> tagFilter = new List<string>();
-        public bool tagMatchAll;
-
-        /// <summary>"Not now" on the AI agent setup card.</summary>
-        public bool agentSetupDismissed;
-        public string search = "";
-        public bool showLog = true, showWarning = true, showError = true;
-        public string sortMode = "time";
-        public List<ChannelUserSetting> overrides = new List<ChannelUserSetting>();
-
-        public static event Action Changed;
-
-        public void SaveAndNotify()
-        {
-            Save(true);
-            Changed?.Invoke();
-        }
-
-        /// <summary>Persist UI preferences without re-applying channel settings.</summary>
-        public void SaveQuiet() => Save(true);
-
-        public ChannelOverride GetOverride(string channel)
-        {
-            for (int i = 0; i < overrides.Count; i++)
-                if (overrides[i].name == channel) return overrides[i].mode;
-            return ChannelOverride.Default;
-        }
-
-        public void SetOverride(string channel, ChannelOverride mode)
-        {
-            overrides.RemoveAll(o => o.name == channel);
-            if (mode != ChannelOverride.Default) overrides.Add(new ChannelUserSetting { name = channel, mode = mode });
-        }
-    }
 
     /// <summary>Applies project + personal settings to live <see cref="LogChannel"/>s.</summary>
     [InitializeOnLoad]

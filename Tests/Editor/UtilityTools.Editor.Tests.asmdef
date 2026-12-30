@@ -4,6 +4,7 @@
     "references": [
         "UtilityTools.Runtime",
         "UtilityTools.Editor",
+        "UtilityTools.Editor.TestBridge",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],
@@ -20,6 +21,17 @@
     "defineConstraints": [
         "UNITY_INCLUDE_TESTS"
     ],
-    "versionDefines": [],
+    "versionDefines": [
+        {
+            "name": "com.unity.modules.particlesystem",
+            "expression": "1.0.0",
+            "define": "UTILITYTOOLS_PARTICLES"
+        },
+        {
+            "name": "com.unity.ugui",
+            "expression": "1.0.0",
+            "define": "UTILITYTOOLS_UGUI"
+        }
+    ],
     "noEngineReferences": false
 }

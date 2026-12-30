@@ -468,11 +468,13 @@ namespace UtilityTools.AIConsole
     {
         private static void OnPostprocessAllAssets(string[] importedAssets, string[] deletedAssets, string[] movedAssets, string[] movedFromAssetPaths)
         {
-            if (importedAssets.Length > 0) KeyEnforcement.AfterImport(importedAssets);
+            if (importedAssets.Length == 0) return;
+            UnityActivity.Imported(importedAssets);
+            KeyEnforcement.AfterImport(importedAssets);
         }
     }
 
-    internal sealed class ChangesVerb : IAgentVerb
+    internal sealed class ChangesVerb : IInstantVerb
     {
         public string Name => "changes";
         public string Usage => "changes <file> — what changed in a scene or prefab since you last looked";

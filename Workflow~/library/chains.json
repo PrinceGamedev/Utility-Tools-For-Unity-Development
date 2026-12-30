@@ -1,0 +1,133 @@
+{
+ "bag-calls": {
+  "about": "calls",
+  "does": "The gems of a pack hop and spin one after another, and its bag springs up at the same moment.",
+  "roles": {"bag": "optional: the bag, chest or gift", "gems": "several single gems or coins, one after the other"},
+  "steps": [
+   {"use": "spring-sway", "on": "bag", "at": "start"},
+   {"use": "hop-spin", "on": "gems", "at": "start", "with": {"delay": 0.2}}
+  ],
+  "wrong_when": ["packs play at the same time: one after another, each about every 25 s"],
+  "proof": "accepted in a game"
+ },
+ "button-pressed": {
+  "about": "button",
+  "does": "Gives in, comes back, a glint runs over it.",
+  "roles": {"button": "the button"},
+  "steps": [
+   {"use": "press", "on": "button", "at": "start"},
+   {"use": "flash", "on": "button", "at": "press.hit", "with": {"strength": 0.3, "seconds": 0.2}}
+  ],
+  "wrong_when": ["the action waits for the end: act at press.hit"],
+  "proof": "checked in the preview only"
+ },
+ "light-behind-item": {
+  "about": "idle",
+  "does": "Always-on light behind something worth buying: a gold glow breathes, soft white rays turn slowly over it.",
+  "roles": {"glow": "a soft gold glow, clear at its edge, behind the item", "rays": "optional: soft white rays between the glow and the item"},
+  "steps": [
+   {"use": "glow-breathes", "on": "glow", "at": "start"},
+   {"use": "rays-turn", "on": "rays", "at": "start"}
+  ],
+  "wrong_when": ["the item moves and its light does not: one group"],
+  "proof": "accepted in a game"
+ },
+ "popup-closes": {
+  "about": "popup-closes",
+  "does": "The panel goes quickly, then the dark layer.",
+  "roles": {"shade": "optional: the dark layer behind", "panel": "the panel"},
+  "steps": [
+   {"use": "pop-out", "on": "panel", "at": "start"},
+   {"use": "fade-out", "on": "shade", "at": "pop-out.start + 0.08"}
+  ],
+  "wrong_when": ["the next screen waits for the end: start it at pop-out.hit"],
+  "proof": "checked in the preview only"
+ },
+ "popup-opens": {
+  "about": "popup-opens",
+  "does": "The dark layer fades in, the panel pops, title, content and buttons follow in reading order.",
+  "roles": {"shade": "optional: the dark layer behind", "panel": "the panel; the other parts are in: it", "title": "optional: the title", "items": "optional: the content, in reading order", "buttons": "optional: the buttons"},
+  "steps": [
+   {"use": "fade-in", "on": "shade", "at": "start"},
+   {"use": "pop-in", "on": "panel", "at": "start + 0.03", "with": {"from": 0.85, "overshoot": 1.2}},
+   {"id": "title", "use": "rise-in", "on": "title", "at": "pop-in.start + 0.12"},
+   {"id": "items", "use": "rise-in", "on": "items", "at": "title.start + 0.07"},
+   {"id": "buttons", "use": "rise-in", "on": "buttons", "at": "items.last + 0.04"}
+  ],
+  "wrong_when": ["the whole takes longer than about 0.8 s"],
+  "proof": "follows a rule that was accepted in a game"
+ },
+ "reward-appears": {
+  "about": "reward-appears",
+  "does": "Light gathers, the prize pops in with a flash, its number follows.",
+  "roles": {"thing": "the prize", "number": "optional: how many"},
+  "steps": [
+   {"effect": "magic-appear", "on": "thing", "at": "start"},
+   {"use": "pop-in", "on": "thing", "at": "start + 0.3", "with": {"from": 0.2, "overshoot": 2.2, "seconds": 0.34}},
+   {"use": "flash", "on": "thing", "at": "pop-in.start", "with": {"seconds": 0.3}},
+   {"use": "rise-in", "on": "number", "at": "pop-in.hit + 0.12"}
+  ],
+  "wrong_when": ["used for every small coin"],
+  "proof": "checked in the preview only"
+ },
+ "reward-collected": {
+  "about": "reward-flies",
+  "does": "A prize flies to its counter; the counter answers and counts.",
+  "roles": {"thing": "what flies", "counter": "the counter it flies to", "number": "optional: the number in the counter"},
+  "steps": [
+   {"use": "fly-to", "on": "thing", "at": "start", "with": {"dx": "counter.x - thing.x", "dy": "counter.y - thing.y"}},
+   {"use": "punch", "on": "counter", "at": "fly-to.hit"},
+   {"effect": "reward-lands", "on": "counter", "at": "fly-to.hit"},
+   {"use": "count-up", "on": "number", "at": "fly-to.hit"}
+  ],
+  "wrong_when": ["the screen leaves before it has landed"],
+  "proof": "follows a rule that was accepted in a game"
+ },
+ "thing-breaks": {
+  "about": "breaks",
+  "does": "It swells, turns white and is gone; its material flies.",
+  "roles": {"thing": "what breaks"},
+  "steps": [
+   {"use": "swell-away", "on": "thing", "at": "start"},
+   {"id": "pieces", "effect": "glass-break", "on": "thing", "at": "swell-away.hit"}
+  ],
+  "wrong_when": ["the effect does not fit the material: put another one in the step pieces, { pieces: { piece: \"stone-break\" } }"],
+  "proof": "checked in the preview only"
+ },
+ "thing-drops-in": {
+  "about": "lands",
+  "does": "Falls, lands with weight, dust answers.",
+  "roles": {"thing": "what falls"},
+  "steps": [
+   {"use": "drop-in", "on": "thing", "at": "start"},
+   {"use": "land", "on": "thing", "at": "drop-in.hit"},
+   {"effect": "heavy-land", "on": "thing", "from": "foot", "at": "drop-in.hit"}
+  ],
+  "wrong_when": ["for light things: use pop-in"],
+  "proof": "checked in the preview only"
+ },
+ "thing-hops": {
+  "about": "moves",
+  "does": "Gets ready, hops, lands.",
+  "roles": {"thing": "what hops"},
+  "steps": [
+   {"use": "get-ready", "on": "thing", "at": "start"},
+   {"use": "hop", "on": "thing", "at": "get-ready.hit"},
+   {"use": "land", "on": "thing", "at": "hop.hit", "with": {"squash": 0.12}},
+   {"effect": "heavy-land", "on": "thing", "from": "foot", "at": "hop.hit", "with": {"many": 0.6}}
+  ],
+  "wrong_when": ["repeated without a pause"],
+  "proof": "checked in the preview only"
+ },
+ "wrong-move": {
+  "about": "wrong",
+  "does": "Shakes and blinks: this does not work.",
+  "roles": {"thing": "what refuses"},
+  "steps": [
+   {"use": "shake", "on": "thing", "at": "start"},
+   {"use": "flash", "on": "thing", "at": "start", "with": {"strength": 0.4, "seconds": 0.2}}
+  ],
+  "wrong_when": ["the player does not see why: show the reason too"],
+  "proof": "checked in the preview only"
+ }
+}

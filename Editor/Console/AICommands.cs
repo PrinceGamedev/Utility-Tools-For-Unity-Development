@@ -29,6 +29,8 @@ namespace UtilityTools.AIConsole
         private static readonly TimeSpan SettleTime = TimeSpan.FromMilliseconds(150);
         /// <summary>After refresh/compile: how long to wait for a compile to start before "nothing to compile".</summary>
         private static readonly TimeSpan CompileGrace = TimeSpan.FromSeconds(2.5);
+        /// <summary>Once commands took this long in one Editor tick, the next one waits for the next tick.</summary>
+        private static readonly TimeSpan MaxTickTime = TimeSpan.FromMilliseconds(100);
 
         [Serializable]
         private sealed class Command
@@ -40,6 +42,8 @@ namespace UtilityTools.AIConsole
             public string state = "queued"; // queued | running | done | failed
             public string result = "";
             public long startTicks;
+            public long returnedTicks; // when the call into Unity came back; the console then watches for the end
+            public long endTicks;
             public long baselineTicks; // LastCompileTicks when a refresh/compile started
             public bool compileSeen;
             public int fromId;         // ask: first entry id written while waiting
@@ -51,10 +55,14 @@ namespace UtilityTools.AIConsole
         private sealed class Batch
         {
             public int number;
+            public long writtenTicks;
             public long pickedUpTicks;
             public string agent = AgentQueue.LegacyAgent;
             public string request = CommandsFile; // file name in queue/, or commands.txt
             public bool legacy = true;
+            public string session;
+            public long previousAnswerTicks;
+            public List<Span> waits = new List<Span>();
             public bool refused; // another session uses the agent name: nothing ran, the board is left alone
             public List<Command> commands = new List<Command>();
         }
@@ -96,7 +104,7 @@ namespace UtilityTools.AIConsole
         /// <summary>Requests waiting in the queue at the last poll (not counting the running batch).</summary>
         internal static int QueueLength => s_QueueLength;
 
-        /// <summary>The lease as of the last poll; <c>null</c> or expired = free.</summary>
+        /// <summary>The lease as of the last read of its file; <c>null</c> or expired = free.</summary>
         internal static LeaseInfo Lease => s_Lease;
 
         static AICommands()
@@ -108,6 +116,10 @@ namespace UtilityTools.AIConsole
                 catch (Exception) { s_Batch = null; }
                 if (s_Batch != null && s_Batch.commands.Count == 0) s_Batch = null;
             }
+
+            // Before anything reports them: a batch that finishes on the first tick after a domain reload would
+            // otherwise say the lease is free and nobody waits.
+            if (AIBridge.Enabled) ReadLeaseAndQueue();
 
             EditorApplication.update += Tick;
         }
@@ -161,8 +173,16 @@ namespace UtilityTools.AIConsole
 
         private static void Tick()
         {
-            if (s_Batch != null) Advance();
+            // The queue first: a message that arrived during a slow command is answered before the next one starts.
+            UnityActivity.OnTurn();
+            bool running = s_Batch != null;
+            Poll();
+            if (running) Advance();
+            UnityActivity.ConsoleWorked();
+        }
 
+        private static void Poll()
+        {
             if (!Enabled) return;
             double now = EditorApplication.timeSinceStartup;
             if (now - s_LastPoll < PollInterval) return;
@@ -170,7 +190,23 @@ namespace UtilityTools.AIConsole
 
             RetryUnwrittenAnswer();
             var pending = RefreshSnapshot();
-            if (s_Batch == null && pending != null) TryPickUp(pending);
+            if (pending == null) return;
+            if (s_Batch == null) TryPickUp(pending);
+            else AnswerBetweenCommands(pending);
+            TellTheLine(pending);
+        }
+
+        private static void TellTheLine(List<AgentRequest> pending)
+        {
+            try
+            {
+                pending.RemoveAll(p => !File.Exists(p.Path)); // taken or taken back since the list was made
+                WaitingLine.Update(AIBridge.FullFolder, pending, s_Batch?.agent, ActiveHolder() != null ? s_Lease : null, DateTime.UtcNow);
+            }
+            catch (Exception e)
+            {
+                WarnOnce(e);
+            }
         }
 
         private static bool Enabled => ConsoleProjectSettings.instance.aiCommandsEnabled && AIBridge.Enabled;
@@ -178,17 +214,23 @@ namespace UtilityTools.AIConsole
         /// <summary>Reloads the lease and the waiting requests; <c>null</c> when the folder can't be read.</summary>
         private static List<AgentRequest> RefreshSnapshot()
         {
+            string holderBefore = ActiveHolder();
+            int queueBefore = s_QueueLength;
+            var pending = ReadLeaseAndQueue();
+            if (pending == null) return null;
+
+            AgentBoardService.SetInLine(pending.Select(p => p.Agent));
+            if (queueBefore != s_QueueLength || holderBefore != ActiveHolder()) AIBridge.Flush(true); // keep status.txt's queue/lease current
+            return pending;
+        }
+
+        private static List<AgentRequest> ReadLeaseAndQueue()
+        {
             try
             {
-                string holderBefore = ActiveHolder();
-                int queueBefore = s_QueueLength;
-
                 s_Lease = AgentLease.Load(AIBridge.FullFolder);
                 var pending = AgentQueue.Pending(AIBridge.FullFolder);
                 s_QueueLength = pending.Count;
-                AgentBoardService.SetInLine(pending.Select(p => p.Agent));
-
-                if (queueBefore != s_QueueLength || holderBefore != ActiveHolder()) AIBridge.Flush(true); // keep status.txt's queue/lease current
                 return pending;
             }
             catch (Exception e)
@@ -210,10 +252,48 @@ namespace UtilityTools.AIConsole
                 if (!TryRead(request.Path, out string text)) return;
 
                 var lines = CommandLine.Parse(text);
-                if (!AgentLease.Allows(s_Lease, request.Agent, lines, nowUtc)) continue;
+                if (!AgentLease.Allows(s_Lease, request.Agent, lines, nowUtc))
+                {
+                    UnityActivity.LeaseBlocks(request.Name, s_Lease, nowUtc.Ticks);
+                    continue;
+                }
 
                 StartBatch(request, lines, CommandLine.SessionOf(text));
                 return;
+            }
+        }
+
+        /// <summary>
+        /// While a request runs, other agents' requests that only use the board, the keys or the lease are answered
+        /// between its commands: a message to the agent keeping Unity busy must not wait for that agent to finish.
+        /// </summary>
+        private static void AnswerBetweenCommands(List<AgentRequest> pending)
+        {
+            foreach (var request in pending)
+            {
+                if (request.Legacy || request.Agent == s_Batch.agent) continue; // an agent's own requests stay in order
+                if (DateTime.UtcNow - request.WrittenUtc < SettleTime || !TryRead(request.Path, out string text)) continue;
+                var lines = CommandLine.Parse(text);
+                if (!AgentVerbs.AllInstant(lines)) continue;
+
+                var running = s_Batch;
+                var saveNotes = s_SaveNotes.ToArray();
+                var saveInfo = s_SaveInfo.ToArray();
+                s_SaveNotes.Clear();
+                s_SaveInfo.Clear();
+                try
+                {
+                    StartBatch(request, lines, CommandLine.SessionOf(text));
+                    // Each pass finishes at least one command; bounded, so a wrong IInstantVerb can't hang the Editor.
+                    for (int i = 0; i <= lines.Count && s_Batch != null; i++) Advance();
+                }
+                finally
+                {
+                    s_Batch = running;
+                    s_SaveNotes.AddRange(saveNotes);
+                    s_SaveInfo.AddRange(saveInfo);
+                    Save();
+                }
             }
         }
 
@@ -240,10 +320,18 @@ namespace UtilityTools.AIConsole
         {
             int number = SessionState.GetInt(SeqKey, 0) + 1;
             SessionState.SetInt(SeqKey, number);
+            long now = DateTime.UtcNow.Ticks;
+            var known = UnityActivity.Until(now);
+            if (s_Batch != null)
+                known.Add(new Span(UnityActivity.Request, s_Batch.pickedUpTicks, now, UnityActivity.RequestDetail(s_Batch.agent, s_Batch.request, CommandsOf(s_Batch))));
             s_Batch = new Batch
             {
                 number = number,
-                pickedUpTicks = DateTime.UtcNow.Ticks,
+                writtenTicks = request.WrittenUtc.Ticks,
+                pickedUpTicks = now,
+                waits = RequestTrace.ExplainWait(request.Name, request.WrittenUtc.Ticks, now, known),
+                session = session,
+                previousAnswerTicks = UnityActivity.PreviousAnswer(request.Agent),
                 agent = request.Agent,
                 request = request.Name,
                 legacy = request.Legacy
@@ -270,6 +358,8 @@ namespace UtilityTools.AIConsole
                 KeyCoordination.Deliver(request.Agent); // notes for it go into its first command's result
             }
 
+            TraceFile.PickedUp(UnityActivity.RequestDetail(request.Agent, request.Name, CommandsOf(s_Batch)), now);
+            WaitingLine.Taken(request.Name);
             // The result says "running" before the request file disappears, so an agent that sees its file gone
             // never reads the previous batch's "done".
             WriteResults();
@@ -290,9 +380,12 @@ namespace UtilityTools.AIConsole
 
         private static void Advance()
         {
-            // Several instant commands (mark, clear…) may finish in one tick.
+            // Several instant commands (mark, clear…) may finish in one tick. After a slow one Unity gets a turn first:
+            // it redraws, and requests that can be answered between commands are.
+            var started = DateTime.UtcNow;
             for (int guard = 0; guard < 32 && s_Batch != null; guard++)
             {
+                if (guard > 0 && DateTime.UtcNow - started > MaxTickTime && Current() != null) return;
                 var c = Current();
                 if (c == null)
                 {
@@ -301,8 +394,22 @@ namespace UtilityTools.AIConsole
                 }
 
                 string before = c.state;
-                if (c.state == "queued") Start(c);
-                else Check(c);
+                EditorWatchdog.AgentWorks = true;
+                try
+                {
+                    if (c.state == "queued")
+                    {
+                        Start(c);
+                        c.returnedTicks = DateTime.UtcNow.Ticks;
+                        Save();
+                    }
+                    else Check(c);
+                }
+                finally
+                {
+                    EditorWatchdog.AgentWorks = false;
+                }
+
                 if (c.state == before || c.state == "running") return;
             }
         }
@@ -326,12 +433,14 @@ namespace UtilityTools.AIConsole
                 switch (c.verb)
                 {
                     case "refresh":
+                        if (PlayModeScripts.Holding) { Finish(c, false, PlayModeScripts.NotNow(s_Batch.agent)); return; }
                         c.baselineTicks = ConsoleStore.LastCompileTicks;
                         Save();
                         AssetDatabase.Refresh();
                         break;
 
                     case "compile":
+                        if (PlayModeScripts.Holding) { Finish(c, false, PlayModeScripts.NotNow(s_Batch.agent)); return; }
                         c.baselineTicks = ConsoleStore.LastCompileTicks;
                         Save();
                         // "compile all": clean rebuild, so every assembly reports its warnings again.
@@ -359,6 +468,8 @@ namespace UtilityTools.AIConsole
 
                     case "stop":
                         if (!EditorApplication.isPlaying) { Finish(c, true, "not in Play Mode"); return; }
+                        c.baselineTicks = ConsoleStore.LastCompileTicks;
+                        c.compileSeen = PlayModeScripts.ScriptsWait;
                         Save();
                         EditorApplication.isPlaying = false;
                         break;
@@ -466,17 +577,23 @@ namespace UtilityTools.AIConsole
                     return;
 
                 case "play":
-                    if (EditorApplication.isPlaying && !EditorApplication.isCompiling)
-                        Finish(c, true, "mode=play" + Took(elapsed));
+                    if (EditorApplication.isPlaying && (!EditorApplication.isCompiling || PlayModeScripts.Holding))
+                        Finish(c, true, "mode=play" + (PlayModeScripts.ScriptsWait ? "; scripts saved meanwhile load after `stop`" : "") + Took(elapsed));
                     else if (!EditorApplication.isPlayingOrWillChangePlaymode && elapsed > TimeSpan.FromSeconds(3))
-                        Finish(c, false, "Unity did not enter Play Mode — errors under status below");
+                        Finish(c, false, EditorApplication.isCompiling || ConsoleStore.LastCompileTicks > c.startTicks
+                            ? "a script changed while the game started, so Unity stopped it — `play` again (its preference Script Changes While Playing decides this)"
+                            : "Unity did not enter Play Mode — errors under status below");
                     else if (elapsed > TimeSpan.FromMinutes(2))
                         Finish(c, false, "timed out entering Play Mode");
                     return;
 
                 case "stop":
                     if (!EditorApplication.isPlaying && !EditorApplication.isPlayingOrWillChangePlaymode)
-                        Finish(c, true, "mode=edit" + Took(elapsed));
+                    {
+                        if (!c.compileSeen) Finish(c, true, "mode=edit" + Took(elapsed));
+                        else if (HeldScriptsLoaded(c, elapsed)) Finish(c, ConsoleStore.CompileErrorCount == 0, "mode=edit; scripts saved during Play Mode " +
+                            (ConsoleStore.CompileErrorCount == 0 ? "loaded" : "don't compile — listed under status below" + KeyCoordination.CompileErrorOwners(s_Batch.agent)) + Took(elapsed));
+                    }
                     else if (elapsed > TimeSpan.FromMinutes(1))
                         Finish(c, false, "timed out leaving Play Mode");
                     return;
@@ -493,6 +610,13 @@ namespace UtilityTools.AIConsole
                     else Finish(c, false, "interrupted");
                     return;
             }
+        }
+
+        /// <summary>After Play Mode the held scripts compile by themselves; the next command must not run in between.</summary>
+        private static bool HeldScriptsLoaded(Command c, TimeSpan elapsed)
+        {
+            if (EditorApplication.isCompiling || EditorApplication.isUpdating) return elapsed > TimeSpan.FromMinutes(10);
+            return ConsoleStore.LastCompileTicks > c.baselineTicks || elapsed > CompileGrace + CompileGrace;
         }
 
         private static void RunVerb(Command c, IAgentVerb verb, bool starting)
@@ -551,7 +675,8 @@ namespace UtilityTools.AIConsole
             var nowUtc = DateTime.UtcNow;
             var loaded = AgentLease.Load(folder);
             var current = AgentLease.IsActive(loaded, nowUtc) ? loaded : null;
-            string result = AgentLease.Apply(current, s_Batch.agent, c.arg, nowUtc, out var next, out bool ok);
+            bool othersWait = AgentQueue.Pending(folder).Any(p => p.Agent != s_Batch.agent);
+            string result = AgentLease.Apply(current, s_Batch.agent, c.arg, nowUtc, out var next, out bool ok, othersWait);
 
             if (ok && !ReferenceEquals(next, current))
             {
@@ -595,6 +720,7 @@ namespace UtilityTools.AIConsole
             }
 
             c.state = ok ? "done" : "failed";
+            c.endTicks = DateTime.UtcNow.Ticks;
             c.result = KeepOnOneLine(c, result);
             Save();
             WriteResults();
@@ -638,13 +764,13 @@ namespace UtilityTools.AIConsole
         /// <summary>One line per finished batch in history.jsonl, and clean-up of old answers.</summary>
         private static void RecordHistory(Batch batch)
         {
-            int failed = 0;
-            foreach (var c in batch.commands)
-                if (c.state == "failed") failed++;
-
-            string line = "{\"t\":\"" + AIFormat.IsoNow() + "\",\"batch\":" + batch.number +
-                          ",\"agent\":\"" + batch.agent + "\",\"request\":\"" + batch.request.Replace("\"", "'") +
-                          "\",\"commands\":" + batch.commands.Count + ",\"failed\":" + failed + "}";
+            var trace = TraceOf(batch, DateTime.UtcNow.Ticks);
+            UnityActivity.RequestDone(batch.agent, batch.request, CommandsOf(batch), batch.pickedUpTicks, trace.Answered);
+            TraceFile.Request(trace);
+            string line = RequestHistory.Line(batch.number, batch.agent, batch.request, batch.writtenTicks, batch.pickedUpTicks,
+                trace.Answered, batch.commands.Select(c =>
+                    new RequestHistory.Entry(c.text, c.state != "failed", c.startTicks == 0 ? 0 : c.endTicks - c.startTicks)).ToList(),
+                RequestTrace.Sum(trace.Waits), RequestTrace.Sum(trace.Work));
             try
             {
                 AgentQueue.AppendHistory(AIBridge.FullFolder, line);
@@ -655,6 +781,32 @@ namespace UtilityTools.AIConsole
                 WarnOnce(e);
             }
         }
+
+        private static RequestTrace TraceOf(Batch batch, long now)
+        {
+            var known = UnityActivity.Until(now);
+            var trace = new RequestTrace
+            {
+                Number = batch.number, Agent = batch.agent, SessionCode = batch.session, File = batch.request,
+                Written = batch.writtenTicks, PickedUp = batch.pickedUpTicks, Answered = now,
+                PreviousAnswer = batch.previousAnswerTicks, Waits = batch.waits
+            };
+            foreach (var c in batch.commands)
+            {
+                var step = new RequestTrace.Step
+                {
+                    Number = c.n, Text = c.text, Result = c.result, Ok = c.state != "failed",
+                    Started = c.startTicks, Returned = c.returnedTicks, Ended = c.endTicks
+                };
+                if (c.startTicks > 0) step.Parts = RequestTrace.ExplainStep(step, known);
+                trace.Steps.Add(step);
+            }
+
+            trace.ExplainGaps(known);
+            return trace;
+        }
+
+        private static string CommandsOf(Batch batch) => AIFormat.Clip(string.Join("; ", batch.commands.Select(c => c.text)), 200);
 
         // ---------- Files ----------
 

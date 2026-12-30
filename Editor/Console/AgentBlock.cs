@@ -23,7 +23,7 @@ namespace UtilityTools.AIConsole
     internal static class AgentBlock
     {
         /// <summary>Bump when the section's wording changes; installed sections then show as outdated.</summary>
-        internal const int Version = 11;
+        internal const int Version = 13;
 
         internal const string BeginPrefix = "<!-- utilitytools:ai-console:begin";
         internal const string End = "<!-- utilitytools:ai-console:end -->";
@@ -45,7 +45,7 @@ Unity writes its console and compile state to `{f}/`; read it instead of asking 
 - `errors.md` — the full error list with stack frames.
 - `session.jsonl` — every entry; search it (`""id"":812`), never read it whole.
 
-Drive the Editor with your own request file, never a shared one: write `{f}/queue/<agent>_<n>.txt` (write `.tmp`, then rename), one command per line. Pick a unique name and session code once (`ui-4821`, `s7f3k`); use both always. The answer is `{f}/results/<same name>`; done when it starts with `state=done`.
+Drive the Editor with your own request file, never a shared one: write `{f}/queue/<agent>_<n>.txt` (write `.tmp`, then rename), one command per line. Pick a unique name and session code once (`ui-4821`, `s7f3k`); use both always. The answer is `{f}/results/<same name>`; done when it starts with `state=done`. `state=waiting`: in line; never send it twice.
 
 ```
 f={f}; r=ui-4821_$(date +%s).txt; printf 'session s7f3k\nrefresh\n' > $f/queue/$r.tmp && mv $f/queue/$r.tmp $f/queue/$r; for i in $(seq 600); do grep -q '^state=done' $f/results/$r 2>/dev/null && break; grep -q '^state=blocked' $f/status.txt && break; sleep 0.2; done; cat $f/results/$r 2>/dev/null; grep -h '^state=b' $f/status.txt
@@ -54,12 +54,16 @@ f={f}; r=ui-4821_$(date +%s).txt; printf 'session s7f3k\nrefresh\n' > $f/queue/$
 Commands: `refresh` (import+compile) · `compile` · `clear` · `play` · `stop` · `wait <s>` · `ask <text>` · `run [<id>]` · `test editmode|playmode` · `screenshot` · `inspect <path>` · `claim` · `release` · `changes <file>` · `help` (all). Several per file save round trips.
 
 - Start with `hello <your task>` (who does what, and earlier sessions' notes); `{f}/agents.md` shows everyone; `tell <agent|all> <text>` messages them; before you stop, `handover <done; left>`.
-- Multi-step work (play → test → stop): `lease take <minutes> <task>` first (max 15), `lease release` after.
+- Multi-step work (play → test → stop): `lease take <minutes> <task>` first, in the same request (max 15), `lease release` after.
 - Before changing a scene, prefab, prefab part (`file#Path`) or script others may touch: `claim <path> … [for <min>] [why <task>]`; `release` after. `waiting` → repeat the claim every ~10 s. Holding keys, you can't wait for more: release, then claim all at once.
 - Debug loop: edit → `refresh` → fix the errors listed under the answer's status.
 - Need the user? `ask <instruction>` (Done / Can't in the AI Console).
 - `state=blocked`: a Unity dialog stops everything. Tell the user its text and buttons; press one only if they choose it, by writing its label to `{f}/dialog.txt`. `seen=2`+: it keeps returning: suggest the permanent fix (`fix=`), or add a line `remember` to answer it so every time. `busy`: Unity is working; wait. `closed`: ask the user to open Unity.
 - Logging, tags, every command: `{f}/AI-README.md`.
+
+## Reading project docs
+
+Read only what the task needs. For an `.md` over ~10 KB, list its headings (`grep -n '^#' <file>`), then read just the matching sections (`sed -n '40,90p' <file>`). A rule that says to read a doc first means the same: its general rules plus the sections for your job (UI rules: text, bars, …). Read it whole only when the doc itself is the task.
 " + End + "\n");
         }
 

@@ -40,8 +40,24 @@ namespace UtilityTools.Tests
         [Test]
         public void Build_StaysWithinTheTokenBudget()
         {
-            // Every agent session pays for this section. ~4 characters per token: keep it under ~700 tokens.
-            Assert.Less(Block.Length, 2800, "the managed section grew; move detail to AI-README.md instead");
+            // Every agent session pays for this section. ~4 characters per token: keep it under ~800 tokens.
+            Assert.Less(Block.Length, 3250, "the managed section grew; move detail to AI-README.md instead");
+        }
+
+        [Test]
+        public void Build_TellsAgentsToReadOnlyTheSectionsTheyNeed()
+        {
+            StringAssert.Contains("## Reading project docs", Block);
+            StringAssert.Contains("list its headings (`grep -n '^#' <file>`)", Block);
+            StringAssert.Contains("its general rules plus the sections for your job", Block);
+        }
+
+        [Test]
+        public void Readme_HasHeadings_SoAgentsCanReadOneSection()
+        {
+            string readme = AIFormat.Readme("Logs/AIConsole").Replace("\r\n", "\n");
+            foreach (string title in new[] { "Driving the Editor", "Several agents", "Agents board", "Editor lease", "Logging in new code", "Keys", "When Unity stops answering" })
+                StringAssert.Contains("\n## " + title, readme);
         }
 
         [Test]

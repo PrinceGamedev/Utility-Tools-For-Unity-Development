@@ -43,6 +43,13 @@ namespace UtilityTools.AIConsole
         private static volatile bool s_AllowAnswers;
         private static volatile DialogRule[] s_Rules = new DialogRule[0]; // a copy; the settings object is main-thread only
         private static volatile bool s_StatusOverwritten;
+        private static volatile string s_Build = "";
+
+        /// <summary>Set by <see cref="AICommands"/> around each call into Unity: a dialog that opens inside one was caused by an agent.</summary>
+        internal static volatile bool AgentWorks;
+
+        /// <summary>A build begins; before the project's own build steps, which may ask something.</summary>
+        internal static void BuildStarts(bool development) => s_Build = development ? "development" : "release";
         private static readonly int s_ProcessId;
         private static double s_NextSettingsRead;
 
@@ -65,6 +72,7 @@ namespace UtilityTools.AIConsole
             Interlocked.Exchange(ref s_LastTickUtcTicks, DateTime.UtcNow.Ticks);
             ReadSettings();
 
+            UnityActivity.EnsureReady();
             EditorApplication.update += OnUpdate;
             AssemblyReloadEvents.beforeAssemblyReload += Stop; // the next domain starts its own thread
             EditorApplication.quitting += Stop;
@@ -86,6 +94,7 @@ namespace UtilityTools.AIConsole
             while (s_ToLog.TryDequeue(out string message)) UnityEngine.Debug.Log("[AI Console] " + message);
             SaveNewRules();
 
+            if (s_Build.Length > 0 && !BuildPipeline.isBuildingPlayer) s_Build = ""; // also after a build that failed
             double now = EditorApplication.timeSinceStartup;
             if (now < s_NextSettingsRead) return;
             s_NextSettingsRead = now + 1;
@@ -101,7 +110,7 @@ namespace UtilityTools.AIConsole
             s_AllowAnswers = settings.aiAllowDialogAnswers;
             s_Rules = settings.dialogRules
                 .Where(r => r != null)
-                .Select(r => new DialogRule { title = r.title, textStartsWith = r.textStartsWith, button = r.button })
+                .Select(r => new DialogRule { title = r.title, textStartsWith = r.textStartsWith, button = r.button, agentOnly = r.agentOnly, build = r.build })
                 .ToArray();
         }
 
@@ -171,7 +180,7 @@ namespace UtilityTools.AIConsole
             OpenDialog dialog = NativeDialogs.FindOpen(s_ProcessId);
             if (IsProgress(dialog))
             {
-                // Unity's own progress window ("Hold on…", "Importing assets"): it has no buttons and closes by itself.
+                // Unity's own progress window ("Hold on…", "Compiling Scripts"): it closes by itself.
                 // That is busy, not blocked: nobody has to answer it, and agents should keep waiting.
                 WriteIfChanged(folder, "progress:" + dialog.Title, FormatBusy(still, now, dialog.Title + ": " + dialog.Text), now);
                 return;
@@ -182,6 +191,7 @@ namespace UtilityTools.AIConsole
             string fix = null;
             if (dialog != null)
             {
+                UnityActivity.DialogOpen(now, $"title={Quote(dialog.Title)} text={Quote(dialog.Text)} buttons={Quote(string.Join("|", dialog.Buttons))}");
                 NoteSeen(folder, dialog);
                 if (TryRememberedAnswer(folder, dialog)) return;
                 if (TryAnswer(folder, dialog)) return;
@@ -191,12 +201,15 @@ namespace UtilityTools.AIConsole
             string kind = dialog == null ? "busy" : "blocked:" + dialog.Title + "|" + dialog.Text;
             string line = dialog == null
                 ? FormatBusy(still, now)
-                : FormatBlocked(dialog.Title, dialog.Text, dialog.Buttons, still, s_AllowAnswers, s_Folder, now, s_Seen, fix);
+                : FormatBlocked(dialog.Title, dialog.Text, dialog.Buttons, still, s_AllowAnswers, s_Folder, now, s_Seen, fix, AgentWorks ? s_Build : "");
             WriteIfChanged(folder, kind, line, now);
         }
 
-        /// <summary>A window of the Editor with no buttons is its progress bar, not a question.</summary>
-        internal static bool IsProgress(OpenDialog dialog) => dialog != null && dialog.Buttons.Count == 0;
+        /// <summary>
+        /// Unity is working, not asking. A window without buttons can't be a question, and one with a progress bar isn't
+        /// one either: "Compiling Scripts" has a Cancel button.
+        /// </summary>
+        internal static bool IsProgress(OpenDialog dialog) => dialog != null && (dialog.HasProgressBar || dialog.Buttons.Count == 0);
 
         private static void WriteIfChanged(string folder, string kind, string line, DateTime now)
         {
@@ -225,13 +238,14 @@ namespace UtilityTools.AIConsole
         private static bool TryRememberedAnswer(string folder, OpenDialog dialog)
         {
             if (dialog.Handle == s_AutoAnswered) return false;
-            var rule = DialogMemory.Match(s_Rules, dialog.Title, dialog.Text, dialog.Buttons);
+            var rule = DialogMemory.Match(s_Rules, dialog.Title, dialog.Text, dialog.Buttons, AgentWorks, s_Build);
             if (rule == null) return false;
 
             s_AutoAnswered = dialog.Handle;
             if (!NativeDialogs.Press(dialog, rule.button)) return false;
 
-            string message = $"Answered the dialog {Quote(dialog.Title)} with {Quote(rule.button)} (a remembered answer; " +
+            UnityActivity.DialogAnswered(Quote(rule.button), "remembered-answer");
+            string message = $"Answered the dialog {Quote(dialog.Title)} with {Quote(rule.button)} (a remembered answer{rule.Scope}; " +
                              $"seen {s_Seen} times; forget it in {RulesLocation}).";
             AIBridge.WriteAtomic(Path.Combine(folder, AnswerResultFile), "auto-" + message + "\n");
             s_ToLog.Enqueue(message);
@@ -258,10 +272,12 @@ namespace UtilityTools.AIConsole
             DialogMemory.ParseAnswer(content, out string label, out bool remember);
             string result = Answer(dialog, label, s_AllowAnswers, NativeDialogs.Press);
             bool pressed = result.StartsWith("pressed", StringComparison.Ordinal);
+            if (pressed) UnityActivity.DialogAnswered(Quote(NativeDialogs.Label(label)), "agent");
             if (pressed && remember)
             {
-                s_RulesToSave.Enqueue(DialogMemory.RuleFor(dialog.Title, dialog.Text, label));
-                result += $"; remembered: this dialog is answered {Quote(NativeDialogs.Label(label))} from now on ({RulesLocation})";
+                var rule = DialogMemory.RuleFor(dialog.Title, dialog.Text, label, AgentWorks, s_Build);
+                s_RulesToSave.Enqueue(rule);
+                result += $"; remembered: this dialog is answered {Quote(rule.button)}{rule.Scope} from now on ({RulesLocation})";
             }
 
             AIBridge.WriteAtomic(Path.Combine(folder, AnswerResultFile), result + "\n");
@@ -284,14 +300,16 @@ namespace UtilityTools.AIConsole
         // ---------- Status lines (pure, tested) ----------
 
         internal static string FormatBlocked(string title, string text, IReadOnlyList<string> buttons, double seconds,
-                                             bool allowAnswers, string folder, DateTime nowUtc, int seen = 1, string fix = null)
+                                             bool allowAnswers, string folder, DateTime nowUtc, int seen = 1, string fix = null, string agentBuild = "")
         {
             string how = buttons.Count == 0
                 ? "ask the user to answer it in Unity"
                 : allowAnswers
                     ? $"tell the user; to press a button they chose, write its label to {folder}/{AnswerFile}"
                     : "tell the user and ask them to click it in Unity";
-            if (seen >= 2)
+            if (agentBuild.Length > 0 && allowAnswers && buttons.Count > 0)
+                how += $"; in the same question ask if you may always give this answer in {agentBuild} builds you start (yes: a second line 'remember'; the user's own builds still ask)";
+            else if (seen >= 2)
                 how += allowAnswers
                     ? "; it keeps coming back: suggest the fix, or if they would rather not, remember their answer (a second line 'remember')"
                     : "; it keeps coming back: suggest the fix, or a remembered answer in Project Settings";

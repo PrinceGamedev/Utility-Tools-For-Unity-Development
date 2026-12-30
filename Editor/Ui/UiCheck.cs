@@ -134,8 +134,10 @@ namespace UtilityTools.Ui
                 if (copy.TryGetComponent(out Canvas own) && source.GetComponentInParent<Canvas>(true) is Canvas from && from.gameObject == source && from.isRootCanvas)
                 {
                     var whole = (RectTransform)copy.transform;      // a root canvas has the size of the screen, and no place of its own
-                    (whole.anchorMin, whole.anchorMax, whole.offsetMin, whole.offsetMax, whole.localScale) = (Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, Vector3.one);
-                    (whole.localPosition, whole.localRotation) = (Vector3.zero, Quaternion.identity);
+                    // In a saved scene its pivot can be in the corner: Unity puts that right only while it draws the canvas.
+                    (whole.pivot, whole.localScale, whole.localRotation) = (Vector2.one / 2f, Vector3.one, Quaternion.identity);
+                    (whole.anchorMin, whole.anchorMax, whole.offsetMin, whole.offsetMax) = (Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+                    whole.anchoredPosition3D = Vector3.zero;
                 }
 
                 Open(copy.transform);

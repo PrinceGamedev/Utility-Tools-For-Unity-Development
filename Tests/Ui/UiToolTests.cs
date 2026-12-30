@@ -100,6 +100,19 @@ namespace UtilityTools.Tests
         }
 
         [Test]
+        public void ACanvasSavedInAScene_IsNotMovedAside()
+        {
+            // Unity saves a screen's canvas with its pivot in the corner and puts it right only while the canvas is drawn.
+            m_Screen.GetComponent<Canvas>().enabled = false;
+            var whole = m_Screen.GetComponent<RectTransform>();
+            (whole.pivot, whole.anchorMin, whole.anchorMax, whole.sizeDelta) = (Vector2.zero, Vector2.zero, Vector2.zero, Vector2.zero);
+            var button = Box("Claim", m_Screen.transform, -100, 0, 400, 140);
+            button.gameObject.AddComponent<Button>();
+            CollectionAssert.IsEmpty(Check(Design));
+            Assert.AreEqual(Vector2.zero, whole.pivot, "only the copy is changed");
+        }
+
+        [Test]
         public void AClosedPopupIsOpenedOnTheCopy_AndNothingIsNeverOk()
         {
             var popup = Box("Popup", m_Screen.transform, 0, 0, 800, 600);

@@ -157,7 +157,7 @@ def write(out, art, font, font_file, pieces, script, logic=""):
         "<title>Preview</title>", "<style>", '@font-face{font-family:Game;src:url("%s")}' % font if font else "",
         read("preview.css"), "</style></head><body>",
         "<script>window.PREVIEW_ART = %s; window.PREVIEW_FONT = %s; window.PREVIEW_LIBRARY = %s; window.PREVIEW_LOGIC = %s;</script>" % (safe(json.dumps(art)), json.dumps(font_file) if font else "false", safe(json.dumps(pieces)), safe(json.dumps(logic))),
-        "<script>", safe(read("preview.js")), "</script>", "<script>", safe(read("library.js")), "</script>", "<script>", safe(read("csharp.js")), safe(read("logic.js")), "</script>",
+        "<script>", safe(read("preview.js")), "</script>", "<script>", safe(read("library.js")), "</script>", "<script>", safe(read("rules.js")), "</script>", "<script>", safe(read("csharp.js")), safe(read("logic.js")), "</script>",
         "<script>", "addEventListener('error', e => { const p = document.createElement('pre'); p.className = 'fail'; p.textContent = e.message + ' (page.js line ' + (e.lineno - PAGE_START) + ')'; document.body.append(p); });", "</script>",
         "<script>", "/*page*/", safe(script.read_text(encoding="utf-8-sig")), "</script></body></html>"])
     page = page.replace("PAGE_START", str(page[:page.index("/*page*/")].count("\n") + 1), 1)

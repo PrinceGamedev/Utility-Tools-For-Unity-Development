@@ -29,11 +29,11 @@ class Records:
         self.lines.append({"type": "user", "timestamp": at(minute), "message": {"content": text}})
         return self
 
-    def call(self, start, end, name, twice=False, **given):
+    def call(self, start, end, name, twice=False, answer="ok", bad=False, **given):
         self.n += 1
         ask = {"type": "assistant", "timestamp": at(start), "message": {"id": f"m{self.n}", "usage": {"input_tokens": 10, "output_tokens": 100},
                "content": [{"type": "tool_use", "id": f"t{self.n}", "name": name, "input": given}]}}
-        answer = {"type": "user", "timestamp": at(end), "message": {"content": [{"type": "tool_result", "tool_use_id": f"t{self.n}", "content": "ok"}]}}
+        answer = {"type": "user", "timestamp": at(end), "message": {"content": [{"type": "tool_result", "tool_use_id": f"t{self.n}", "content": answer, "is_error": bad}]}}
         self.lines += [ask, ask, answer, answer] if twice else [ask, answer]
         return self
 
@@ -137,6 +137,59 @@ class JobTests(unittest.TestCase):
         self.assertIn("without a look into the library", self.run_script("finish.py", code=1))
         r.call(3, 4, "Bash", command="python .claude/library/lib.py best popup-opens").write(self.records / "aaaa1111.jsonl")
         self.assertIn("FINISHED: nothing", self.run_script("finish.py"))
+
+    def test_a_lookup_that_failed_is_none(self):
+        r = Records().person(0, "go").call(1, 2, "Write", file_path="A.cs", content="x.DOScale(1f, .2f)")
+        r.call(3, 4, "Bash", command="for m in button; do python .claude/library/lib.py best $m | head; done", answer="python: can't open file 'D:\\\\x\\\\Mockup\\\\.claude\\\\library\\\\lib.py'").write(self.records / "aaaa1111.jsonl")
+        self.assertIn("without a look into the library", self.run_script("finish.py", code=1))
+        self.assertRegex(self.run_script("job_time.py", "this"), r"library +0\b")
+
+    def test_a_page_is_checked_after_its_last_change(self):
+        r = Records().person(0, "go").call(1, 2, "Write", file_path="Docs/Shop/Mockup/motion.js", content="x")
+        r.write(self.records / "aaaa1111.jsonl")
+        self.assertIn("not checked against the written rules", self.run_script("finish.py", code=1))
+        r.call(3, 4, "Bash", command="python .claude/workflow/preview/film.py check Previews/Win/preview.html").write(self.records / "aaaa1111.jsonl")
+        self.assertIn("FINISHED: nothing", self.run_script("finish.py"))
+        r.call(5, 6, "Edit", file_path="Previews/Win/page.js", old_string="a", new_string="b").write(self.records / "aaaa1111.jsonl")
+        self.assertIn("not checked against", self.run_script("finish.py", code=1))
+
+    # ---------- repeats ----------
+
+    def mark(self, folder, *texts, **more):
+        folder = self.game / folder
+        folder.mkdir(parents=True)
+        rows = [{"id": i, "text": t, "saved": "2026-01-31 23:30:00", "done": True, **more} for i, t in enumerate(texts, 1)]
+        (folder / "comments.json").write_text(json.dumps({"next": 9, "items": rows[:1], "old": rows[1:]}), encoding="utf-8")
+
+    def test_what_repeated_is_told_with_what_ends_it(self):
+        rules = self.game / ".claude/workflow/ui"
+        rules.mkdir()
+        (rules / "layout.md").write_text("- **A line of parts is centred as one piece.**", encoding="utf-8")
+        self.mark("Docs/Shop", "Text Is not centerd", "it is not ceneterd in vertcally")
+        self.mark("Docs/Other", "rays are worst", "glow is too strong")
+        r = Records().person(0, "Lets work on the shop").call(1, 2, "Read", file_path="Docs/Shop/comments.json").person(3, "read").person(5, "read commnets").person(6, "<command-name>x</command-name>")
+        r.person(8, "make a new button").says(9).write(self.records / "aaaa1111.jsonl")
+        Records().person(0, "the text is not aligned").write(self.records / "bbbb2222.jsonl")
+        out = self.run_script("repeats.py")
+        self.assertRegex(out, r"centring and alignment: 2 times in this job, 3 times in 14 days.*\(layout.md\), so it was not followed")
+        self.assertIn("run ui.check", out)
+        self.assertRegex(out, r"asking you to read or to look: 2 times")
+        self.assertNotIn("shine, rays", out, "marks on a page this job did not touch")
+        self.assertNotIn("new button", out)
+        self.assertIn("REPEATED", self.run_script("finish.py"))
+
+    def test_commands_that_repeat(self):
+        r = Records().person(0, "go")
+        for i in range(4):
+            r.call(2 * i + 1, 2 * i + 2, "Bash", command="cd /d/x; python tools/shot.py take", bad=i < 3).call(20 + i, 20 + i, "Bash", command='unity.py send a b "run perflab.build"')
+        r.write(self.records / "aaaa1111.jsonl")
+        out = self.run_script("repeats.py")
+        self.assertIn("`shot.py take` failed 3 times", out)
+        self.assertIn("`run perflab.build` 4 times", out)
+
+    def test_nothing_repeated(self):
+        Records().person(0, "build a shop").says(3).write(self.records / "aaaa1111.jsonl")
+        self.assertIn("nothing repeated", self.run_script("repeats.py"))
 
     def test_what_was_left_in_unity_is_named(self):
         Records().person(0, "go").call(1, 2, "Bash", command="unity.py send ui-4821 s1 play").says(3).write(self.records / "aaaa1111.jsonl")

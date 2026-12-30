@@ -3,7 +3,7 @@
 `L` = `python .claude/library/lib.py`. Pieces (motion, particles, effects, ui) and **chains**: whole animations with their timing and **the ratings people gave them**.
 
 **Always in this order, and stop at the first that fits:**
-1. `L best <about>`: the best chains for this moment, ready to use, and what was tried and not liked. `L index` lists the moments.
+1. `L best <about>`: the best chains for this moment, ready to use, and what was tried and not liked. `L index` lists the moments. `idle` is light and motion that is always on (`best shine`, `rays` and `glow` find it too).
 2. Combine pieces: `L index motion` (or effects, particles, ui), then `L show <the one or two you use>`.
 3. Only what no piece does: your own `s.move` or recipe.
 Never open the library's files.
@@ -25,7 +25,8 @@ Never open the library's files.
 Two pieces at the same time must change different things: `pop-in` and `punch` both change `scale`, so one waits for the other's `end`. A game's own strength (calm, bouncy) is in its `game-rules.md` and wins.
 
 ## Learn: after every answer of the person, without asking
-`L learn <folder>/preview.html "<their answer>"`: the answer from the page's button, or lines like `A: 4/5, too slow`. The page needs `about: "<moment>"`. It keeps every rated version as a chain, ranks it, says what a change made better or
+`L learn <folder>/preview.html "<their answer>"`: **their own words are enough** ("I really like the C animation but the stars …", "build A", "the others are not good"), or what Send gave. It says how it understood them; wrong → run it again with `A: 2/5, their words`. The page needs `about: "<moment>"`.
+**No page of the kit** (made by hand, or seen in the game): `L remember <about> "<what it was, so that somebody else can build it>" "<their words>"`. `best` shows both what was liked and what was not. It keeps every rated version as a chain, ranks it, says what a change made better or
 worse, and drops the weak ones but remembers what they were. Nothing to write yourself.
 A new piece that others could use: `L show <near one> --all`, change it, `L add <kind> <name> piece.json`.
 

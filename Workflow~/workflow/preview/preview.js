@@ -292,7 +292,7 @@ class Scene {
   finish() {
     let end = 0;
     for (const p of this.parts) {
-      for (const list of Object.values(p.tracks)) for (const k of list) end = Math.max(end, k.at + (k.loop ? k.seconds * 2 : k.seconds));
+      for (const list of Object.values(p.tracks)) for (const k of list) end = Math.max(end, k.at + (k.loop ? Math.min(k.seconds * 2, 8) : k.seconds));      // light that turns for a minute does not make the page a minute long
       for (const c of p.sets) end = Math.max(end, c.at);
       if (p.kind === "text" && p.room) this.fit(p);
     }
@@ -355,7 +355,7 @@ class Scene {
     });
     if (this.config.longest && this.end > this.config.longest + .005) bad.push(`it takes ${round(this.end)} s, longer than ${this.config.longest} s`);
     if (this.bursts.length) { let peak = 0, when = 0; for (let t = 0; t <= this.end; t += .02) { const n = this.bursts.reduce((s, b) => s + b.alive(t), 0); if (n > peak) { peak = n; when = t; } } const most = this.config.mostParticles ?? 300; if (peak > most) bad.push(`${peak} particles alive at ${round(when)} s (limit ${most})`); particles = peak; }
-    return { bad, notes, particles, seconds: round(this.end) };
+    return { bad, notes, particles, seconds: round(this.end), ...this.ruleCheck?.() };
   }
   // The exact numbers for Unity.
   numbers() {
@@ -405,7 +405,8 @@ window.Preview = {
   ease, lerp, clamp, random, Scene, Part, REST,
   async start(config) {
     config = { versions: [{ id: "A", name: "Version A" }], states: [{ id: "normal", name: "Normal" }], moments: [{ id: "open", name: "Open" }], round: 1, code: "PREVIEW", size: [1080, 1920], ...config };
-    config.shapes = [{ id: "design", name: "Design size" }, ...(config.shapes || [])];
+    const wide = config.size[0] > config.size[1], usual = [{ id: "tall", name: "Tall phone", of: [1080, 2640] }, { id: "tablet", name: "Tablet", of: [1536, 2048] }].map(i => wide ? { ...i, of: [...i.of].reverse() } : i);      // every screen is looked at on both, unless the page says shapes: []
+    config.shapes = [{ id: "design", name: "Design size" }, ...(config.shapes || usual)];
     for (const list of ["versions", "states", "moments", "shapes"]) if (!config[list].length || config[list].some(i => !i.id)) return fail(`${list} is empty, or one has no id`);
     for (const list of ["versions", "states", "moments", "shapes"]) if (new Set(config[list].map(i => i.id)).size !== config[list].length) return fail(`${list}: two have the same id`);
     await Promise.all(Object.values(ART).map(a => new Promise(r => { a.image = new Image(); a.image.onload = a.image.onerror = r; a.image.src = a.src; })));
@@ -424,10 +425,10 @@ function answer(config, q) {
   if (q.has("info")) result = { title: config.title, code: config.code, round: config.round, size: config.size, ...Object.fromEntries(["versions", "states", "moments"].map(k => [k, config[k].map(i => i.id)])), shapes: Object.fromEntries(config.shapes.map(s => [s.id, shapeSize(config, s.id)])), ...run(pick(config, q), s => ({ seconds: s.end, problems: s.problems })) };
   else if (q.has("play")) result = Preview.explore(config);
   // One chain per version, from its first state and the moment asked for.
-  else if (q.has("chains")) result = { code: config.code, round: config.round, about: config.about || "", versions: Object.fromEntries(config.versions.map(v => [v.id, { does: v.story || v.name || "", ...(v.from ? { from: v.from } : {}), ...run({ ...pick(config, q), version: v.id }, s => s.recorded()) }])) };
+  else if (q.has("chains")) result = { code: config.code, round: config.round, about: config.about || "", versions: Object.fromEntries(config.versions.map(v => [v.id, { name: v.name || "", does: v.story || v.name || "", ...(v.from ? { from: v.from } : {}), ...run({ ...pick(config, q), version: v.id }, s => s.recorded()) }])) };
   else if (q.has("pictures")) result = run(pick(config, q), s => Object.fromEntries(s.bursts.map(b => b.r.picture).filter(k => picture(k)).map(k => { const p = picture(k), c = document.createElement("canvas"); c.width = p.naturalWidth || p.width; c.height = p.naturalHeight || p.height; c.getContext("2d").drawImage(p, 0, 0); return [k, c.toDataURL("image/png")]; })));
   else if (q.has("numbers")) result = run(pick(config, q), s => ({ code: `${config.code}-${s.choice.version} round ${config.round}`, prefix: `${config.code}-${s.choice.version}` + (config.states.length > 1 ? "-" + s.choice.state : ""), ...s.choice, momentSeconds: undefined, ...s.numbers() }));
-  else { result = []; const only = (list, key) => q.has(key) ? list.filter(i => i.id === pick(config, q)[key]) : list; for (const v of only(config.versions, "version")) for (const st of only(config.states, "state")) for (const m of only(config.moments, "moment")) for (const sh of only(config.shapes, "shape")) result.push({ version: v.id, state: st.id, moment: m.id, shape: sh.id, ...run({ version: v.id, state: st.id, moment: m.id, shape: sh.id, momentSeconds: m.seconds }, s => s.check()) }); }
+  else { result = []; const only = (list, key) => q.has(key) ? list.filter(i => i.id === pick(config, q)[key]) : list; for (const v of only(config.versions, "version")) for (const st of only(config.states, "state")) for (const m of only(config.moments, "moment")) for (const sh of only(config.shapes, "shape")) result.push({ version: v.id, state: st.id, moment: m.id, kind: m.same || m.id, shape: sh.id, ...run({ version: v.id, state: st.id, moment: m.id, shape: sh.id, momentSeconds: m.seconds }, s => s.check()) }); }
   host.remove(); make("pre", "", document.body, JSON.stringify(result)).id = "answer";
 }
 
@@ -506,8 +507,11 @@ function page(config, q) {
     for (const [key, list] of Object.entries(groups)) for (const [id, b] of list) b.setAttribute("aria-pressed", id === choice[key]);
     if (story) story.textContent = config.versions.find(v => v.id === choice.version).story || "";
     if (many) { tiles.forEach(s => s.remove()); grid.textContent = ""; tiles = config.versions.map(v => { const f = make("figure", "", grid), s = new Scene(f, config, { ...choice, version: v.id }, config.tile || 210); make("figcaption", "", f, `${v.id}  ${v.name || ""}`); f.onclick = () => { open({ version: v.id }); scrollTo({ top: 0, behavior: "smooth" }); }; return s; }); }
-    t = 0; rest = 0; playing = true; marks(); show();
+    t = 0; rest = 0; playing = true; marks(); show(); dispatchEvent(new Event("marks-paint"));
   }
+  // For marks.js: what a mark must remember to show the same moment again.
+  window.PREVIEW_MARKS = { screen: () => scene.frame, size: () => [scene.w, scene.h], pause: () => { playing = false; marks(); }, state: () => ({ version: choice.version, state: choice.state, moment: choice.moment, shape: choice.shape, t: round(Math.min(t, scene.end)) }),
+    restore: it => { const { version, state, moment, shape } = it, change = Object.fromEntries(Object.entries({ version, state, moment, shape }).filter(([k, v]) => config[k + "s"].some(i => i.id === v))); open(change); playing = false; t = it.t ?? 0; show(); marks(); }, answer: () => /nothing rated/.test(text.textContent) ? "" : text.textContent };
   const longest = () => Math.max(scene.end, ...tiles.map(s => s.end));
   function show() { scene.seek(Math.min(t, scene.end)); for (const s of tiles) s.seek(Math.min(t, s.end)); clock.textContent = Math.min(t, scene.end).toFixed(2) + " / " + scene.end.toFixed(2) + " s"; if (document.activeElement !== scrub || playing) scrub.value = scene.end ? Math.min(t, scene.end) / scene.end * 1000 : 1000; }
   const loops = () => scene.parts.some(p => Object.values(p.tracks).flat().some(k => k.loop));

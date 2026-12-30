@@ -4,7 +4,7 @@ finish.py - the last step of every job. Says FINISHED, or what is still open.
   python .claude/workflow/scripts/finish.py [--session ID]
 
 It looks at this session: commands that still run, Unity left in Play Mode or reserved, agents nobody rated, and motion that was made
-without a look into the library. Each open point says what to do about it. A point that is meant to stay open: say so, and why, to the
+without a look into the library, a page the written rules were not checked on, and marks without an answer. Then it says what repeated (repeats.py). Each open point says what to do about it. A point that is meant to stay open: say so, and why, to the
 person. It changes nothing and stops nothing.
 """
 import datetime
@@ -18,13 +18,16 @@ import sys
 
 sys.dont_write_bytecode = True  # no __pycache__ in the game's repository
 import job_time  # noqa: E402
+import marks  # noqa: E402
+import repeats  # noqa: E402
 
 ROOT = pathlib.Path(job_time.ROOT)
 OLD = 5  # minutes: a younger command is probably still wanted
 SHELLS = r"(bash|sh|zsh|pwsh|powershell)(\.exe)?"
 MOTION = re.compile(r"\bDO(Scale|Fade|Move\w*|Anchor\w*|Punch\w*|Shake\w*|Rotate|Color|Local\w+|Jump\w*|Size\w*)\(|DOTween\.(Sequence|To)|MotionPlayer")
 WRITES = re.compile(r"<<|cat >|write\(|write_text|sed -i|Set-Content")
-LIBRARY = re.compile(r"lib\.py\W+(best|show|index)")
+PAGE = re.compile(r"(?i)page\.js|(mock-?ups?|previews?)[\\/][^\"' ]*\.(js|html)")
+CHECKED = re.compile(r"film\.py[\"' ]+check")
 
 
 def processes():
@@ -124,6 +127,23 @@ def wrote_motion(calls):
     return any((c["name"] in ("Edit", "Write") or WRITES.search(json.dumps(c["in"]))) and MOTION.search(json.dumps(c["in"])) for c in calls)
 
 
+def unchecked_page(calls):
+    """A page that was changed after its last check, or never checked."""
+    wrote = [c["t"] for c in calls if (c["name"] in ("Edit", "Write") and PAGE.search(str(c["in"].get("file_path", "")))) or (c["name"] in ("Bash", "PowerShell") and WRITES.search(json.dumps(c["in"])) and PAGE.search(json.dumps(c["in"])))]
+    checks = [c["end"] for c in calls if c["end"] and CHECKED.search(json.dumps(c["in"]))]
+    return bool(wrote) and max(wrote) > max(checks, default=0)
+
+
+def open_marks():
+    count = 0
+    for file in marks.project_marks():
+        try:
+            count += sum(not i.get("done") for i in json.loads(file.read_text(encoding="utf-8-sig")).get("items", []))
+        except (ValueError, OSError, AttributeError):
+            pass
+    return count
+
+
 def main():
     sys.stdout.reconfigure(encoding="utf-8")
     if "-h" in sys.argv or "--help" in sys.argv:
@@ -143,12 +163,19 @@ def main():
     began = datetime.datetime.fromtimestamp(min((t for r in records for t, _ in r["marks"]), default=0), datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
     points = running_commands() + unity(names) + unrated(metas, began)
-    if wrote_motion(calls) and not LIBRARY.search(text):
+    if unchecked_page(calls):
+        points.append("a page was changed and not checked against the written rules since → `python .claude/workflow/preview/film.py check <page>`, and fix what it finds")
+    if "marks.py" in text and open_marks():
+        points.append(f"{open_marks()} marks have no answer → `python .claude/workflow/scripts/marks.py list`, then `marks.py answer` for each")
+    if wrote_motion(calls) and not job_time.looked_up(calls):
         points.append("motion was made without a look into the library → `python .claude/library/lib.py best <moment>`: is a known one better? Then use it. Tell the person what you compared.")
     for i, point in enumerate(points, 1):
         print(f"{i}. {point}")
     main_time = job_time.split(records[0], [t for r in records[1:] for t, _ in r["marks"]])
     print(f"Time so far: {sum(main_time.values()) - main_time['person']} min of work, {main_time['person']} min waiting for the person, {len(files)} agents. More: job_time.py this")
+    again, _ = repeats.report([found[0], *files])
+    if again:
+        print("REPEATED. Tell the person, and suggest what ends it:\n" + "\n".join(f"  - {what}\n    → {ends}" for what, ends in again[:4]))
     print(f"NOT FINISHED: {len(points)} open" if points else "FINISHED: nothing left open")
     return int(bool(points))
 

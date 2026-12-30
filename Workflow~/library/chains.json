@@ -1,4 +1,15 @@
 {
+ "bag-calls": {
+  "about": "calls",
+  "does": "The gems of a pack hop and spin one after another, and its bag springs up at the same moment.",
+  "roles": {"bag": "optional: the bag, chest or gift", "gems": "several single gems or coins, one after the other"},
+  "steps": [
+   {"use": "spring-sway", "on": "bag", "at": "start"},
+   {"use": "hop-spin", "on": "gems", "at": "start", "with": {"delay": 0.2}}
+  ],
+  "wrong_when": ["packs play at the same time: one after another, each about every 25 s"],
+  "proof": "accepted in a game"
+ },
  "button-pressed": {
   "about": "button",
   "does": "Gives in, comes back, a glint runs over it.",
@@ -9,6 +20,17 @@
   ],
   "wrong_when": ["the action waits for the end: act at press.hit"],
   "proof": "checked in the preview only"
+ },
+ "light-behind-item": {
+  "about": "idle",
+  "does": "Always-on light behind something worth buying: a gold glow breathes, soft white rays turn slowly over it.",
+  "roles": {"glow": "a soft gold glow, clear at its edge, behind the item", "rays": "optional: soft white rays between the glow and the item"},
+  "steps": [
+   {"use": "glow-breathes", "on": "glow", "at": "start"},
+   {"use": "rays-turn", "on": "rays", "at": "start"}
+  ],
+  "wrong_when": ["the item moves and its light does not: one group"],
+  "proof": "accepted in a game"
  },
  "popup-closes": {
   "about": "popup-closes",

@@ -70,7 +70,7 @@ A test that fails only sometimes is a real problem. Run it 5 times, report how o
 - Log a moving part's position per frame when something "jumps". Numbers show what the eye guesses at.
 
 ## The end
-`python .claude/workflow/scripts/finish.py` is the last step of every job: commands that still run, Unity left reserved, agents nobody rated, motion made without the library. **Say "done" only after FINISHED.** What stays open on
+`python .claude/workflow/scripts/finish.py` is the last step of every job: commands that still run, Unity left reserved, agents nobody rated, motion made without the library, a page not checked against the rules, marks without an answer. It also says what repeated: tell the person, with what would end it. **Say "done" only after FINISHED.** What stays open on
 purpose goes in the answer.
 
 ## Time

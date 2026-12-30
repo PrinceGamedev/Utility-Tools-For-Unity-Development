@@ -49,6 +49,9 @@ Each dialog is counted across sessions (`seen=3` in the status, stored in `dialo
 
   From then on Unity gives that answer by itself, every time, and logs it in the Console. This works even with
   agent answering switched off, because it's your own saved choice.
+- **Builds are kept apart.** An answer given while an agent's command runs counts only for commands of agents, and one given during a build only for that kind of build: "Development" for an agent's
+  development builds never decides its release build, nor a build you start by hand. Those still ask. In an agent's build the agent offers this the first time.
+- Agents press and remember with one command: `python .claude/workflow/scripts/unity.py answer "Development" --remember`.
 - Remembered answers are listed in **Project Settings › Utility Tools › AI Console › Remembered dialog answers**.
   **Forget** brings the question back. They're saved in the project settings, so the whole team shares them.
 - Only that exact dialog is answered; any other dialog is still reported.

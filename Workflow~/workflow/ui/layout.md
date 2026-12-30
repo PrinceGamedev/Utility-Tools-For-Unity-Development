@@ -13,6 +13,9 @@
 - **A number on a picture is centred on the part it sits in**, measured in that picture. Never another screen's offsets scaled.
 - **Copy the look and scale of the design, not its mistakes.**
 
+**Checked by itself:** `run ui.check` (AI Console), with nothing for all open canvases, or with a prefab's path or an object's name. It finds what sits a little off the middle and what leaves the screen, on the design size, a tall phone and a
+tablet. Run it before the person looks. Something is meant to be off? One line in `.claude/workflow/ui-check-ok.txt`: `<the part's path>: <why>`.
+
 ## Sizes that change
 - **Anything holding a changing value is sized by its content** and stays centred. Check 1, 2 and 3 digits and the longest text.
 - **Keep about 10 px clear** between a text's outline and what is beside it.

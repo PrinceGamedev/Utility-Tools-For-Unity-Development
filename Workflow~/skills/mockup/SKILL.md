@@ -20,7 +20,7 @@ Result: one page with 3 different designs (or as many as the person asked for) t
    Does it do more than open and close? Write its logic as one C# file now (`preview/logic.md`): the page runs it, and Unity uses the same file. It stays out of `Assets/` until the pick, so Unity compiles nothing meanwhile.
 6. **Look** (`check`, `play`, `sheet`, `--crop`): every version, every state, every screen shape. Compare lettering, boxes and buttons with the picture of the newest finished screen
    (`project.md`), enlarged. No picture → take one first (AI Console `screenshot game`), or say that nothing was compared.
-7. **Show it.** Three lines at most: what differs, which one you would take and why, which art is a stand-in. The person rates on the page and pastes the answer.
+7. **Show it** with `marks.py show`, and `marks.py wait` in the background (`preview/README.md`, "Showing it"). Three lines at most: what differs, which one you would take and why, which art is a stand-in. The person rates and marks on the page and presses Send.
 8. **Next round** until one is picked. After every answer: `lib.py learn` (`library.md`), and `picks.md`. Mixes ("A with C's button") are a new version, not a guess in Unity.
 9. **Build it,** when they say yes: `preview/into-unity.md`. One command makes the prefab with every state and motion, one compares it with the page. Then only the game's script: real values, what the
    buttons do, sounds, focus, the back key. Stand-in art is listed; ask for the real one.

@@ -109,8 +109,32 @@ class UnityTests(unittest.TestCase):
     def test_a_dialog_ends_the_wait_and_takes_the_request_back(self):
         self.unity.deaf = True
         self.unity.status('state=blocked for=9s dialog="Save?" buttons="Yes|No"')
-        self.assertIn('buttons="Yes|No"', self.call("send", "ui-1", "s1", "refresh", code=2))
+        out = self.call("send", "ui-1", "s1", "refresh", code=2)
+        self.assertIn("Buttons: Yes | No", out)
+        self.assertIn("They must click it in Unity", out, "answers are off in this project")
         self.assertEqual([], list((self.unity.folder / "queue").iterdir()))
+
+    def test_a_dialog_that_comes_back_offers_to_remember_and_its_answer_is_one_command(self):
+        self.unity.deaf = True
+        self.assertIn("no dialog is open", self.call("answer", "Development", code=1))
+        self.unity.status('state=blocked for=44s seen=8 dialog="Build Checklist" text="Which panel?" buttons="Development|Release" answer="tell the user; to press a button they chose, write its label to x/dialog.txt; it keeps coming back"')
+        out = self.call("send", "ui-1", "s1", "run perflab.build", code=2)
+        for part in ('"Build Checklist": Which panel?', "It came 8 times", "Never choose for them", "--remember"):
+            self.assertIn(part, out)
+        taken = []
+
+        def watchdog():
+            file = self.unity.folder / "dialog.txt"
+            while not file.exists():
+                time.sleep(.02)
+            taken.append(file.read_text(encoding="utf-8"))
+            file.unlink()
+            (self.unity.folder / "dialog-result.txt").write_text('pressed "Development" in dialog="Build Checklist"\n')
+        thread = threading.Thread(target=watchdog, daemon=True)
+        thread.start()
+        self.assertIn("pressed", self.call("answer", "Development", "--remember"))
+        thread.join(5)
+        self.assertEqual(["Development\nremember\n"], taken)
 
     def test_silence_ends_the_wait(self):
         self.unity.deaf = True

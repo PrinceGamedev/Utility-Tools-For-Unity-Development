@@ -15,7 +15,7 @@ from PIL import Image
 
 KIT = pathlib.Path(__file__).resolve().parents[1] / "Workflow~"
 TOOLS = KIT / "workflow/preview"
-PAGE = """Preview.start({ title: "t", code: "T", size: [400, 800], background: "#203050",
+PAGE = """Preview.start({ title: "t", code: "T", size: [400, 800], shapes: [], background: "#203050",
   versions: [{ id: "A", name: "a" }, { id: "B", name: "b" }],
   build(s, { version }) { BODY } });"""
 
@@ -314,7 +314,7 @@ class PreviewTests(unittest.TestCase):
 
     def test_screen_shapes_follow_the_canvas_scaler(self):
         for match, expected in ((0, [400, 400]), (1, [800, 800])):
-            self.build("", page=PAGE.replace("size: [400, 800]", 'size: [400, 800], match: %d, shapes: [{ id: "wide", of: [800, 800] }]' % match))
+            self.build("", page=PAGE.replace("size: [400, 800], shapes: []", 'size: [400, 800], match: %d, shapes: [{ id: "wide", of: [800, 800] }]' % match))
             self.assertEqual(expected, json.loads(self.tool("film.py", "info", self.page))["shapes"]["wide"])
 
     def test_one_time_puts_the_states_beside_each_other_and_the_longest_sets_the_length(self):

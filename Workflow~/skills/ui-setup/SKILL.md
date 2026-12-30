@@ -26,7 +26,7 @@ yourself, compare in numbers, and only then show it.
 3. **Measure** every place, size, font size and colour with the script below. Write the numbers down; they are the builder's brief.
 4. **Build with an Editor script**, not by hand, so a fix is a rerun. It has an `[AgentCommand]`, reuses the shared parts, and gives
    the same result each time it runs. A rebuild must keep what other tools added to the screen.
-5. **Look.** `refresh`, `run <builder>`, then take a picture (AI Console `screenshot game`; it needs a Game view at the design's size, so
+5. **Look.** `refresh`, `run <builder>`, `run ui.check <name>` (centring, tablet), then take a picture (AI Console `screenshot game`; it needs a Game view at the design's size, so
    `ask` for that once). Compare numbers first, then enlarged pairs. Fix and repeat, within the limits in `team.md` section 4.
 6. **Every state and shape** from `testing.md`, "Screens". Real taps in Play Mode.
 7. **Motion** (`ui/motion.md`), after the still picture matches. For every opening, press and reward: `lib.py best <moment>` first (the index).

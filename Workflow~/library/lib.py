@@ -3,7 +3,8 @@
   python .claude/library/lib.py index [motion|particles|effects|ui|chains]   one line each; chains are ranked, the best first
   python .claude/library/lib.py best <about>                                 the best chains for one moment, ready to use, and what to avoid
   python .claude/library/lib.py show pop-in land ... [--all]                 what they do and their settings; --all also how they are made
-  python .claude/library/lib.py learn <preview.html> "<the person's answer>" keeps every rated version as a chain with its rating
+  python .claude/library/lib.py learn <preview.html> "<the person's answer>" keeps every version they spoke about as a chain with its rating; plain words are enough
+  python .claude/library/lib.py remember <about> "<what it was>" "<their words>"   the same for what no kit page shows: made by hand, or seen in the game
   python .claude/library/lib.py add <kind> <name> <piece.json>               keeps a new or better piece
   python .claude/library/lib.py check                                        is everything complete and usable?
   python .claude/library/lib.py merge <learned.json>                         only in Utility Tools itself: takes in what a project learned
@@ -26,13 +27,22 @@ KINDS = {
     "effects": ("particles combined", ("like", "does", "settings", "layers", "wrong_when", "proof")),
     "ui": ("looks, places and arrangements", ("for", "does", "settings", "in_unity", "wrong_when", "proof")),
     "chains": ("whole animations: pieces joined, with their timing", ("about", "does", "roles", "steps"))}
-ABOUT = ("popup-opens", "popup-closes", "screen-changes", "button", "reward-appears", "reward-flies", "number-counts", "lands", "breaks", "line-clears", "hit", "wrong", "wins", "loses", "unlocks", "calls", "moves")
-HAPPENS = ("before", "appears", "moves", "lands", "gets hit", "calls", "counts", "leaves")
+ABOUT = ("popup-opens", "popup-closes", "screen-changes", "button", "reward-appears", "reward-flies", "number-counts", "lands", "breaks", "line-clears", "hit", "wrong", "wins", "loses", "unlocks", "calls", "moves", "idle")
+HAPPENS = ("before", "appears", "moves", "lands", "gets hit", "calls", "counts", "leaves", "rests")
 MOVES = {"x", "y", "scale", "scaleX", "scaleY", "turn", "alpha", "fill", "flash", "lift", "count"}
 EASES = {"Linear", *(w + n for w in ("In", "Out", "InOut") for n in ("Sine", "Quad", "Cubic", "Quart", "Expo", "Circ", "Back")), "OutElastic", "OutBounce"}
 RECIPE = {"picture", "count", "over", "shape", "radius", "width", "height", "angle", "spread", "life", "speed", "size", "gravity", "drag", "turn", "spin", "colours", "alpha", "fadeIn", "fadeOut", "grow", "light", "along"}
 FUNCTIONS = {"min", "max", "round", "abs", "dark", "light"}
 KEEP, WEAK = 6, 2.6  # so many chains for one moment, and from which score down one is dropped
+NOTES = 8  # so many liked and not liked things in words, for one moment
+SAME = {"shine": "idle", "rays": "idle", "glow": "idle", "light": "idle", "always": "idle", "reward": "reward-appears", "level-up": "unlocks", "popup": "popup-opens", "open": "popup-opens", "close": "popup-closes", "tap": "button", "press": "button"}
+
+# How people say it, also with typing mistakes. Checked in this order: "not good" must not count as "good".
+BAD = r"(?:do ?n.?t|does ?n.?t|did ?n.?t|dnt|not|never|no)\s+(?:\w+\s+){0,2}(?:like|want|need(?:ed)?|good|great|nice|match(?:es|ing)?|fan|work)|wo ?n.?t match|worst|worse|\bbad\b|ugly|weird|wierd|cheap|boring|jerky|hate|hurts?|muddy|remove|reject\w*|\btoo?\s+(?:\w+\s+)?(?:much|many|high|low|fast|slow|soft|hard|flashy|big|small|bright|attr\w+|simple)|laggy|cut off"
+WORST = r"worst|hate|ugly|reject\w*"
+GOOD = r"(?<!looks )(?<!look )(?<!feels )\blike(?:d|s)?\b(?! (?:a|an|we|in|this|that|it is)\b)|love|great|gerst|\bgood\b|\bnice\b|best|better|perfect|awesome|amazing|craz+y|beautiful|\byes\b"
+BEST = r"love|best|the most|perfect|awesome|amazing|craz+y"
+PICK = r"\bpick(?:ed)?\b|go with|\btake\b|\bbuild\b|choose|chose|\bfinal\b|\buse\b"
 
 
 def stop(text):
@@ -47,11 +57,11 @@ def read(path, empty):
 
 
 def learned():
-    return read(LEARNED, {"project": uuid.uuid4().hex[:6], "pieces": {}, "chains": {}, "ratings": [], "avoid": []})
+    return read(LEARNED, {"project": uuid.uuid4().hex[:6], "pieces": {}, "chains": {}, "ratings": [], "avoid": [], "liked": []})
 
 
 def shipped():
-    return {**{kind: read(HERE / f"{kind}.json", {}) for kind in KINDS}, "dropped": [], **read(HERE / "ratings.json", {"ratings": [], "avoid": []})}
+    return {**{kind: read(HERE / f"{kind}.json", {}) for kind in KINDS}, "dropped": [], "liked": [], **read(HERE / "ratings.json", {"ratings": [], "avoid": []})}
 
 
 def everything():
@@ -61,7 +71,8 @@ def everything():
         base[kind] = {**base[kind], **(own["chains"] if kind == "chains" else own["pieces"].get(kind, {}))}
     known = {r["id"] for r in base["ratings"]}
     base["ratings"] = base["ratings"] + [r for r in own["ratings"] if r["id"] not in known]
-    base["avoid"] = base["avoid"] + [a for a in own["avoid"] if a not in base["avoid"]]
+    for words in ("avoid", "liked"):
+        base[words] = base[words] + [a for a in own.get(words, []) if a not in base[words]]
     return base
 
 
@@ -102,6 +113,9 @@ def standing(name, found):
 def drop_weak(data, found):
     """Takes the weak chains out of data and keeps one line about each, so nobody tries them again."""
     for about in ABOUT:
+        for words in ("avoid", "liked"):
+            for old in [a for a in data.get(words, []) if a["about"] == about][:-NOTES]:
+                data[words].remove(old)
         order = ranked(found, about)
         for place, name in enumerate(order):
             s, n, _ = score(name, found["ratings"])
@@ -112,9 +126,6 @@ def drop_weak(data, found):
                 del data["chains"][name]
                 data.setdefault("dropped", []).append(name)
                 found["chains"].pop(name, None)
-        same = [a for a in data["avoid"] if a["about"] == about]
-        for old in same[:-5]:
-            data["avoid"].remove(old)
 
 
 # ---------------------------------------------------------------- looking up
@@ -171,10 +182,16 @@ def index(args):
             print(line(kind, name, found[kind][name], found))
 
 
+def moment(word):
+    word = SAME.get(word.lower(), word.lower())
+    if word not in ABOUT:
+        stop(f"about is one of: {', '.join(ABOUT)} (idle = light and motion that is always on: shine, rays, glow)")
+    return word
+
+
 def best(args):
     found = everything()
-    if args.about not in ABOUT:
-        stop(f"about is one of: {', '.join(ABOUT)}")
+    args.about = moment(args.about)
     names = ranked(found, args.about)[:args.count]
     if not names:
         print(f"no chain about {args.about} yet. Combine pieces: index motion, index effects")
@@ -182,7 +199,9 @@ def best(args):
         c = found["chains"][name]
         print(f"## {name}: {standing(name, found)}\n{c['does']}\nuse: s.chain(\"{name}\", {{ {', '.join(c['roles'])} }}, at)")
         print("roles: " + "; ".join(f"{k} = {v}" for k, v in c["roles"].items()) + "\nsteps: " + "; ".join(short(s) for s in c["steps"]) + "\n")
-    bad = [a for a in found["avoid"] if a["about"] == args.about][-5:]
+    good, bad = ([a for a in found[words] if a["about"] == args.about][-NOTES:] for words in ("liked", "avoid"))
+    if good:
+        print("Liked, and not in the library as a chain: " + "; ".join(f"{a['what']} ({a['why']})" for a in good))
     if bad:
         print("Tried and not liked: " + "; ".join(f"{a['tried']} ({a['score']}: {a['why']})" for a in bad))
 
@@ -218,31 +237,111 @@ def save(data):
     LEARNED.write_text(json.dumps(data, indent=1, ensure_ascii=False) + "\n", encoding="utf8", newline="\n")
 
 
-def answers(text):
-    """{version: (stars, pick, note)} from what the page's Copy answer button gives, or a person's own "A: 4/5, too slow"."""
+def feeling(text):
+    """Stars from plain words, or None when they judge nothing."""
+    good, bad = re.search(GOOD, re.sub(BAD, " ", text, flags=re.I), re.I), re.search(BAD, text, re.I)
+    if good and bad:
+        return 3.0
+    if bad:
+        return 1.0 if re.search(WORST, text, re.I) else 2.0
+    if good:
+        return 5.0 if re.search(BEST, text, re.I) else 4.0
+    return None
+
+
+def heard(text, versions):
+    """The same as answers(), from free words. versions: {id: name}. Only what is said clearly counts."""
+    out, order, spoken = {}, list(versions), set()
+    count = {"first": 0, "1st": 0, "second": 1, "2nd": 1, "third": 2, "3rd": 2, "last": len(order) - 1}
+    parts = [p.strip(" ,.;") for p in re.split(r"[\n;.!?]+|,|\s/\s|\bbut\b|\balso\b|\band (?=(?:the )?(?:others?|rest)\b)", text, flags=re.I) if p.strip(" ,.;")]
+
+    def named(part):
+        ids = {v for v in order if re.search(rf"\b(?:version|option|design|number|the|pick|take|build|like|love|with|use|choose)\s+{v}\b", part, re.I) and not (v == "A" and re.search(r"\b(?:the|pick|take|build|like|love|with|use|choose) a\b", part) and not re.search(r"\ba\s*$|version a\b|option a\b|\ba (?:is|was|animation|version|one)\b", part))}
+        ids |= {v for v in order if re.search(rf"(?<![\w'])({v})(?![\w'])" if v not in ("A", "I") else rf"(?<![\w'])({v})(?=\s*$|\s+(?:is|was|looks|please|with)\b)", part)}
+        ids |= {v for v, name in versions.items() for word in re.findall(r"[a-z]{4,}", name.lower()) if word not in ("version", "with", "that", "from", "this") and re.search(rf"\b{word}s?\b", part, re.I)}
+        ids |= {order[n] for word, n in count.items() if n < len(order) and re.search(rf"\bthe {word}\b|\b{word} (?:one|version)\b", part, re.I)}
+        return ids
+    for part in parts:
+        spoken |= named(part)
+    for part in parts:
+        ids = named(part)
+        if re.search(r"\b(?:others?|rest)\b", part, re.I) and not ids:
+            ids = set(order) - spoken
+        elif re.search(r"\b(?:all|both|none)\b", part, re.I) and not ids:
+            ids = set(order)
+        elif not ids and len(order) == 1:
+            ids = set(order)
+        stars, pick = feeling(part), bool(re.search(PICK, part, re.I)) and len(ids) == 1
+        if pick and stars is not None and stars < 3:
+            pick = False
+        for v in ids:
+            if stars is None and not pick:
+                continue
+            before = out.get(v)
+            mine = 5.0 if pick and stars is None else stars
+            out[v] = (min(before[0], mine) if before and not pick else mine, pick or bool(before and before[1]), f"{before[2]}; {part}" if before else part)
+    if len(out) == 1:  # all they said is about it, also the part without its name: "I like C, but the stars …"
+        out = {v: (stars, pick, " ".join(text.split())[:200]) for v, (stars, pick, _) in out.items()}
+    return out
+
+
+def answers(text, versions=None):
+    """{version: (stars, pick, note)} from what the page's button gives, a person's own "A: 4/5, too slow", or their plain words."""
     out = {}
     for m in re.finditer(r"(?m)^\s*([A-Z]{1,2})\s*[:=]\s*(.+)$", text.replace(" | ", "\n")):
         rest, stars, pick = m.group(2), re.search(r"\b([1-5])(?:[.,](\d))?\s*(?:/\s*5|stars?|★)", m.group(2)), re.search(r"\bPICK\b", m.group(2), re.I)
         note = re.sub(r"\bPICK\b|\b[1-5](?:[.,]\d)?\s*(?:/\s*5|stars?|★)", "", rest, flags=re.I).strip(" ,.;-")
-        if stars or pick:
-            out[m.group(1)] = (float(f"{stars.group(1)}.{stars.group(2) or 0}") if stars else 5.0, bool(pick), note)
+        felt = feeling(rest)
+        if stars or pick or felt:
+            out[m.group(1)] = (float(f"{stars.group(1)}.{stars.group(2) or 0}") if stars else 5.0 if pick else felt, bool(pick), note)
+    if versions and not out:
+        out = heard(text, versions)
     return out
 
 
+def anywhere(path):
+    """A path from where the agent is, or from the project's folder."""
+    return path if path.exists() or path.is_absolute() else HERE.parents[1] / path
+
+
+def remember(args):
+    """What was liked or not, in words: for a page made by hand, or something seen in the game."""
+    about, stars = moment(args.about), {"good": 4.0, "bad": 2.0}.get(args.was) or feeling(args.words)
+    if stars is None:
+        stop('their words don\'t say if they liked it. Add --was good or --was bad')
+    if re.search(r"https?:|[\w.]+@[\w.]+|[A-Za-z]:[\\/]|Assets/", args.what + args.words):
+        stop("no links, addresses or paths of a game: say it so that it helps in any game")
+    data = learned()
+    what, why = args.what.strip()[:300], args.words.strip()[:200]
+    for words, key in (("liked", "what"), ("avoid", "tried")):  # a new answer replaces the old one
+        data[words] = [a for a in data.get(words, []) if (a["about"], a[key]) != (about, what)]
+    data["liked"].append({"about": about, "what": what, "why": why}) if stars >= 3 else data["avoid"].append({"about": about, "tried": what, "score": stars, "why": why})
+    save(data)
+    print(f"kept as {'liked' if stars >= 3 else 'not liked'} for {about}: {what}")
+
+
 def learn(args):
-    given = answers(args.answer)
-    if not given:
-        stop('nothing is rated in that answer. It needs lines such as "A: 4/5, too slow" or "C: PICK, 5/5"')
+    args.page = anywhere(args.page)
+    if not args.page.exists():
+        stop(f"{args.page} does not exist")
+    if args.page.is_dir() or "window.PREVIEW_ART" not in args.page.read_text(encoding="utf8", errors="replace"):
+        stop('this page was made by hand, so its motion can\'t be read. Keep what they said about each version in words:\n  lib.py remember <about> "<what it was, so that somebody else can build it>" "<their words>"')
     sys.path.insert(0, str(HERE.parent / "workflow/preview"))
     import film
     made, data = film.ask(args.page, "chains"), learned()
+    given = answers(args.answer, {v: c.get("name", "") for v, c in made["versions"].items()})
+    if not given:
+        stop('nothing is rated in that answer: it is not clear which version they mean, or if they liked it. Ask them, or write what you understood: "A: liked, their words" / "B: not good, their words" / "C: PICK, their words"')
+    for version, (stars, pick, note) in given.items():
+        print(f"understood {version}: {'PICK, ' if pick else ''}{stars:g}/5 from \"{note}\"")
+    print('Not what they meant? Run it again with lines such as "A: 2/5, their words".')
     if made["about"] not in ABOUT:
         stop(f"page.js must say what it is about, so others find it: about: \"...\", one of {', '.join(ABOUT)}")
     named = lambda version: f"{made['code']}-{version}-{data['project']}".lower()
     for version, (stars, pick, note) in given.items():
         if version not in made["versions"]:
             stop(f"the page has no version {version}")
-        chain, name = made["versions"][version], named(version)
+        chain, name = {k: v for k, v in made["versions"][version].items() if k != "name"}, named(version)
         if not chain["steps"]:
             print(f"{version}: nothing moves in it, so there is no chain to keep")
             continue
@@ -291,7 +390,8 @@ def merge(args):
         base[kind].update(pieces)
     base["chains"].update({n: c for n, c in new["chains"].items() if n not in base["dropped"]})  # what was dropped once is not judged again
     base["ratings"] += [r for r in new["ratings"] if r["id"] not in known]
-    base["avoid"] += [a for a in new["avoid"] if a not in base["avoid"]]
+    for words in ("avoid", "liked"):
+        base[words] += [a for a in new.get(words, []) if a not in base[words]]
     wrong = list(problems(base))
     if wrong:
         sys.exit("\n".join("WRONG: " + w for w in wrong))
@@ -319,7 +419,7 @@ def write(base):
     for kind in KINDS:
         (HERE / f"{kind}.json").write_text("{\n" + ",\n".join(f" {one(n)}: {block(base[kind][n])}" for n in sorted(base[kind])) + "\n}\n", encoding="utf8", newline="\n")
     rows = lambda v: "[\n" + ",\n".join("  " + one(x) for x in v) + "\n ]" if v else "[]"
-    (HERE / "ratings.json").write_text(f'{{\n "ratings": {rows(base["ratings"])},\n "avoid": {rows(base["avoid"])},\n "dropped": {one(sorted(set(base["dropped"])))}\n}}\n', encoding="utf8", newline="\n")
+    (HERE / "ratings.json").write_text(f'{{\n "ratings": {rows(base["ratings"])},\n "avoid": {rows(base["avoid"])},\n "liked": {rows(base["liked"])},\n "dropped": {one(sorted(set(base["dropped"])))}\n}}\n', encoding="utf8", newline="\n")
 
 
 # ---------------------------------------------------------------- checking
@@ -445,7 +545,7 @@ def main():
         sys.stdout.reconfigure(encoding="utf8")
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     commands = parser.add_subparsers(dest="command")
-    for name, f in (("index", index), ("best", best), ("show", show), ("learn", learn), ("add", add), ("check", check), ("merge", merge)):
+    for name, f in (("index", index), ("best", best), ("show", show), ("learn", learn), ("remember", remember), ("add", add), ("check", check), ("merge", merge)):
         p = commands.add_parser(name)
         p.set_defaults(run=f)
         if name in ("index", "show"):
@@ -458,6 +558,11 @@ def main():
         if name == "learn":
             p.add_argument("page", type=Path)
             p.add_argument("answer")
+        if name == "remember":
+            p.add_argument("about")
+            p.add_argument("what")
+            p.add_argument("words")
+            p.add_argument("--was", choices=("good", "bad"))
         if name == "add":
             p.add_argument("kind")
             p.add_argument("name")

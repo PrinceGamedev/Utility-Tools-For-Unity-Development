@@ -549,6 +549,8 @@ dialog is open is discarded. Reading dialogs works on Windows; elsewhere `state=
 A dialog that keeps coming back (`seen=2` or more, counted across sessions in `{folder}/dialogs-seen.txt`): suggest
 fixing its cause for good (`fix=""…""` gives the fix for dialogs known to repeat). If the user would rather not, add a
 second line `remember` to dialog.txt (`No` then `remember`): from then on Unity gives that answer by itself and logs it.
+Remembered while your command ran, it counts only for agents' commands, and in a build only for that kind of build
+(development or release). A build the user starts by hand still asks.
 Remembered answers are listed, and can be forgotten, in Project Settings › Utility Tools › AI Console.
 `state=busy` (no dialog, still for 10 s or more): a long import, build or command; wait.
 `state=closed`, or nothing picked up within ~10 s without `blocked`/`busy`: Unity is closed — ask the user to open it.

@@ -93,15 +93,47 @@ def selected(args):
     return {k: getattr(args, k) for k in ("version", "state", "moment", "shape") if getattr(args, k, None)}
 
 
+# For a page that was not made with this kit: words in its code that broke a rule before. It proves nothing, it only says where to look.
+WORDS = {"shine": r"shine|sweep|gloss", "ring": r"ripple|shock ?wave|\bring(s)?\b", "starburst": r"star ?burst|\bstars?\b", "bounce": r"elastic|OutBounce", "moving": r"infinite|setInterval|repeat: ?-1"}
+
+
+def scan(path):
+    text = "\n".join(f.read_text(encoding="utf8", errors="replace") for f in ([path] if path.is_file() else sorted(path.glob("*.js")) + sorted(path.glob("*.html"))))
+    text = re.sub(r"data:[\w/+.;-]+,[\w+/=%-]+", "", text)
+    print("NOT PROVED: this page was not made with the kit, so nothing in it can be measured. Make the next one with build.py.\nWords in its code that point to a rule:")
+    for rule, words in WORDS.items():
+        found = sorted({m.group(0).lower() for m in re.finditer(words, text, re.I)})
+        if found:
+            print(f"  {rule}: {', '.join(found[:6])}")
+    print("Read ui/effects.md and ui/motion.md and go through them one by one before the person sees the page.")
+    sys.exit(1)
+
+
+def same_everywhere(results):
+    """One effect in different kinds of moments: the same burst everywhere was rejected."""
+    where = {}
+    for r in results:
+        for effect in r.get("uses", []):
+            where.setdefault((r["version"], effect), set()).add(r["kind"])
+    for (version, effect), moments in where.items():
+        if len(moments) > 1:
+            name = json.loads(effect[4:])[0] + " particles" if effect.startswith("own ") else effect
+            yield f'{version}: "{name}" plays in {", ".join(sorted(moments))}. Rule: each kind of moment has its own effect (effects.md). One moment in another case, such as many at once? Give it same: "<that moment>"'
+
+
 def check(args):
+    if not args.page.exists():
+        stop(f"{args.page} does not exist. Build it first with build.py.")
+    if args.page.is_dir() or "window.PREVIEW_ART" not in args.page.read_text(encoding="utf8", errors="replace"):
+        scan(args.page)
     results = ask(args.page, "check", selected(args))
-    problems = {}
+    problems = {("rules", text): [text.split(":")[0]] for text in same_everywhere(results)}
     for r in results:
         where = f"{r['version']} / {r['state']} / {r['moment']} / {r['shape']}"
-        for kind in ("bad", "notes"):
-            for text in r[kind]:
+        for kind in ("bad", "rules", "notes"):
+            for text in (x if isinstance(x, str) else x["text"] + f" [{x['rule']}]" for x in r.get(kind, [])):
                 problems.setdefault((kind, text), []).append(where)
-    for kind, title in (("bad", "WRONG"), ("notes", "LOOK AT")):
+    for kind, title in (("bad", "WRONG"), ("rules", "RULES BROKEN"), ("notes", "LOOK AT")):
         found = [(t, w) for (k, t), w in problems.items() if k == kind]
         print(f"{title}: {len(found)}")
         for text, where in found:
@@ -117,7 +149,9 @@ def check(args):
         print("PARTICLES alive at once, at most: " + ", ".join(f"{v} {n}" for v, n in most.items() if n))
     print("LENGTH: " + ", ".join(f"{v} {m} {s} s" for (v, m), s in longest.items()))
     print(f"checked {len(results)} combinations. How it looks and feels is not checked: use sheet.")
-    sys.exit(1 if any(k == "bad" for k, _ in problems) else 0)
+    if any(k == "rules" for k, _ in problems):
+        print('Fix each broken rule before the person sees it. Did they ask for it? Then write their words in page.js: asked: { <rule>: "their words" }')
+    sys.exit(1 if any(k in ("bad", "rules") for k, _ in problems) else 0)
 
 
 def sheet(args):

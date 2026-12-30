@@ -107,7 +107,45 @@ class LibraryTests(unittest.TestCase):
         self.lib("learn", page / "preview.html", "D: 4/5")
         again = json.loads((self.project / "learned.json").read_text(encoding="utf8"))
         self.assertEqual([4.0], [r["stars"] for r in again["ratings"] if r["chain"] == name], "a corrected answer replaces the first")
-        self.assertIn("nothing is rated", self.lib("learn", page / "preview.html", "looks nice", ok=False))
+        self.assertIn("nothing is rated", self.lib("learn", page / "preview.html", "looks nice", ok=False), "nobody can tell which one")
+        text = self.lib("learn", page / "preview.html", "I really like the d animation but the dust")
+        self.assertIn('understood D: 4/5 from "I really like the d animation but the dust"', text)
+        # From another folder, with the path as seen from the project: this failed in a real job, and nothing was learned.
+        r = subprocess.run([sys.executable, "-B", str(self.project / "lib.py"), "learn", "Previews/Drop/preview.html", "A is too slow"], cwd=self.root, capture_output=True, text=True, encoding="utf8", timeout=60)
+        self.assertEqual(0, r.returncode, r.stdout + r.stderr)
+
+    def test_plain_words_are_understood_or_refused(self):
+        sys.path.insert(0, str(KIT / "library"))
+        sys.dont_write_bytecode = True
+        import lib
+        three = {"A": "The road grows", "B": "Confetti", "C": "Petals"}
+        for text, wanted in {
+                "I really like the c animation but the star particle and read commnet": {"C": (4, False)}, "build A": {"A": (5, True)}, "I dont like B. C looks great": {"B": (2, False), "C": (4, False)},
+                "go with the second one, others are not good": {"B": (5, True), "A": (2, False), "C": (2, False)}, "A is good but B is too slow": {"A": (4, False), "B": (2, False)},
+                "i like petals the most it wont match with screen / also others are not good": {"C": (3, False), "A": (2, False), "B": (2, False)}, "C: not good, stars": {"C": (2, False)}, "A: PICK, 5/5": {"A": (5, True)},
+                "looks nice": {}, "Yes, build it": {}, "I like a lot of it": {}, "make a button bigger": {}, "looks like fog": {}}.items():
+            with self.subTest(text):
+                self.assertEqual(wanted, {v: (stars, pick) for v, (stars, pick, _) in lib.answers(text, three).items()})
+
+    def test_words_about_something_without_a_page(self):
+        self.lib("remember", "shine", "rays behind a chest, blue on blue", "it blends with the bg, rays are worst")
+        self.lib("remember", "idle", "white rays over gold", "Crazzy same for energy")
+        text = self.lib("best", "idle")
+        self.assertIn("rays behind a chest, blue on blue (1.0: it blends", text)
+        self.assertIn("white rays over gold (Crazzy same for energy)", text)
+        self.lib("remember", "idle", "white rays over gold", "no, remove it")
+        self.assertNotIn("Crazzy same", self.lib("best", "idle"), "the last answer counts")
+        self.assertIn("don't say if they liked it", self.lib("remember", "idle", "x", "read", ok=False))
+        self.assertIn("no links", self.lib("remember", "idle", "see Assets/Art/x.png", "great", ok=False))
+        hand = self.root / "hand.html"
+        hand.write_text("<script>1</script>", encoding="utf8")
+        self.assertIn("lib.py remember", self.lib("learn", hand, "A: 5/5", ok=False))
+        self.lib("merge", self.project / "learned.json", at=self.package)
+        self.assertIn("blue on blue", self.lib("best", "rays", at=self.package))
+
+    def test_light_that_is_always_on_has_its_place(self):
+        for word in ("idle", "shine", "rays", "glow"):
+            self.assertIn("## light-behind-item", self.lib("best", word))
 
 
 if __name__ == "__main__":

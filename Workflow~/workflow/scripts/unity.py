@@ -7,6 +7,9 @@ unity.py - one wait instead of many: sends work to Unity, or watches a file, and
   until FILE TEXT                              ends when FILE is written after now and has TEXT in it (a regular expression)
   tests AGENT CODE [NAME ...]                  the shared test run: every registered game test, or the named ones, one after another
   tests --list                                 what is registered
+  answer "BUTTON" [--remember]                 presses that button of the dialog Unity shows, once the person chose it.
+                                               --remember: they said it may always be so. Asked while your command runs, it counts only for
+                                               builds that agents start, and only for that kind (development or release)
 
 AGENT and CODE are your AI Console name and session code, such as ui-4821 s7f3k.
 Start it as a background command: you are told when it ends. Never ask in between, never send the same work twice.
@@ -83,7 +86,7 @@ def watch(done, signs, a, meanwhile=None):
         blocked = (blocked or now) if state == "blocked" else None
         closed = (closed or now) if state == "closed" else None
         if blocked and now - blocked > 2:
-            raise Stopped("a Unity dialog waits for an answer. Tell the person its text and buttons:\n" + status[:700])
+            raise Stopped(question(status))
         if closed and now - closed > 30:
             raise Stopped("Unity is closed. Ask the person to open the project.")
         if now - max(began, changed(*signs)) > a.quiet * 60:
@@ -94,6 +97,40 @@ def watch(done, signs, a, meanwhile=None):
             called = now
             meanwhile()
         time.sleep(0.25)
+
+
+def question(status):
+    """What to ask the person about an open dialog, with the offer to remember their answer."""
+    part = lambda name: (re.search(rf'{name}="([^"]*)"', status) or ["", ""])[1]
+    seen, buttons = int((re.search(r"seen=(\d+)", status) or [0, 1])[1]), part("buttons").replace("|", " | ")
+    text = f"a Unity dialog waits for an answer. Ask the person which button: \"{part('dialog')}\": {part('text')}\n  Buttons: {buttons or 'none'}"
+    if part("fix"):
+        text += f"\n  It can be ended for good: {part('fix')}"
+    if "write its label" not in status:
+        return text + "\n  They must click it in Unity: agents may not answer dialogs in this project."
+    if seen > 1 or "builds you start" in status:
+        text += f"\n  It came {seen} times. Ask in the same question: \"May I always answer this so, for what I start?\" Never choose for them."
+    return text + '\n  Then: python .claude/workflow/scripts/unity.py answer "<button>"   (and --remember, if they said always)'
+
+
+def cmd_answer(a):
+    folder = console()
+    if not read(folder / "status.txt").startswith("state=blocked"):
+        print("no dialog is open")
+        return True
+    since = time.time()
+    part = folder / "dialog.txt.tmp"
+    part.write_text(a.button + ("\nremember" if a.remember else "") + "\n", encoding="utf-8", newline="\n")
+    part.replace(folder / "dialog.txt")
+    result = folder / "dialog-result.txt"
+    while time.time() - since < 20:
+        if result.exists() and result.stat().st_mtime >= since - 1 and not (folder / "dialog.txt").exists():
+            text = read(result)
+            print(text.strip())
+            return not text.startswith("pressed")
+        time.sleep(0.2)
+    print("Unity did not take the answer within 20 seconds")
+    return True
 
 
 def drop(agent, code, commands):
@@ -264,11 +301,14 @@ def main():
     u.add_argument("--lines", type=int, default=15)
     t.add_argument("names", nargs="*")
     t.add_argument("--list", action="store_true")
+    r = sub.add_parser("answer")
+    r.add_argument("button")
+    r.add_argument("--remember", action="store_true")
     a = p.parse_args()
     if a.command == "tests" and not a.list and not a.code:
         sys.exit("tests needs your AI Console name and session code")
     try:
-        return int(bool({"send": cmd_send, "until": cmd_until, "tests": cmd_tests}[a.command](a)))
+        return int(bool({"send": cmd_send, "until": cmd_until, "tests": cmd_tests, "answer": cmd_answer}[a.command](a)))
     except Stopped as e:
         print(f"STOPPED: {e}")
         return 2

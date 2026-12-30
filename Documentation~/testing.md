@@ -29,9 +29,11 @@ They have their own tests, outside Unity. Run the ones for what you changed:
 | `python Tests~/…` | Covers |
 |---|---|
 | `test_unity.py` | The one wait and the shared test run, with a pretend Unity |
-| `test_job.py` | `job_time.py` and `finish.py`, with made-up session records |
+| `test_job.py` | `job_time.py`, `finish.py` and `repeats.py`, with made-up session records |
 | `test_team_log.py` | The ratings |
 | `test_index.py` | The index names every command, script and library moment, and stays short |
+| `test_rules.py` | The written rules a page is checked for, with the corrections that led to them |
+| `test_marks.py` | Marks on a page: format, server, Send, answers |
 | `test_ui_tools.py` | `psd.py`, `measure.py`, `scene_diff.py` (needs `numpy`, `pillow`; `opencv-python` for one test) |
 | `test_library.py`, `test_preview.py`, `test_logic.py`, `test_phone.py` | The library, the preview pages, C# logic on the page, the phone check |
 
@@ -53,6 +55,7 @@ They have their own tests, outside Unity. Run the ones for what you changed:
 | `TraceTests` | The trace: waits divided among their causes, Unity's log, the wording and its legend |
 | `TimeReportTests` | The `times` report: totals, loops, slower compiles |
 | `WorkflowInstallerTests` | Installing, updating and removing the agent workflow without touching edited files; the files it ships |
+| `UiToolTests` | `ui.check` on a phone and a tablet, UI Marks, Send (needs Unity UI) |
 | `ButtonEditorTests` | The `[Button]` attribute |
 | `VersioningTests` | Version numbers match across files |
 

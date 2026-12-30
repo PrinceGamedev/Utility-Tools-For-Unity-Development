@@ -45,6 +45,8 @@ shape, give stars, write a note, and press **Copy answer** to paste it in the ch
 
 - **Every frame comes from the time alone.** So the agent can take the same frames you see, without a person or an open browser, and check them.
 - **Mistakes are found before you see it:** jumps, covered or small buttons, text that had to shrink, missing art, too many particles.
+- **The written rules are measured too:** a shine nobody asked for, starbursts and growing rings, outlined stars, one burst for every moment, light with a square edge, an effect over a number, a whole screen that scales in,
+  parts a little off the middle, uneven gaps. On a phone, a tall phone and a tablet. When you asked for something a rule forbids, your words are written into the page and it passes.
 - **Unity builds the pick from its data.** `run ui.build` makes a whole screen as a prefab, with every state and moment; `run motion.build` makes only the motion and effects, for things that exist already. Both are
   played by `MotionPlayer`, which uses the same formulas as the page, down to each particle. No agent writes places, looks or motion in C#; your script only says what happens.
   **DOTween (free or Pro) plays every animation**, so it must be in the project; without it the Console says how to install it. `film.py compare` shows how much Unity differs from the
@@ -56,14 +58,27 @@ It knows the types, so whole numbers divide, round and overflow as in Unity, and
 
 One engine serves every page. A mock-up, a motion or an effect is only a short `page.js` in the project's own folder; the tool puts engine, art and script together into `preview.html`.
 
+## Marking what should change
+
+**On a page:** the agent opens it with `marks.py show`. Press **Mark an area** (or M), drag a box, write beside it, press **Send**. The agent is told at once; you don't type "read" in the chat. Its answer appears beside your mark.
+This works for every page, also one made by hand. The server runs on your computer only and stays up; when it was ended it comes back at the same address.
+
+**In Unity:** **Tools › Utility Tools › UI Marks**. Take a picture of the Game view (F8 while you play, or Ctrl+Shift+M), or switch on **Live** and draw on the running game: that moment is kept with a short clip and the motion of the parts under
+your box. **Send** tells the agent. It needs Unity UI.
+
+Both use one format. The words are kept with the project (`comments.json` beside the page, `.claude/workflow/marks/unity.json`), also those you deleted after they were answered. Unity's pictures are large and stay in `Logs/UiComments/`.
+
+**`run ui.check`** looks at built screens before you do: what sits a little off the middle, measured by the letters and the solid part of a picture, and what leaves the screen on a tall phone or a tablet. It works on copies.
+
 ## The library
 
 `.claude/library/` holds small pieces of motion, particles and UI, and **chains**: whole animations made of them. It comes with the package and is updated with it. Agents ask for the best chain for a moment and use it, so
 nobody thinks up the same thing twice.
 
-- **It learns by itself.** When you rate the versions of a page, every version is kept as a chain with your rating. Chains are ranked; one that was improved says what made it better; weak ones are dropped, with one line about why.
+- **It learns by itself, from your own words.** "I really like the C animation but the stars …" is enough; stars are not needed. The agent says how it understood you. Every version you spoke about is kept as a chain with your rating. Chains are ranked; one that was improved says what made it better; weak ones are dropped, with one line about why.
 - **One file per project:** `.claude/library/learned.json`. Commit it with the game. To share what a game learned, run `python Workflow~/library/lib.py merge <learned.json>` in this package and release it; every project gets it with
   the next update. The same file twice changes nothing.
+- **Also without a page.** `lib.py remember` keeps in words what you liked or rejected on a page made by hand or in the game. Light that is always on (shine, rays, glow) has its own moment, `idle`.
 - **No names, art or paths of a game** are in it; times count from the hits of other steps, and lengths are shares of the thing's size, so a chain fits any game.
 - **See and combine pieces yourself:** `python .claude/workflow/preview/build.py --library --out library.html`.
 
@@ -80,7 +95,8 @@ costs little, and a test keeps it complete. `/project-setup` offers one line for
 - **One wait:** `unity.py send` puts work in Unity's line and ends once, with the answer or with the reason there is none. Agents don't ask in between.
 - **One test run:** each game test is a small file in `workflow/game-tests/`. `unity.py tests` plays them one after another, each in its own started game, and puts the player's save back.
 - **At most 3 builders at a time.** More only stand in line.
-- **`finish.py` before "done":** commands that still run, Unity left reserved, agents nobody rated, motion made without a look into the library.
+- **`finish.py` before "done":** commands that still run, Unity left reserved, agents nobody rated, motion made without a look into the library, a page not checked against the rules, marks without an answer.
+- **What repeated:** at the end of a job, `repeats.py` lists what you had to say again and again, if a rule for it existed already, and what would end it. It reads only on your computer and keeps nothing.
 - **`job_time.py this`:** how long the job really took by the clock, and what the time went to.
 
 ## How it keeps quality without wasting work
@@ -117,6 +133,7 @@ that keeps failing, and a Unity session that has become slow. `/team-review` rea
 | `workflow/project.md` | The game's facts, written by `/project-setup` |
 | `workflow/game-rules.md` | Corrections that are true for this game only |
 | `workflow/to-share.md` | Corrections that would help every game, waiting to be added to the package |
+| `marks/`, `ui-check-ok.txt` | Your marks from Unity, and parts that are off the middle on purpose |
 | `library/learned.json` | What this game learned about animations: chains and ratings |
 | `workflow/team-log.jsonl`, `lessons/`, `retired/` | Ratings, what each agent learned here, and replaced agents |
 

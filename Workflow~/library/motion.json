@@ -137,6 +137,22 @@
   "wrong_when": ["used on things that happen many times a minute: it only makes them slow"],
   "proof": "checked in the preview only"
  },
+ "glow-breathes": {
+  "happens": "rests",
+  "does": "A soft glow behind a thing grows and gets brighter, and back, without end.",
+  "settings": {
+   "amount": {"default": 0.08, "min": 0.03, "max": 0.15, "what": "how much it grows"},
+   "low": {"default": 0.8, "min": 0.5, "max": 1, "what": "how clear it is at its weakest"},
+   "seconds": {"default": 1.8, "min": 1.2, "max": 3, "what": "one way; shorter = nervous"}
+  },
+  "moves": [
+   {"scale": [1, "1 + amount"], "alpha": ["low", 1], "at": 0, "seconds": "seconds", "ease": "InOutSine", "loop": true}
+  ],
+  "hit": 0,
+  "ends": "loops",
+  "wrong_when": ["its picture is not clear at the edge: a square shows", "blue or pink on a cream card: it looks muddy, take gold"],
+  "proof": "accepted in a game"
+ },
  "hop": {
   "happens": "moves",
   "does": "Jumps up and comes down on the same place, leaning a little.",
@@ -154,6 +170,23 @@
   "pivot": [0.5, 1],
   "wrong_when": ["several hops in a row: one soft hop is enough"],
   "proof": "checked in the preview only"
+ },
+ "hop-spin": {
+  "happens": "calls",
+  "does": "A small gem or coin hops and turns once round itself. For several, one after the other.",
+  "settings": {
+   "height": {"default": "h * 0.45", "min": "h * 0.2", "max": "h * 0.9", "what": "higher = livelier"},
+   "seconds": {"default": 0.42, "min": 0.3, "max": 0.6, "what": "shorter = snappier"}
+  },
+  "moves": [
+   {"scaleY": [1, 0.88], "at": 0, "seconds": 0.12, "ease": "OutQuad"},
+   {"scaleY": 1, "at": 0.12, "seconds": 0.1, "ease": "OutQuad"},
+   {"lift": [0, "height"], "at": 0.12, "seconds": "seconds", "ease": "Linear"},
+   {"turn": [0, 360], "at": 0.12, "seconds": "seconds", "ease": "InOutSine"}
+  ],
+  "hit": "0.12 + seconds",
+  "wrong_when": ["on a picture that holds several gems at once: each one hops by itself", "many groups at the same time: they take turns"],
+  "proof": "accepted in a game"
  },
  "land": {
   "happens": "lands",
@@ -237,6 +270,22 @@
   "wrong_when": ["started again before it settled: wait, or lower back"],
   "proof": "follows a rule that was accepted in a game"
  },
+ "rays-turn": {
+  "happens": "rests",
+  "does": "Rays behind a thing turn slowly without end. Soft white rays over a gold glow read on a light card.",
+  "settings": {
+   "seconds": {"default": 28, "min": 18, "max": 45, "what": "one turn; shorter = restless"},
+   "strength": {"default": 0.85, "min": 0.4, "max": 1, "what": "how clear they are; bright rays pull the eye from the price"}
+  },
+  "moves": [
+   {"turn": [0, 360], "at": 0, "seconds": "seconds", "ease": "Linear", "loop": true},
+   {"alpha": ["strength", "strength"], "at": 0, "seconds": 0.01, "ease": "Linear"}
+  ],
+  "hit": 0,
+  "ends": "loops",
+  "wrong_when": ["the rays have the colour of the background: they can't be seen or look muddy", "the rays stay while the thing moves: put both in one group", "more than two or three things on a screen have them"],
+  "proof": "accepted in a game after two other colours were rejected"
+ },
  "rise-in": {
   "happens": "appears",
   "does": "Fades in while it rises a few pixels. The quiet way for sections, rows and buttons.",
@@ -283,6 +332,27 @@
   "hit": "seconds / (overshoot + 1)",
   "wrong_when": ["a bare edge shows during the overshoot: make the thing wider or set overshoot 0"],
   "proof": "checked in the preview only"
+ },
+ "spring-sway": {
+  "happens": "calls",
+  "does": "A bag, chest or gift gives in, springs up and sways from its foot. The foot never moves.",
+  "settings": {
+   "squash": {"default": 0.11, "min": 0.04, "max": 0.18, "what": "how far it gives in"},
+   "stretch": {"default": 0.1, "min": 0.03, "max": 0.16, "what": "how far it springs up"},
+   "sway": {"default": 5.5, "min": 2, "max": 9, "what": "degrees at the top"}
+  },
+  "moves": [
+   {"scaleY": [1, "1 - squash"], "scaleX": [1, "1 + squash * 0.6"], "at": 0, "seconds": 0.16, "ease": "OutQuad"},
+   {"scaleY": "1 + stretch", "scaleX": "1 - stretch * 0.6", "at": 0.16, "seconds": 0.16, "ease": "OutQuad"},
+   {"scaleY": 1, "scaleX": 1, "at": 0.32, "seconds": 0.34, "ease": "OutBack"},
+   {"turn": [0, "sway"], "at": 0.16, "seconds": 0.22, "ease": "OutSine"},
+   {"turn": "0 - sway * 0.6", "at": 0.38, "seconds": 0.32, "ease": "InOutSine"},
+   {"turn": 0, "at": 0.7, "seconds": 0.3, "ease": "InOutSine"}
+  ],
+  "hit": 0.32,
+  "pivot": [0.5, 1],
+  "wrong_when": ["small things fly out of it: that was rejected, a few may hop in its mouth", "played more often than about every 25 s"],
+  "proof": "accepted in a game, after things flying out were rejected"
  },
  "swell-away": {
   "happens": "leaves",

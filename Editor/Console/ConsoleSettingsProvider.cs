@@ -558,7 +558,7 @@ namespace UtilityTools.AIConsole
                 string shown = start.Length > 60 ? start.Substring(0, 60) + "…" : start;
                 using (new EditorGUILayout.HorizontalScope())
                 {
-                    EditorGUILayout.LabelField(new GUIContent($"{rule.title}: \"{shown}\" → {rule.button}", start), EditorStyles.wordWrappedMiniLabel);
+                    EditorGUILayout.LabelField(new GUIContent($"{rule.title}: \"{shown}\" → {rule.button}{rule.Scope}", start), EditorStyles.wordWrappedMiniLabel);
                     if (GUILayout.Button(new GUIContent("Forget", "Ask about this dialog again"), GUILayout.Width(70)))
                     {
                         s.dialogRules.RemoveAt(i);

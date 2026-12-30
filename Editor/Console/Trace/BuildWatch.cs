@@ -1,5 +1,6 @@
 #if UNITY_EDITOR
 using System.Globalization;
+using UnityEditor;
 using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
 
@@ -10,7 +11,11 @@ namespace UtilityTools.AIConsole
     {
         public int callbackOrder => int.MinValue;
 
-        public void OnPreprocessBuild(BuildReport report) => UnityActivity.BuildStarted();
+        public void OnPreprocessBuild(BuildReport report)
+        {
+            UnityActivity.BuildStarted();
+            EditorWatchdog.BuildStarts((report.summary.options & BuildOptions.Development) != 0);
+        }
     }
 
     /// <summary>And when it ends: after the project's own build steps.</summary>

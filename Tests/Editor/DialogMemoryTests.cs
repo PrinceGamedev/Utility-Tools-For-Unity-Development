@@ -57,6 +57,45 @@ namespace UtilityTools.Tests
             Assert.IsFalse(DialogMemory.SameDialog(no, DialogMemory.RuleFor("Warning", "Other", "No")));
         }
 
+        private static readonly string[] Panels = { "Development", "Debug", "Release" };
+        private const string Panel = "Which panel do you want to use for this build?";
+
+        [Test]
+        public void AnAnswerForAnAgentsBuild_NeverDecidesAnotherBuild()
+        {
+            var rules = new[] { DialogMemory.RuleFor("Build Checklist", Panel, "Development", byAgent: true, build: "development") };
+            Assert.AreSame(rules[0], DialogMemory.Match(rules, "Build Checklist", Panel, Panels, byAgent: true, build: "development"));
+            Assert.IsNull(DialogMemory.Match(rules, "Build Checklist", Panel, Panels, byAgent: false, build: "development"), "the user's own build");
+            Assert.IsNull(DialogMemory.Match(rules, "Build Checklist", Panel, Panels, byAgent: true, build: "release"), "an agent's release build");
+            Assert.IsNull(DialogMemory.Match(rules, "Build Checklist", Panel, Panels, byAgent: true, build: ""), "no build");
+            StringAssert.Contains("in development builds an agent starts", rules[0].Scope);
+        }
+
+        [Test]
+        public void AReleaseAnswer_StandsBesideTheDevelopmentOne()
+        {
+            var development = DialogMemory.RuleFor("Build Checklist", Panel, "Development", true, "development");
+            var release = DialogMemory.RuleFor("Build Checklist", Panel, "Release", true, "release");
+            Assert.IsFalse(DialogMemory.SameDialog(development, release));
+            Assert.AreSame(release, DialogMemory.Match(new[] { development, release }, "Build Checklist", Panel, Panels, true, "release"));
+        }
+
+        [Test]
+        public void ARuleSavedByAnOlderVersion_StillAlwaysCounts()
+        {
+            var old = UnityEngine.JsonUtility.FromJson<DialogRule>("{\"title\":\"Warning\",\"textStartsWith\":\"Save?\",\"button\":\"No\"}");
+            Assert.AreSame(old, DialogMemory.Match(new[] { old }, "Warning", "Save?", YesNo));
+            Assert.AreEqual("", old.Scope);
+        }
+
+        [Test]
+        public void Status_InAnAgentsBuild_OffersToRememberTheFirstTime()
+        {
+            string line = EditorWatchdog.FormatBlocked("Build Checklist", Panel, Panels, 2, true, "Logs/AIConsole",
+                new DateTime(2026, 12, 30, 0, 0, 0, DateTimeKind.Utc), agentBuild: "development");
+            StringAssert.Contains("always give this answer in development builds you start", line);
+        }
+
         [Test]
         public void KnownFix_ExplainsTheInputSystemRestartPrompt()
         {

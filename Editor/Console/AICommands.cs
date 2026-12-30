@@ -394,13 +394,22 @@ namespace UtilityTools.AIConsole
                 }
 
                 string before = c.state;
-                if (c.state == "queued")
+                EditorWatchdog.AgentWorks = true;
+                try
                 {
-                    Start(c);
-                    c.returnedTicks = DateTime.UtcNow.Ticks;
-                    Save();
+                    if (c.state == "queued")
+                    {
+                        Start(c);
+                        c.returnedTicks = DateTime.UtcNow.Ticks;
+                        Save();
+                    }
+                    else Check(c);
                 }
-                else Check(c);
+                finally
+                {
+                    EditorWatchdog.AgentWorks = false;
+                }
+
                 if (c.state == before || c.state == "running") return;
             }
         }

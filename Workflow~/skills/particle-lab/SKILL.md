@@ -18,7 +18,7 @@ Result: picked effects as prefabs in the game, the same as on the page, within t
 4. **Build** from `${CLAUDE_SKILL_DIR}/starter.js`, on the real background with the real object in its real size. One version first, check it, then the others. The object in several
    colours or kinds → make them `states`. How long it may take → `longest`. Many at once → show the heaviest case as a `moment` too.
 5. **Look:** `check` counts the particles alive. A `sheet`, then `--crop` around the effect at the moment of the hit. Every bit fades in and out (pieces of the object itself start fully there), no square edge shows, no number or face is covered.
-6. **Show it,** one line per version, which you would take, and which needs more than particles to build (its own pieces, free drawing). Say that you saw frames, not motion. The person rates; several can be picked, for example two that take turns.
+6. **Show it** with `marks.py show`, and `marks.py wait` in the background (`preview/README.md`, "Showing it"), one line per version, which you would take, and which needs more than particles to build (its own pieces, free drawing). Say that you saw frames, not motion. The person rates; several can be picked, for example two that take turns.
 7. **Next round** until picked. Write the answers in `picks.md`. "Too flashy" = fewer, smaller, softer, not only paler. "All look the same" = the material must behave differently.
    After every answer: `lib.py learn` (`library.md`).
 8. **Build the picks in Unity:** `preview/into-unity.md`. `motion.build` plays the thing's own movement and its particles together; `fx.build` makes pooled Particle Systems for what plays very often.

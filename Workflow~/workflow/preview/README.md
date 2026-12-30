@@ -11,10 +11,13 @@ the versions, rates them and picks. Only the pick is built. Used by `/mockup`, `
 - **3 versions unless the brief says another number, at most 5, that tell different stories.** One motion at three strengths is one version. Each gets a name and one line on its idea.
 - **Rounds.** Every answer starts a new round: `round` goes up by one, and **letters are never used again** (round 2 continues at D). Rejected versions stay
   in `page.js` until the pick is final: "the earlier one was better" is common.
-- **Look before you show.** `check` must report 0 wrong, and every line under LOOK AT is fixed or meant. That proves little: you must also have looked at a `sheet` of every version yourself: whole, then `--crop` on every
+- **Look before you show.** `check` must report 0 wrong and 0 rules broken, and every line under LOOK AT is fixed or meant. It measures the written rules (light, particles, motion, centring) on a phone, a tall phone and
+  a tablet. The person asked for something a rule forbids? Then their words go in `page.js`: `asked: { shine: "add shine here too" }`. That proves little: you must also have looked at a `sheet` of every version yourself: whole, then `--crop` on every
   small part. You see frames, not motion. Say so.
 - **What was picked is the whole thing.** Nothing is added in Unity that the preview did not have.
-- **Showing it:** open or send `preview.html`; it is one file. Putting it on the web needs the person's yes, it holds the game's art.
+- **Showing it:** `python .claude/workflow/scripts/marks.py show <folder>/preview.html` says its address on this computer. Then `marks.py wait <page>` as a **background command**: they drag boxes, write, rate and press **Send**, and you get all of
+  it. Do the work, `marks.py answer <page> <id> "<what you did>"` for each mark (it appears beside it), build the page again (it reloads by itself), and wait again. It works for any `.html`, also one made by hand.
+  Without a server `preview.html` opens as one file, with Copy answer. Putting it on the web needs the person's yes, it holds the game's art.
 
 ## Tools
 Run in the project folder. `P` = `.claude/workflow/preview`. Needs Python with `pillow` (on a Mac the command is often `python3`), and Edge, Chrome or Chromium.
@@ -22,7 +25,7 @@ Run in the project folder. `P` = `.claude/workflow/preview`. Needs Python with `
 | Need | Command |
 |---|---|
 | Build the page | `python P/build.py <folder>` |
-| Find mistakes (`--version`, `--state` … check only that): missing art, jumps, covered buttons and texts, parts that stick out, too many particles, too long | `python P/film.py check <folder>/preview.html` |
+| Find mistakes (`--version`, `--state` … check only that): broken rules, centring, missing art, jumps, covered buttons and texts, parts that stick out, too many particles, too long | `python P/film.py check <folder>/preview.html` |
 | See the motion | `python P/film.py sheet <page> out.png --versions A,B,C --frames 10 --to 1.2 --columns 5 --width 240`. `--width` is one frame; `--t 0,.1,.3` chooses the times |
 | Every state beside each other | `python P/film.py sheet <page> out.png --versions A,B --states ready,claimed,big --t end` |
 | Look closely | `sheet` with `--crop x0,y0,x1,y1` (design pixels) |
@@ -34,6 +37,7 @@ Run in the project folder. `P` = `.claude/workflow/preview`. Needs Python with `
 - `page.js`: start from the command's own `starter.js`.
 - `art.json`: the game's files. `build.py` explains the forms at its top (a sprite of a sheet, a size limit, `@font`). 9-slice borders come from the import settings.
 - `art/*.png`: stand-ins. `sheets/`: your pictures and anything else you try out; nothing goes outside the preview's folder.
+- `comments.json`: the marks and your answers, kept with the project. Only `marks.py` and the page write it.
 - `picks.md`: each round, what the person answered in their words, and the final pick. The lead writes it.
 - `preview.html`, `picked_<state>_<moment>.json`: made by the tools.
 
@@ -46,7 +50,9 @@ Preview.start({
   size: [1080, 1920], match: 0,                // the canvas in project.md, and its scaler's match
   background: "#1b2233", mostParticles: 300, longest: 0.8,      // check complains above these
   versions: [{ id: "A", name, story, from }], states: [{ id, name }], moments: [{ id: "open", name }],
-  shapes: [{ id: "tall", name: "Tall phone", of: [1080, 2640] }],
+  shapes: [{ id: "tall", name: "Tall phone", of: [1080, 2640] }],      // left out: a tall phone and a tablet. []: only the design size
+  asked: { shine: "their words" },             // a rule they asked to break
+  // a moment that is another case of one: { id: "many", same: "hit" }, or `check` says that both have the same effect
   build(s, { version, state, moment }) { … },  // builds the screen for that choice. s.w and s.h: the canvas in this shape
 });
 ```

@@ -33,9 +33,19 @@ All notable changes to this package are documented here. Both the package and ea
 - **`job_time.py`:** the whole time of a job by the clock, with waiting for the person and nights apart, and what everybody did: think, test, build, review.
 - For screens: `psd.py` lists every layer of a PSD with its hidden states, text sizes and effects; `measure.py same` says how far each part sits off; `scene_diff.py` names the objects a rebuild lost.
 - At most 3 agents share one Editor. Six had waited 7 hours together, while Unity worked 2.
+- **The written rules are measured before you see a page.** `film.py check` finds a shine nobody asked for, starbursts, growing rings, outlined stars, the same burst in every moment, light with a square edge, effects over numbers, and
+  parts a little off the middle, on a phone, a tall phone and a tablet. In one day four corrections had been rules already.
+- **The library learns from your words.** "I really like the C animation but …" is enough; `lib.py remember` keeps what was liked or rejected without a page. New moment `idle` for light that is always on, with first pieces from a real game.
+- **Marks and a Send button.** Drag a box on any page, write, press Send: the waiting agent is told (`marks.py`). The page's server stays up and comes back at the same address.
+- **UI Marks for Unity** (Tools › Utility Tools › UI Marks): the same on the real game screen, on a picture or live with a short clip. One format for both, kept in git; answered marks are never lost. Marks of the older tool are taken over.
+- **`run ui.check`:** centring and what leaves the screen, for every built screen, on a phone, a tall phone and a tablet.
+- **What repeated:** `repeats.py`, shown by `finish.py`, lists what you had to say or an agent had to run again and again, and what would end it.
+- `job_time.py` and `finish.py` no longer count a library lookup that failed.
 
 ### AI Console 1.9.0
 Faults found in a day of real use: three agents, one Editor, 171 requests. Each was reproduced in Unity before it was fixed.
+- **A remembered dialog answer is kept to its case.** Given in an agent's development build, it answers only agents' development builds; their release builds and the builds you start still ask. Agents offer it the first time
+  (one dialog had come 8 times without that), and press with `unity.py answer`.
 - **New: the trace.** `Logs/AIConsole/trace/` has one text file per Unity session. Every request shows what the agent called and how Unity
   reacted: how long it waited and why (another request, a lease, a dialog, a compile, a reload…), and what each command's time went to.
   It also lists every compile, reload, import, test run and build. Causes come from Unity's own events; what they don't explain is marked `not-known`.

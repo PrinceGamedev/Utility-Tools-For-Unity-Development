@@ -19,7 +19,7 @@ Result: a picked motion with its exact numbers, then the same motion in the game
    Each has: get ready → act → hit → settle. Without this you get the last animation again.
 4. **Build** from `${CLAUDE_SKILL_DIR}/starter.js`, on the real screen around it, not on an empty page. One version first, check it, then the others.
 5. **Look:** `check` finds jumps. Then a `sheet` of 12 frames or more, and `--crop` on the moving part. No part may be cut off, cover a text, appear without a move, or be in two places.
-6. **Show it.** One line per version, and which you would take. Say that you saw frames, not motion. The person rates and pastes the answer.
+6. **Show it** with `marks.py show`, and `marks.py wait` in the background (`preview/README.md`, "Showing it"). One line per version, and which you would take. Say that you saw frames, not motion. The person rates and presses Send.
 7. **Next round.** Change what the words point to: "jerky" = too many turns or a jump, "slow" = the wait before the hit, "simple" = only one property moves, "not in sync" = the
    effect is not on the contact. **Rejected twice → ask for a recording** of a motion they like, and copy its times.
    After every answer: `lib.py learn` (`library.md`).

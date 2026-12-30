@@ -26,6 +26,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.a
 RECORDS = os.path.join(os.environ.get("CLAUDE_CONFIG_DIR") or os.path.join(os.path.expanduser("~"), ".claude"), "projects", re.sub(r"[^A-Za-z0-9]", "-", ROOT))
 KEPT = os.path.join(ROOT, "Logs", "JobTimes.json"); HISTORY = os.path.join(ROOT, "Logs", "AIConsole", "history.jsonl")
 UNITY = re.compile(r"AIConsole|unity_bridge|Unity\.exe|aic\.sh|FINISHED|lease|\bsleep\b|(again|poll|wait|play)\.sh|scripts[\\/]+unity\.py")
+MISSING = re.compile(r"can't open file|No such file or directory|is not recognized|ERROR: (about is one of|no kind)")      # it ran, and nothing came of it
 seconds = lambda t: datetime.datetime.fromisoformat(t.replace("Z", "+00:00")).timestamp()
 
 
@@ -45,13 +46,13 @@ def read(file, spans=((0, 9e12),)):
             if m.get("usage"):
                 usage[m["id"]] = u = m["usage"]; peak = max(peak, sum(u.get(k) or 0 for k in ("input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens")))
             for b in blocks:
-                if b.get("type") == "tool_use" and b["id"] not in calls: calls[b["id"]] = {"name": b["name"], "in": b["input"], "t": t, "end": None, "bad": False}
+                if b.get("type") == "tool_use" and b["id"] not in calls: calls[b["id"]] = {"name": b["name"], "in": b["input"], "t": t, "end": None, "bad": False, "lost": False}
             marks.append((t, "model"))
         else:
             answers = [b for b in blocks if b.get("type") == "tool_result"]
             for b in answers:
                 k = calls.get(b.get("tool_use_id"))
-                if k and k["end"] is None: k["end"], k["bad"] = t, bool(b.get("is_error"))
+                if k and k["end"] is None: k["end"], k["bad"], k["lost"] = t, bool(b.get("is_error")), bool(MISSING.search(json.dumps(b.get("content"))[:4000]))
             text = c if isinstance(c, str) else " ".join(b.get("text", "") for b in blocks if b.get("type") == "text")
             if answers: marks.append((t, "answer"))
             elif "<task-notification>" in text: marks.append((t, "agents"))
@@ -129,6 +130,14 @@ def console(names, began, ended):
             "refreshes": runs["refresh"], "plays": runs["play"], "builds": sum(builds.values()), "most_built": dict(collections.Counter(builds).most_common(5)), "slowest_commands": whole(spent)}
 
 
+LIBRARY = re.compile(r"lib\.py[\"' ]+(best|index|show|learn|remember)|\$L\W+(best|index|show|learn)")
+
+
+def looked_up(calls):
+    """Looks into the library that gave something. One from the wrong folder is none."""
+    return sum(bool(LIBRARY.search(json.dumps(c["in"]))) and not c["bad"] and not c["lost"] for c in calls)
+
+
 def job(session, name, screens=None, window=None):
     found = glob.glob(os.path.join(RECORDS, session + "*.jsonl"))
     if len(found) != 1: sys.exit(f"{len(found)} sessions start with {session}. See: list")
@@ -155,7 +164,7 @@ def job(session, name, screens=None, window=None):
            "biggest_memory": main["peak"], "compacted": main["compacted"], "calls": len(calls), "calls_failed": sum(c["bad"] for c in calls),
            "wait_calls": uses(r"\bsleep\b|(again|poll|wait)\.sh"), "one_wait_calls": uses(r"scripts[\\/]+unity\.py"), "pictures_read": sum(c["name"] == "Read" and str(c["in"].get("file_path", "")).lower().endswith((".png", ".jpg")) for c in calls), "your_messages": main["users"],
            "kit": {"skills": dict(collections.Counter(c["in"].get("skill") for c in calls if c["name"] == "Skill")), "agents": dict(kinds), "rules_read": uses(r"\.claude[\\/]+workflow"),
-                   "library": uses(r"lib\.py (best|index|show|find|learn)"), "built_from_page": uses(r"run (ui|motion|fx)\.build"), "ratings": uses(r"team_log\.py[\"' ]+add")},
+                   "library": looked_up(calls), "built_from_page": uses(r"run (ui|motion|fx)\.build"), "ratings": uses(r"team_log\.py[\"' ]+add")},
            "unity": console({a for a in known if a and a in blob}, min(times), max(times))}
     if screens:
         for k in ("clock_min", "work_min", "all_workers_min", "read_new", "written", "steps", "read_again"): out[k + "_per_screen"] = round(out[k] / screens, 1 if out[k] / screens < 100 else None)

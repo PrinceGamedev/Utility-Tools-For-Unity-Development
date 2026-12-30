@@ -35,6 +35,7 @@ All notable changes to this package are documented here. Both the package and ea
 - At most 3 agents share one Editor. Six had waited 7 hours together, while Unity worked 2.
 - **The written rules are measured before you see a page.** `film.py check` finds a shine nobody asked for, starbursts, growing rings, outlined stars, the same burst in every moment, light with a square edge, effects over numbers, and
   parts a little off the middle, on a phone, a tall phone and a tablet. In one day four corrections had been rules already.
+- **An old page made by hand is moved onto the kit** by the next job that works on it, with its marks. Two jobs had gone on with such pages, so no rule could be checked and nothing was learned.
 - **The library learns from your words.** "I really like the C animation but …" is enough; `lib.py remember` keeps what was liked or rejected without a page. New moment `idle` for light that is always on, with first pieces from a real game.
 - **Marks and a Send button.** Drag a box on any page, write, press Send: the waiting agent is told (`marks.py`). The page's server stays up and comes back at the same address.
 - **UI Marks for Unity** (Tools › Utility Tools › UI Marks): the same on the real game screen, on a picture or live with a short clip. One format for both, kept in git; answered marks are never lost. Marks of the older tool are taken over.

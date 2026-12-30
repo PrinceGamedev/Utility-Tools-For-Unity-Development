@@ -131,6 +131,7 @@ class RuleTests(test_preview.PreviewTests):
         page.write_text("<script>const titleShine = 1; star('x')</script>", encoding="utf8")
         text = self.tool("film.py", "check", page, ok=False)
         self.assertIn("NOT PROVED", text)
+        self.assertIn("Move it onto the kit", text)
         self.assertIn("shine: shine", text)
 
 

@@ -100,7 +100,7 @@ WORDS = {"shine": r"shine|sweep|gloss", "ring": r"ripple|shock ?wave|\bring(s)?\
 def scan(path):
     text = "\n".join(f.read_text(encoding="utf8", errors="replace") for f in ([path] if path.is_file() else sorted(path.glob("*.js")) + sorted(path.glob("*.html"))))
     text = re.sub(r"data:[\w/+.;-]+,[\w+/=%-]+", "", text)
-    print("NOT PROVED: this page was not made with the kit, so nothing in it can be measured. Make the next one with build.py.\nWords in its code that point to a rule:")
+    print("NOT PROVED: this page was not made with the kit, so nothing in it can be measured.\nMove it onto the kit before you add anything (preview/README.md, \"Rules\"); its marks stay when page.js is in the same folder.\nWords in its code that point to a rule:")
     for rule, words in WORDS.items():
         found = sorted({m.group(0).lower() for m in re.finditer(words, text, re.I)})
         if found:

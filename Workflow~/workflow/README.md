@@ -14,7 +14,7 @@ After a `cd` elsewhere go back first: "can't open file" means that nothing was l
 | make particles or an effect | `L best <moment>`, `L index effects`, `L index particles` | the same |
 | place, line up or style a part without a design | `L index ui` | the same |
 | build, re-skin or fix a screen | `/ui-setup` | `W/ui/README.md` |
-| let the person choose a look, a motion or an effect | `/mockup`, `/animation-lab`, `/particle-lab` | `W/preview/README.md` |
+| let the person choose a look, a motion or an effect; also **on a page that exists already** (made by hand → moved onto the kit first) | `/mockup`, `/animation-lab`, `/particle-lab` | `W/preview/README.md` |
 | build in Unity what was picked on a page | AI Console `run ui.build`, `run motion.build`, `run fx.build`, `run ui.shot` | `W/preview/into-unity.md` |
 | write a screen's logic | one C# file for page and Unity | `W/preview/logic.md` |
 | build a feature | `/new-feature` | `W/team.md` |

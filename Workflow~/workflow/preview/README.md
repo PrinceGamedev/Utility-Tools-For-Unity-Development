@@ -5,6 +5,9 @@ the versions, rates them and picks. Only the pick is built. Used by `/mockup`, `
 
 ## Rules
 - **Never write a preview from nothing.** This folder has the player, slow motion, versions, ratings, screen shapes and export. You write `page.js`.
+- **An old page made by hand is moved onto this kit by the next job that works on it,** before anything new is added. Extending it is how two jobs in one day lost the rule check, the library and the build from data (2026-12-30).
+  Write `page.js` and `art.json` **in the same folder**, so its marks (`comments.json`) stay. Take over what it shows now: art, places, states, and the picked motion with its exact times. Put a `sheet` beside pictures of the old page and show the
+  person that nothing changed; only then the new work starts. The old files stay until they agree. Say at the start that you do this and why. Something it does can't be moved? Say which, and ask.
 - **It lives outside `Assets/`**, in the mock-up folder named in `project.md`, one folder per preview: `<Folder>/<Name>/`. None named →
   `Previews/<Name>/` beside `Assets/`.
 - **The game's own art, font and wording.** Search the project first. Missing art gets a stand-in in `art/`, and you say which parts are stand-ins.

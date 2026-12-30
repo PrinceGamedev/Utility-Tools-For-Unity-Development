@@ -17,7 +17,7 @@ Result: a picked motion with its exact numbers, then the same motion in the game
 3. **Choose library pieces for every version** (`library.md`): which ones, joined at which hits. Then its time table, and only then build:
    `0.00–0.12 squash to 0.85 high, OutQuad · 0.12–0.45 up 160, turn 8° · 0.45 lands, squash 0.9, dust to both sides · 0.45–0.70 settles, OutBack`.
    Each has: get ready → act → hit → settle. Without this you get the last animation again.
-4. **Build** from `${CLAUDE_SKILL_DIR}/starter.js`, on the real screen around it, not on an empty page. One version first, check it, then the others.
+4. **An old page made by hand exists?** Move it onto the kit first (`preview/README.md`, "Rules"). **Build** from `${CLAUDE_SKILL_DIR}/starter.js`, on the real screen around it, not on an empty page. One version first, check it, then the others.
 5. **Look:** `check` finds jumps. Then a `sheet` of 12 frames or more, and `--crop` on the moving part. No part may be cut off, cover a text, appear without a move, or be in two places.
 6. **Show it** with `marks.py show`, and `marks.py wait` in the background (`preview/README.md`, "Showing it"). One line per version, and which you would take. Say that you saw frames, not motion. The person rates and presses Send.
 7. **Next round.** Change what the words point to: "jerky" = too many turns or a jump, "slow" = the wait before the hit, "simple" = only one property moves, "not in sync" = the

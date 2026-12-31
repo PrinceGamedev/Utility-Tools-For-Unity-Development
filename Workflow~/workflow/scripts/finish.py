@@ -4,7 +4,7 @@ finish.py - the last step of every job. Says FINISHED, or what is still open.
   python .claude/workflow/scripts/finish.py [--session ID]
 
 It looks at this session: commands that still run, Unity left in Play Mode or reserved, agents nobody rated, and motion that was made
-without a look into the library, a page the written rules were not checked on, marks without an answer, and
+without a look into the library, motion the person asked for and never got to pick on a page, a page the written rules were not checked on, marks without an answer, and
 corrections from which nothing was learned (areas.py). Then it says what repeated (repeats.py). Each open point says what to do about it. A point that is meant to stay open: say so, and why, to the
 person. It changes nothing and stops nothing.
 """
@@ -32,6 +32,11 @@ MOTION = re.compile(r"\bDO(Scale|Fade|Move\w*|Anchor\w*|Punch\w*|Shake\w*|Rotate
 WRITES = re.compile(r"<<|cat >|write\(|write_text|sed -i|Set-Content")
 PAGE = re.compile(r"(?i)page\.js|(mock-?ups?|previews?)[\\/][^\"' ]*\.(js|html)")
 CHECKED = re.compile(r"film\.py[\"' ]+check")
+EFFECTS = re.compile(r"ParticleSystem|UIParticle|\.Emit\(")
+ASKED = re.compile(r"(?i)\banimat|\bparticle|\bv?fx\b|\beffects?\b|\bmotion\b|\bjuic")   # the person names motion or effects ...
+WISH = re.compile(r"(?i)\badd|improv|\bbetter|\bnew\b|\bnicer?\b|\bmore\b|polish|juic|revamp|rework|redo|redesign|smooth|\blively|\bdetails?\b")   # ... and wants them made or made better
+SHOWN = re.compile(r"marks\.py[\"' ]+(show|wait)|run (ui|motion|fx)\.build|picked_\w+")   # a page went to the person, or a pick was built
+NO_PAGE = re.compile(r"(?i)\b(no|without|skip|don'?t)\b[^.\n]{0,24}(mock-?up|page|preview|\blab\b|options|versions)|direct(ly)? in(to)? unity|straight in(to)? unity|you decide|your choice")
 
 
 def processes():
@@ -131,6 +136,18 @@ def wrote_motion(calls):
     return any((c["name"] in ("Edit", "Write") or WRITES.search(json.dumps(c["in"]))) and MOTION.search(json.dumps(c["in"])) for c in calls)
 
 
+def wrote_effects(calls):
+    return any((c["name"] in ("Edit", "Write") or WRITES.search(json.dumps(c["in"]))) and EFFECTS.search(json.dumps(c["in"])) for c in calls)
+
+
+def not_picked(said, calls):
+    """Motion or effects the person asked for were written, and no page was shown to pick from. Their "no mock-up" ends it."""
+    own = [text for _, text in said]
+    if not any(ASKED.search(x) and WISH.search(x) for x in own) or any(NO_PAGE.search(x) for x in own):
+        return False
+    return (wrote_motion(calls) or wrote_effects(calls)) and not any(SHOWN.search(json.dumps(c["in"])) and not c["bad"] and not c["lost"] for c in calls)
+
+
 def unchecked_page(calls):
     """A page that was changed after its last check, or never checked."""
     wrote = [c["t"] for c in calls if (c["name"] in ("Edit", "Write") and PAGE.search(str(c["in"].get("file_path", "")))) or (c["name"] in ("Bash", "PowerShell") and WRITES.search(json.dumps(c["in"])) and PAGE.search(json.dumps(c["in"])))]
@@ -203,6 +220,9 @@ def main():
                         "\n    Nothing for next time → `areas.py nothing \"<why>\"`. Tell the person each new line.")
     if wrote_motion(calls) and not job_time.looked_up(calls):
         points.append("motion was made without a look into the library → `python .claude/library/lib.py best <moment>`: is a known one better? Then use it. Tell the person what you compared.")
+    if not_picked(list(repeats.said(found[0])), calls):
+        points.append("the person asked for motion or effects, and it was built without a page to pick from → `/animation-lab` (effects: `/particle-lab`) on the built screen: versions, "
+                      "`marks.py show`, then the pick with `run motion.build`.\n    Only a repair of a motion that exists → say so, and what you chose. No page wanted → they say \"no mock-up\".")
     for i, point in enumerate(points, 1):
         print(f"{i}. {point}")
     main_time = job_time.split(records[0], [t for r in records[1:] for t, _ in r["marks"]])

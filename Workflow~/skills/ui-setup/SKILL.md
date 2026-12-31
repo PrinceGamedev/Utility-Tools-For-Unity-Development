@@ -17,11 +17,14 @@ yourself, compare in numbers, and only then show it.
 - **Same family as a finished screen:** reuse its parts and builder. Measure only what differs.
 - **A picked mock-up** (`picked_….json` beside its `preview.html`): `.claude/workflow/preview/into-unity.md` builds it with one command. Then only steps 6 and 8, and the game's script.
 - **A new kind of screen:** all steps. No design at all → `/mockup` first.
+- **They ask for motion or effects with it** ("add animations", "improve the particles", "make it smooth"): that part is taste, also when the design is finished. Build the still
+  screen from the design. Its motion goes to `/animation-lab` first (effects: `/particle-lab`), on a picture of the built screen: versions, shown, picked. No tween and no particle
+  is written into `Assets/` before the pick. They said "no mock-up", or it only repairs a motion that exists → go on, and say what you chose. `finish.py` stays open otherwise.
 
 ## Steps
 1. **Understand, then ask once.** Read the current screen's script and what it does on open and close. Find the art. List what the design
    doesn't show and what it drops. One message: what you understood, what you found, your questions, each with your recommendation.
-   No question that matters → say what you decided and go on.
+   No question that matters → say what you decided and go on. Motion they asked for is never decided alone (path above).
 2. **Bring the art in** (`art.md` there): originals untouched in the artist folder, a script makes the sprites.
 3. **Measure** every place, size, font size and colour with the script below. Write the numbers down; they are the builder's brief.
 4. **Build with an Editor script**, not by hand, so a fix is a rerun. It has an `[AgentCommand]`, reuses the shared parts, and gives
@@ -29,7 +32,7 @@ yourself, compare in numbers, and only then show it.
 5. **Look.** `refresh`, `run <builder>`, `run ui.check <name>` (centring, tablet), then take a picture (AI Console `screenshot game`; it needs a Game view at the design's size, so
    `ask` for that once). Compare numbers first, then enlarged pairs. Fix and repeat, within the limits in `team.md` section 4.
 6. **Every state and shape** from `testing.md`, "Screens". Real taps in Play Mode.
-7. **Motion** (`teams/design/motion/motion.md`), after the still picture matches. For every opening, press and reward: `lib.py best <moment>` first (the index).
+7. **Motion** (`teams/design/motion/motion.md`), after the still picture matches. Asked for by the person → the pick from the page, built with `motion.build`. For every opening, press and reward: `lib.py best <moment>` first (the index).
 8. **Finish** (`rules.md` there, "Finishing"). Rate every piece an agent did, act on big mistakes (`team.md`, sections 8 and 9), then `python .claude/workflow/scripts/finish.py` until it says FINISHED.
 
 ## Who does it

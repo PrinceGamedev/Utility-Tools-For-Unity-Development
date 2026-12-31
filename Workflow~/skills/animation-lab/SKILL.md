@@ -1,6 +1,6 @@
 ---
 name: animation-lab
-description: Try out an animation as several clearly different versions in a browser page, with exact times and curves, so the person rates and picks before it is built in Unity. Use when the user says "animation lab", wants an entrance, reward, celebration, press, transition or character move designed, or says an animation feels jerky, slow, simple or lifeless and small fixes did not help.
+description: Try out an animation as several clearly different versions in a browser page, with exact times and curves, so the person rates and picks before it is built in Unity. Use when the user says "animation lab", asks to add or improve the animation of a screen (also together with a finished design), wants an entrance, reward, celebration, press, transition or character move designed, or says an animation feels jerky, slow, simple or lifeless and small fixes did not help.
 argument-hint: "<moment> [what is wrong with it now, or a reference video]"
 ---
 

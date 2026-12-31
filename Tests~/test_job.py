@@ -151,6 +151,28 @@ class JobTests(unittest.TestCase):
         r.call(3, 4, "Bash", command="python .claude/library/lib.py best popup-opens").write(self.records / "aaaa1111.jsonl")
         self.assertIn("FINISHED: nothing", self.run_script("finish.py"))
 
+    def test_motion_the_person_asked_for_is_picked_on_a_page_first(self):
+        looked = dict(command="python .claude/library/lib.py best popup-opens")
+        r = Records().person(0, "new design for the update popup, if possible add animationas and details").call(1, 2, "Bash", **looked)
+        r.call(3, 4, "Write", file_path="Assets/A.cs", content="x.DOScale(1f, .2f)").write(self.records / "aaaa1111.jsonl")
+        out = self.run_script("finish.py", code=1)
+        self.assertIn("without a page to pick from", out)
+        self.assertIn("NOT FINISHED: 1 open", out)
+        r.call(5, 6, "Bash", command="python .claude/workflow/scripts/marks.py show Previews/Update/preview.html").write(self.records / "aaaa1111.jsonl")
+        self.assertIn("FINISHED: nothing", self.run_script("finish.py"))
+
+    def test_particles_count_as_motion_and_no_mockup_ends_it(self):
+        r = Records().person(0, "improve p[article fx on claim").call(1, 2, "Bash", command="python .claude/library/lib.py best reward-appears")
+        r.call(3, 4, "Write", file_path="Assets/Fx.cs", content="var p = GetComponent<ParticleSystem>(); p.Emit(12);").write(self.records / "aaaa1111.jsonl")
+        self.assertIn("without a page to pick from", self.run_script("finish.py", code=1))
+        r.person(5, "no mockup, just build it").write(self.records / "aaaa1111.jsonl")
+        self.assertIn("FINISHED: nothing", self.run_script("finish.py"))
+
+    def test_a_job_that_was_not_about_motion_needs_no_page(self):
+        r = Records().person(0, "set up the settings popup from this design").call(1, 2, "Bash", command="python .claude/library/lib.py best button")
+        r.call(3, 4, "Write", file_path="Assets/A.cs", content="x.DOScale(1f, .2f)").write(self.records / "aaaa1111.jsonl")
+        self.assertIn("FINISHED: nothing", self.run_script("finish.py"))
+
     def test_a_lookup_that_failed_is_none(self):
         r = Records().person(0, "go").call(1, 2, "Write", file_path="A.cs", content="x.DOScale(1f, .2f)")
         r.call(3, 4, "Bash", command="for m in button; do python .claude/library/lib.py best $m | head; done", answer="python: can't open file 'D:\\\\x\\\\Mockup\\\\.claude\\\\library\\\\lib.py'").write(self.records / "aaaa1111.jsonl")

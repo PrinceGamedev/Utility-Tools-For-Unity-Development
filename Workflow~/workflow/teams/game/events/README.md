@@ -1,10 +1,13 @@
 # Events
 
+For the Senior, and the lead when it works alone. A Junior gets what counts from here on its card.
+
 **Yours:** everything that runs for a limited time or beside the main path: daily challenges and tasks, weekly ranks, leagues, tournaments, seasons, treasure hunts, quests. When it unlocks, starts and ends, its tries, the ranking, the other
 players, and what was won.
+**Parts:** `parts/ranking.md`, and one for an event of this game that has its own rules.
 **Not yours:** its screens (`design/ui`), how they move (`design/motion`), the play itself (`game/gameplay`), paying the prize (`game/data`: you say what was won, `data` gives it once).
 
-One agent for all events, not one for each: they break in the same places.
+One area for all events, not one for each: they break in the same places.
 
 ## How you work
 1. **Write its life down first,** as one table: locked → open → running → over → claimed → next one. For each: what the player sees at Home, what a tap does, what is saved.

@@ -21,6 +21,7 @@ Result: `.claude/workflow/project.md`, short and true, with the person asked at 
    - Effects: the folder with the particle prefabs, the script that plays them, and what draws particles over the UI.
    - A picture of the newest finished screen, from the docs folder. None → offer to take one through the AI Console (`screenshot game`) and keep it in the docs folder.
    - **Areas** (`.claude/workflow/teams/README.md`): run `python .claude/workflow/scripts/areas.py of` on a few scripts of each main code folder. A folder that lands in the wrong area or in none → `areas.py folder <path> <area>`.
+   - **What only this game has,** such as its play field (a merge board, a road, a card table) or a mode of its own: propose it as a part of its area in step 3, and after a yes make it with `areas.py part`. Fill "How it works here" from the code, 10 lines at most.
    - Tests: `*.asmdef` files that reference the test runner.
    In a big project search with exact patterns. Never open whole scene or prefab files.
 3. **Ask once,** only what the files can't tell and the next job needs. Usually: the weakest phone to support, who decides and who

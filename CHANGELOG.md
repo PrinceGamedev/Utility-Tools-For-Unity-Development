@@ -23,9 +23,10 @@ All notable changes to this package are documented here. Both the package and ea
 - Rules for team work, testing, review and UI: work is checked piece by piece, an agent stops after 2 failed tries and the lead takes over, and big work is reviewed by an agent that isn't told how it was made.
 - Every piece of work is rated by whoever checked it. The report shows each agent by area, what to improve, who to reuse and who to replace.
 - Files you edited or already had are never overwritten or deleted.
-- **Agents by area, one folder for each, grouped by team:** game (`team-gameplay`, `team-events`, `team-data`), design (`team-ui`, `team-motion`), quality (`team-performance`, `team-outside-reviewer`). They replace developer, senior developer, UI builder,
-  mock-up maker, animator and particle artist: levels said nothing about what an agent knows, and 179 of 204 rules were about UI. Gameplay, events, data and performance now have rules from real bugs.
-  One role can have several agents at once, all with the same folder.
+- **Lead, Senior, Junior, by area.** The main session plans with you and owns the goal. Each area (gameplay, events, data, ui, motion, performance) has a Senior on Opus who decides, writes the cards and reviews, and Juniors on Sonnet who build one card each. They
+  replace developer, senior developer, UI builder, mock-up maker, animator and particle artist.
+- **A board for each job, `tasks.py`:** what is done, what runs, what waits for what. It refuses an unclear card and two cards on one file, and moves work up by itself: Junior on Sonnet → Junior on Opus → Senior → lead → you, never again without what was tried. A Senior can start a hard card on Opus at once. Every card gets a new Junior that reads only its card, and `tasks.py cost` shows what each one took.
+- **One folder for each area,** with rules, checks, what each level may decide, and what this game taught it. Gameplay, events, data and performance now have rules from real bugs. What only one game has, such as its board, is a part of its own there.
 - **Every job teaches its area.** `areas.py` writes what was corrected or found into that area's `learned.md`, refuses a rule that exists already and asks for a check instead, proposes a new area when work fits none, and shows the corrections per
   job. `finish.py` stays open while a correction taught nothing.
 - **One index, read first by every session and agent** (`workflow/README.md`): what there is and at which moment to use it, from the library's moments to the last check. In a real job of 16 popups the library was used 0 times,

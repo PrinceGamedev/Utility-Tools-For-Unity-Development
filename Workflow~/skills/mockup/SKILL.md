@@ -25,8 +25,8 @@ Result: one page with 3 different designs (or as many as the person asked for) t
 9. **Build it,** when they say yes: `preview/into-unity.md`. One command makes the prefab with every state and motion, one compares it with the page. Then only the game's script: real values, what the
    buttons do, sounds, focus, the back key. Stand-in art is listed; ask for the real one.
 
-**Who does it.** You are the lead: steps 1 to 4, all checks and the person are yours. Give 5 and 6 to `team-ui` for a whole screen; do a small part yourself.
-Rate its work (`team.md`, section 8).
+**Who does it.** You are the lead: steps 1 to 4, all checks and the person are yours. For a whole screen, 5 and 6 are a part for `team-ui-sr` (`team.md`, section 3): it decides each version, and
+Juniors build one version each. Do a small part yourself.
 
 Motion here is simple: parts arrive in order, buttons answer. A special moment gets its own `/animation-lab`.
 Change nothing in `Assets/`. Don't commit unless asked.

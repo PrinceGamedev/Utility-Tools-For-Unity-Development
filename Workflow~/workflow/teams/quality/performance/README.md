@@ -1,6 +1,9 @@
 # Performance and builds
 
+For the Senior, and the lead when it works alone. A Junior gets what counts from here on its card.
+
 **Yours:** frames per second, hitches, loading, memory, textures and atlases, draw calls, build size, builds and their settings, the phone.
+**Parts:** `parts/speed.md`, `pictures.md`, `builds.md`.
 **Not yours:** what an effect looks like (`design/motion`): say what it costs, and let them make it cheaper.
 
 ## How you work

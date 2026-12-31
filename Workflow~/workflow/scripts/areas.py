@@ -174,7 +174,7 @@ def rules(area):
     """[(file, rule)] of everything written for this area."""
     out = []
     for file in [*sorted(folder(area).glob("*.md")), *sorted(folder(area).glob("parts/*.md"))]:
-        if file.name in ("README.md", "examples.md", "checks.md", "senior.md"):
+        if file.name in ("README.md", "examples.md", "checks.md"):
             continue
         out += [(file.name, line[2:].strip()) for line in file.read_text(encoding="utf-8").splitlines() if line.startswith("- **")]
     return out
@@ -350,20 +350,18 @@ def cmd_new(a):
     teams = [p.name for p in TEAMS.iterdir() if p.is_dir() and p.name != "template"]
     if a.team not in teams and not a.new_team:
         stop(f"no team {a.team}. There are: {', '.join(teams)}. A new team: --new-team, only when it gets a second agent soon")
-    files, agents = patterns(a.files), {level: ROOT / ".claude/agents" / f"team-{a.name}-{level}.md" for level in ("sr", "jr")}
-    if any(f.exists() for f in agents.values()):
-        stop(f"the agents of {a.name} are there already")
+    files, agent = patterns(a.files), ROOT / ".claude/agents" / f"team-{a.name}.md"
+    if agent.exists():
+        stop(f"{agent.name} is there already")
     here, what = TEAMS / a.team / a.name, one_line(a.what)
     here.mkdir(parents=True, exist_ok=True)
     fill = lambda name: (TEAMS / "template" / name).read_text(encoding="utf-8").replace("NAME", a.name).replace("WHAT", what).replace("TEAM", a.team)
-    for page in ("README.md", "senior.md"):
-        (here / page).write_text(fill(page), encoding="utf-8", newline="\n")
-    for level, file in agents.items():
-        file.parent.mkdir(parents=True, exist_ok=True)
-        file.write_text(fill(f"agent-{level}.md"), encoding="utf-8", newline="\n")
+    (here / "README.md").write_text(fill("README.md"), encoding="utf-8", newline="\n")
+    agent.parent.mkdir(parents=True, exist_ok=True)
+    agent.write_text(fill("agent.md"), encoding="utf-8", newline="\n")
     save_own(lambda d: (d["teams"].setdefault(a.team, []).append(a.name), d["areas"].__setitem__(a.name, {"what": what, "files": files})))
     log("area", area=a.name, rule=what)
-    print(f"made {here.relative_to(ROOT).as_posix()}/ and its Senior and Junior, team-{a.name}-sr and team-{a.name}-jr\nNow: fill README.md and senior.md there, and `areas.py learn {a.name}` for each thing those jobs taught. New agents are seen by the next session.")
+    print(f"made {here.relative_to(ROOT).as_posix()}/ and {agent.relative_to(ROOT).as_posix()}\nNow: fill its README.md, and `areas.py learn {a.name}` for each thing those jobs taught. A new agent file is seen by the next session.")
     return 0
 
 
@@ -386,7 +384,7 @@ def cmd_part(a):
     files, what, file = patterns(a.files), one_line(a.what), folder(a.area) / "parts" / f"{a.name}.md"
     file.parent.mkdir(parents=True, exist_ok=True)
     if not file.exists():
-        file.write_text(f"# {a.name}: {what}\n\nThis game's own part of {a.area}. Written by `areas.py learn {a.area}/{a.name}`, never overwritten by updates.\n\n## How it works here\n(the few things a Senior must know: which class decides, where the state lives, what must never change)\n\n## Rules\n", encoding="utf-8", newline="\n")
+        file.write_text(f"# {a.name}: {what}\n\nThis game's own part of {a.area}. Written by `areas.py learn {a.area}/{a.name}`, never overwritten by updates.\n\n## How it works here\n(the few things to know first: which class decides, where the state lives, what must never change)\n\n## Rules\n", encoding="utf-8", newline="\n")
     save_own(lambda d: d["parts"].setdefault(a.area, {}).__setitem__(a.name, {"what": what, "files": files}))
     log("part", area=a.area, rule=f"{a.name}: {what}")
     print(f"made {file.relative_to(ROOT).as_posix()}. Fill \"How it works here\" from the code, and `areas.py learn {a.area}/{a.name}` for what its jobs taught")

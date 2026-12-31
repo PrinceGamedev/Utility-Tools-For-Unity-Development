@@ -33,6 +33,13 @@ press the button **you** chose:
 
 An answer written while no dialog is open is discarded, so it can never press a later dialog's button.
 
+### With a team of agents
+
+Only the main session (the lead) talks with you, so only it asks. During a job it keeps `unity.py dialogs` running in
+the background, which ends as soon as a dialog opens. The others keep waiting, and go on by themselves once you chose, here
+or in Unity. The time you need doesn't count as "nothing happened". `unity.py dialogs --often` lists the dialogs that came
+more than once, so the lead can ask before the job starts.
+
 ## Dialogs that keep coming back
 
 Each dialog is counted across sessions (`seen=3` in the status, stored in `dialogs-seen.txt`).

@@ -8,6 +8,7 @@
 - **Use the game's shared button.** A screen never draws its own.
 - **The press is the shared one.** A special press only when asked, as one quick try shown early.
 - **A button shrinks towards its middle.** Check the pivot.
+- **The area that takes the tap never shrinks.** Only a child with the picture is pressed in. When the whole button shrinks, the finger near its edge is no longer on it, and the tap is lost.
 - **What is drawn on a button is its child**, so it moves with the press.
 - **Letters with tails ("Try Again") sit lower.** Measure the centre on a capture.
 - **Icon + text + price are centred as one group**, because the price changes.

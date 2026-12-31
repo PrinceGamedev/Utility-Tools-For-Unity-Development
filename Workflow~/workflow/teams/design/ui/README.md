@@ -1,7 +1,5 @@
 # UI
 
-For the Senior, and the lead when it works alone. A Junior gets what counts from here on its card.
-
 **Yours:** screens, popups and HUD parts: designs as browser mock-ups, then the built screen; layout, texts, languages, buttons, bars.
 **Not yours:** entrances, loops, light and particles beyond a simple arrival (`design/motion`), what a button does to the save (`game/data`).
 

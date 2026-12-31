@@ -19,6 +19,7 @@ Each agent writes its own request file, so no batch is lost and nobody reads som
 
 ```bash
 f=Logs/AIConsole; r=ui-4821_$(date +%s).txt
+mkdir -p $f/queue
 printf 'session s7f3k\nrefresh\n' > $f/queue/$r.tmp && mv $f/queue/$r.tmp $f/queue/$r
 for i in $(seq 600); do grep -q '^state=done' $f/results/$r 2>/dev/null && break; grep -q '^state=blocked' $f/status.txt && break; sleep 0.2; done
 cat $f/results/$r 2>/dev/null; grep -h '^state=b' $f/status.txt

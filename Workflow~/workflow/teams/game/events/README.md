@@ -1,7 +1,5 @@
 # Events
 
-For the Senior, and the lead when it works alone. A Junior gets what counts from here on its card.
-
 **Yours:** everything that runs for a limited time or beside the main path: daily challenges and tasks, weekly ranks, leagues, tournaments, seasons, treasure hunts, quests. When it unlocks, starts and ends, its tries, the ranking, the other
 players, and what was won.
 **Parts:** `parts/ranking.md`, and one for an event of this game that has its own rules.

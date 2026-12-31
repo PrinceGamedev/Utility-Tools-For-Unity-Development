@@ -27,53 +27,48 @@ Nothing is written before you press **Set up**.
 
 You can also just ask in your own words; the agent picks the command that fits.
 
-## The team: lead, Seniors, Juniors
+## One developer for each role
 
-| Level | Who | Model | Does |
-|---|---|---|---|
-| **Lead** | Your main session | Opus or Fable | Plans with you, owns the goal, splits it by area, checks what is done and what is not |
-| **Senior** | One for each area, `team-<area>-sr` | Opus | Thinks and decides, writes a card for each piece, starts Juniors, reviews them |
-| **Junior** | As many as there are independent cards, `team-<area>-jr` | Sonnet, or Opus when the Senior says so | Builds exactly what the card says, then ends. Every card gets a new one |
+Your main session is the **lead**: it plans with you, gives out the work, checks it and talks to you. Every role has **one developer on Opus**, who builds a whole piece alone.
 
-`team-outside-reviewer` judges finished work without knowing how it was made.
-
-**Areas**, grouped by team, each with one folder in `.claude/workflow/teams/`: **game** (`gameplay`, `events`, `data`), **design** (`ui`, `motion`), **quality** (`performance`).
+| Team | Agent | Its area |
+|---|---|---|
+| **game** | `team-gameplay` | Board, moves, orders, power-ups, hints, tutorials, level flow |
+| | `team-events` | Daily challenges, weekly ranks, leagues, seasons, quests: start, end, ranking, what was won |
+| | `team-data` | Saves, currency, rewards, mail, shop, sign-in, analytics |
+| **design** | `team-ui` | Mock-ups, screens, popups, HUD, texts |
+| | `team-motion` | Animation, light, particles |
+| **quality** | `team-performance` | Speed, memory, builds, the phone |
+| | `team-outside-reviewer` | Judges work it did not make. It has no edit tools |
 
 | In each folder | |
 |---|---|
-| `README.md`, `rules.md`, `checks.md` | What belongs here, the rules for every game, and what proves the work |
-| `senior.md` | What only the Senior decides, and what goes on a Junior's card |
+| `README.md` | What is its work and what is not, how it works, what it looks at before it reports |
+| `rules.md` or several files | Rules for every game, updated with the package |
 | `parts/` | One part of the area. Those every game has come with the package, such as `tutorial.md`; **what only your game has**, such as its board, is added there with your yes |
+| `checks.md` | What proves the work, as commands |
 | `learned.md`, `examples.md` | **This game's own:** what its work taught, and what was right the first time. Never overwritten |
 
-### A job, from start to end
+The lead reads the same folder when it does the work itself, so the knowledge is used either way.
 
-Example: a weekly leaderboard.
+### How a job goes
 
-1. **You and the lead discuss it.** Nothing is built before the plan is agreed.
-2. **The lead splits it by area** on a board (`tasks.py`): `data` saves points and pays the prize, `events` knows the week and the places, `ui` shows it, `motion` brings it to life. Each part says what it gets from the others and gives to them.
-3. **Each Senior decides how,** and writes cards: what, how, which files, which lines to look at, what the Junior may decide, what not, the rules that count, and the check that proves it. **The Junior reads nothing else.**
-4. **Juniors build,** several side by side when their cards share no file.
-5. **The Senior reviews** the thing itself, not the report. Then the lead reviews the area's part, and at the end the whole.
-6. **`tasks.py show`** tells at any time what is done, what runs and what waits for what. Another session can go on from it.
+1. **You and the lead agree on the plan.**
+2. **One screen, feature or system = one developer,** who builds all of it in one go, movement included. Something small the lead does alone, and says so.
+3. **The lead looks at the thing itself.** For a new screen or system a fresh reviewer looks too, who isn't told how it was made.
+4. **One repair, with one list.**
 
-### What it costs
+**Several screens at once?** The same role is started once for each, side by side, each with its own files. At most 3 agents need Unity at the same time.
 
-An agent reads its whole memory again at every step, so a long life is what costs, not the size of the task. In a real job builders that did three popups each grew to about 500,000 tokens over 150 steps. So:
+**Why no seniors and juniors?** It was built and measured. The same Exp screen with its animation, checked by the same hidden tests:
 
-- **The Senior reads the rules once** and writes the few that count on the card. No Junior reads them again.
-- **Every card gets a new Junior,** also one that came back. A card has at most 4 files and about 25 steps, a part of a job at most 8 cards; the board refuses more.
-- **`tasks.py cost <job>`** shows steps and tokens for each card, and which ones were too big or not clear.
+| | Time | Cost |
+|---|---|---|
+| One developer | 7 min | $0.96 |
+| One developer, a review and a repair | 13 min | $2.18 |
+| Lead, two seniors on Opus, three juniors on Sonnet | 24 min | $5.30 |
 
-### When it does not work
-
-Whoever builds stops after 2 failed tries, when an error comes back, or before undoing its own change. Then the work moves up one step, and the script counts, not the agent:
-
-**Junior on Sonnet → Junior on Opus → the Senior → the lead → you**
-
-The Senior can also start a hard card on Opus at once, with its reason on the board. Before the second Junior starts, the Senior must have corrected the card and written down what was tried; `start` refuses it otherwise. A card that came back twice moves up as well. And an area's part can't be handed over while what went wrong taught nothing.
-
-A small job in one place has no team: the lead does it alone, with that area's folder, and says so.
+The last two were equally good. Each ran once, at list prices of December 2026; several screens at once were not measured.
 
 ### They learn from every job
 
@@ -87,7 +82,7 @@ An agent remembers nothing between jobs, so its folder has to get better:
 
 ### New areas
 
-The files a job changes say which area it was. Work that fits none is counted, and after 3 such jobs around the same folders a new area is proposed; folders that were always worked on together are proposed as one. With your yes, `areas.py new` makes its folder, its Senior and its Junior. An area without work is proposed for merging, one with
+The files a job changes say which area it was. Work that fits none is counted, and after 3 such jobs around the same folders a new area is proposed; folders that were always worked on together are proposed as one. With your yes, `areas.py new` makes its folder and its agent. An area without work is proposed for merging, one with
 too many rules for splitting. Nothing is made, merged or split without you.
 
 ## Choosing in the browser
@@ -185,7 +180,6 @@ that keeps failing, and a Unity session that has become slow. `/team-review` rea
 | `marks/`, `ui-check-ok.txt` | Your marks from Unity, and parts that are off the middle on purpose |
 | `library/learned.json` | What this game learned about animations: chains and ratings |
 | `learned.md`, `examples.md` and your own `parts/` in each folder of `teams/`, `workflow/areas.json`, `learn-log.jsonl` | What each area learned here, and this game's own areas and parts |
-| `workflow/jobs/` | The board and the cards of each job |
 | `workflow/team-log.jsonl`, `lessons/lead.md`, `retired/` | Ratings, the lead's own lessons, and replaced agents |
 
 **Your files are safe.** The installer records what it wrote. A file you edited, or already had under the same name, is never overwritten or

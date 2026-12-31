@@ -22,6 +22,7 @@ get a full story: get ready → hit → settle. Making everything soft is as wro
 - **Set every value before the entrance plays.**
 - **Start one frame after the screen first shows.** That first frame is slow, and a tween started in it jumps.
 - **An animation at game start or scene load** needs a limit on time per frame, or it plays inside one frozen frame.
+- **A closing is seen:** while it is still half visible, it is already clearly smaller, 0.9 or less. `InBack` grows it first and is at full size again only after 60% of the time, so fade only in the last fifth, or shrink with `InQuad`. The library's `pop-out` is right as it is; keep its times. The same for a button that goes away.
 - **Never show a bare background:** not while a part drops in, not past an overshoot, not between two screens.
 - **Between two screens, cross-fade.** Put the new layer over the old one; fading both at once shows what is behind.
 - **A title that carries on to the next screen moves there.** Shown twice, it reads as two titles.

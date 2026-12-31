@@ -33,8 +33,8 @@ yourself, compare in numbers, and only then show it.
 8. **Finish** (`rules.md` there, "Finishing"). Rate every piece an agent did, act on big mistakes (`team.md`, sections 8 and 9), then `python .claude/workflow/scripts/finish.py` until it says FINISHED.
 
 ## Who does it
-You are the lead: steps 1 to 3 and all checks are yours. For a new screen, give steps 4 to 7 to `team-ui` in pieces
-(`team.md`, sections 2 and 3):
+You are the lead: steps 1 to 3 and all checks are yours. For a new screen, steps 4 to 7 are a part for `team-ui-sr` (`team.md`, section 3), who
+writes the cards with your numbers and starts Juniors on them:
 - **First piece:** the background, the main panel, the title and one row or button, still. Check it, and get an outside review
   (`teams/quality/outside-reviewer/rules.md`) before the rest.
 - Then the remaining parts, the other states, the motion. One piece at a time.

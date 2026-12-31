@@ -27,34 +27,53 @@ Nothing is written before you press **Set up**.
 
 You can also just ask in your own words; the agent picks the command that fits.
 
-## Agents: teams, with one folder for each
+## The team: lead, Seniors, Juniors
 
-Agents are made by **area of the game**, not by level. Each has a folder in `.claude/workflow/teams/` with everything it works by, and the folders are grouped by team.
+| Level | Who | Model | Does |
+|---|---|---|---|
+| **Lead** | Your main session | Opus or Fable | Plans with you, owns the goal, splits it by area, checks what is done and what is not |
+| **Senior** | One for each area, `team-<area>-sr` | Opus | Thinks and decides, writes a card for each piece, starts Juniors, reviews them |
+| **Junior** | As many as there are independent cards, `team-<area>-jr` | Sonnet, or Opus when the Senior says so | Builds exactly what the card says, then ends. Every card gets a new one |
 
-| Team | Agent | Its area |
-|---|---|---|
-| **game** | `team-gameplay` | Board, moves, orders, power-ups, hints, tutorials, level flow |
-| | `team-events` | Daily challenges, weekly ranks, leagues, seasons, quests: start, end, ranking, what was won |
-| | `team-data` | Saves, currency, rewards, mail, shop, sign-in, analytics |
-| **design** | `team-ui` | Mock-ups, screens, popups, HUD, texts |
-| | `team-motion` | Animation, light, particles |
-| **quality** | `team-performance` | Speed, memory, builds, the phone |
-| | `team-outside-reviewer` | Judges work it did not make. It has no edit tools |
+`team-outside-reviewer` judges finished work without knowing how it was made.
+
+**Areas**, grouped by team, each with one folder in `.claude/workflow/teams/`: **game** (`gameplay`, `events`, `data`), **design** (`ui`, `motion`), **quality** (`performance`).
 
 | In each folder | |
 |---|---|
-| `README.md` | What is its work and what is not, how it works, what it looks at before it reports |
-| `rules.md` or several files | Rules for every game, updated with the package |
-| `checks.md` | What proves the work, as commands |
+| `README.md`, `rules.md`, `checks.md` | What belongs here, the rules for every game, and what proves the work |
+| `senior.md` | What only the Senior decides, and what goes on a Junior's card |
+| `parts/` | One part of the area. Those every game has come with the package, such as `tutorial.md`; **what only your game has**, such as its board, is added there with your yes |
 | `learned.md`, `examples.md` | **This game's own:** what its work taught, and what was right the first time. Never overwritten |
 
-Your main session is the lead: it plans, checks and talks to you, and says at the start of a job who does what, or why it works alone. **It reads the same folder when it does the work itself,** so the knowledge is used either way.
-All agents run on Opus; the line `model:` in `.claude/agents/<agent>.md` decides it.
+### A job, from start to end
 
-### Several agents of one role
+Example: a weekly leaderboard.
 
-A role is one folder; how many agents work with it depends on the job. Three independent pieces of gameplay are built by `team-gameplay` started three times, side by side, each with its own files. All of them know the same, and what one learned helps all. At most 3
-agents need Unity at the same time, of all roles together.
+1. **You and the lead discuss it.** Nothing is built before the plan is agreed.
+2. **The lead splits it by area** on a board (`tasks.py`): `data` saves points and pays the prize, `events` knows the week and the places, `ui` shows it, `motion` brings it to life. Each part says what it gets from the others and gives to them.
+3. **Each Senior decides how,** and writes cards: what, how, which files, which lines to look at, what the Junior may decide, what not, the rules that count, and the check that proves it. **The Junior reads nothing else.**
+4. **Juniors build,** several side by side when their cards share no file.
+5. **The Senior reviews** the thing itself, not the report. Then the lead reviews the area's part, and at the end the whole.
+6. **`tasks.py show`** tells at any time what is done, what runs and what waits for what. Another session can go on from it.
+
+### What it costs
+
+An agent reads its whole memory again at every step, so a long life is what costs, not the size of the task. In a real job builders that did three popups each grew to about 500,000 tokens over 150 steps. So:
+
+- **The Senior reads the rules once** and writes the few that count on the card. No Junior reads them again.
+- **Every card gets a new Junior,** also one that came back. A card has at most 4 files and about 25 steps, a part of a job at most 8 cards; the board refuses more.
+- **`tasks.py cost <job>`** shows steps and tokens for each card, and which ones were too big or not clear.
+
+### When it does not work
+
+Whoever builds stops after 2 failed tries, when an error comes back, or before undoing its own change. Then the work moves up one step, and the script counts, not the agent:
+
+**Junior on Sonnet → Junior on Opus → the Senior → the lead → you**
+
+The Senior can also start a hard card on Opus at once, with its reason on the board. Before the second Junior starts, the Senior must have corrected the card and written down what was tried; `start` refuses it otherwise. A card that came back twice moves up as well. And an area's part can't be handed over while what went wrong taught nothing.
+
+A small job in one place has no team: the lead does it alone, with that area's folder, and says so.
 
 ### They learn from every job
 
@@ -68,7 +87,7 @@ An agent remembers nothing between jobs, so its folder has to get better:
 
 ### New areas
 
-The files a job changes say which area it was. Work that fits none is counted, and after 3 such jobs around the same folders a new area is proposed; folders that were always worked on together are proposed as one. With your yes, `areas.py new` makes its folder and its agent. An area without work is proposed for merging, one with
+The files a job changes say which area it was. Work that fits none is counted, and after 3 such jobs around the same folders a new area is proposed; folders that were always worked on together are proposed as one. With your yes, `areas.py new` makes its folder, its Senior and its Junior. An area without work is proposed for merging, one with
 too many rules for splitting. Nothing is made, merged or split without you.
 
 ## Choosing in the browser
@@ -135,8 +154,7 @@ costs little, and a test keeps it complete. `/project-setup` offers one line for
 ## How it keeps quality without wasting work
 
 - **Checked while it is made.** An agent builds a small first piece and stops. The lead opens the real result before anything is built on it.
-- **No endless loops.** After 2 failed tries at the same problem an agent must stop and say what it tried. The lead takes over
-  with that list. A turn limit in each agent file stops one that doesn't obey.
+- **No endless loops.** After 2 failed tries the work moves up one step, with the list of what was tried. A turn limit in each agent file stops one that doesn't obey.
 - **Unbiased review.** For big work, a new agent gets the goal and the result, but not who made it, how, or what anyone thinks of it. It
   looks after the first piece and at the end.
 - **Three levels of testing**, so a small fix gets a quick check and only big work gets a full session, by someone who did not build it.
@@ -166,7 +184,8 @@ that keeps failing, and a Unity session that has become slow. `/team-review` rea
 | `workflow/to-share.md` | Corrections that would help every game, waiting to be added to the package |
 | `marks/`, `ui-check-ok.txt` | Your marks from Unity, and parts that are off the middle on purpose |
 | `library/learned.json` | What this game learned about animations: chains and ratings |
-| `learned.md` and `examples.md` in each folder of `teams/`, `workflow/areas.json`, `learn-log.jsonl` | What each area learned here, this game's own areas, and the jobs so far |
+| `learned.md`, `examples.md` and your own `parts/` in each folder of `teams/`, `workflow/areas.json`, `learn-log.jsonl` | What each area learned here, and this game's own areas and parts |
+| `workflow/jobs/` | The board and the cards of each job |
 | `workflow/team-log.jsonl`, `lessons/lead.md`, `retired/` | Ratings, the lead's own lessons, and replaced agents |
 
 **Your files are safe.** The installer records what it wrote. A file you edited, or already had under the same name, is never overwritten or

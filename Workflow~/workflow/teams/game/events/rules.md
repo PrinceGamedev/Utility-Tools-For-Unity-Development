@@ -1,6 +1,6 @@
 # Event rules
 
-They come from leagues, weekly ranks and daily challenges in real games. *(general)* = good practice, not proven here yet.
+For every event. They come from leagues, weekly ranks and daily challenges in real games. *(general)* = good practice, not proven here yet.
 
 ## Start and end
 - **One place decides that it is over, once.** Every screen asks it. Nothing else compares times.
@@ -14,11 +14,6 @@ They come from leagues, weekly ranks and daily challenges in real games. *(gener
 - **A try beside the main path touches nothing of it:** no level progress, streak, high score, saved run or its analytics.
 - **Leaving or restarting in the middle counts as a loss,** and the player is told before, not after.
 - **A won day stays won,** and a retry says what it costs.
-
-## Ranking and other players
-- **The numbers add up:** never more players left behind than were lost, never more standing than are in it.
-- **Points come from one place,** with every source listed: levels, endless, the daily one. A source is added there, not in a screen.
-- **Try the places that differ:** first, second, third, the last one with a prize, the first one without, the last.
 
 ## At Home
 - **One thing at a time,** by a fixed order. What can't show now waits for a later visit, and the next one goes on.

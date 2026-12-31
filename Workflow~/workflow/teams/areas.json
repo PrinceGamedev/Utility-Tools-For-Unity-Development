@@ -51,5 +51,75 @@
     "(?i)daily(?!.?reward)|weekly|league|leader.?board|tournament|season|treasure.?hunt|quest|limited.?time|challenge|live.?ops|week.?over|(^|/)events?/"
    ]
   }
+ },
+ "parts": {
+  "gameplay": {
+   "tutorial": {
+    "what": "tutorials, hints, the guiding hand",
+    "files": [
+     "(?i)tutorial|ftue|hint|guid(e|ance)|onboard"
+    ]
+   },
+   "levels": {
+    "what": "level start, end, win, lose, difficulty",
+    "files": [
+     "(?i)level|win|lose|fail|difficult|goal|round"
+    ]
+   }
+  },
+  "events": {
+   "ranking": {
+    "what": "ranking, points, other players",
+    "files": [
+     "(?i)rank|leader.?board|league|bots?\\b|rival|score"
+    ]
+   }
+  },
+  "data": {
+   "rewards": {
+    "what": "rewards, currency, mail, claims",
+    "files": [
+     "(?i)reward|currenc|coin|gem|mail|claim|wallet"
+    ]
+   },
+   "shop": {
+    "what": "prices, purchases, ads that pay",
+    "files": [
+     "(?i)shop|store|purchas|iap|inapp|\\bads?|price"
+    ]
+   },
+   "saves": {
+    "what": "saving, loading, sign-in, cloud",
+    "files": [
+     "(?i)sav(e|ing)|prefs|sync|cloud|auth|login|sign.?in|server|firebase"
+    ]
+   },
+   "analytics": {
+    "what": "analytics events",
+    "files": [
+     "(?i)analytic|funnel|track"
+    ]
+   }
+  },
+  "performance": {
+   "speed": {
+    "what": "frames, hitches, loading",
+    "files": [
+     "(?i)perf|profil|load"
+    ]
+   },
+   "pictures": {
+    "what": "textures, atlases, memory",
+    "files": [
+     "(?i)atlas|texture|sprite|import"
+    ]
+   },
+   "builds": {
+    "what": "builds and their settings",
+    "files": [
+     "(?i)build|ProjectSettings|gradle|proguard"
+    ]
+   }
+  }
  }
 }

@@ -5,7 +5,7 @@ finish.py - the last step of every job. Says FINISHED, or what is still open.
 
 It looks at this session: commands that still run, Unity left in Play Mode or reserved, agents nobody rated, and motion that was made
 without a look into the library, a page the written rules were not checked on, marks without an answer, and
-corrections from which nothing was learned (areas.py). Then it says what repeated (repeats.py). Each open point says what to do about it. A point that is meant to stay open: say so, and why, to the
+corrections from which nothing was learned (areas.py), and a job whose board is not done (tasks.py). Then it says what repeated (repeats.py). Each open point says what to do about it. A point that is meant to stay open: say so, and why, to the
 person. It changes nothing and stops nothing.
 """
 import collections
@@ -23,6 +23,7 @@ import areas  # noqa: E402
 import job_time  # noqa: E402
 import marks  # noqa: E402
 import repeats  # noqa: E402
+import tasks  # noqa: E402
 
 ROOT = pathlib.Path(job_time.ROOT)
 OLD = 5  # minutes: a younger command is probably still wanted
@@ -185,12 +186,17 @@ def main():
     names = set(re.findall(r"\b[\w.-]+-\d{3,5}\b", text))  # AI Console names: ui-4821
     began = datetime.datetime.fromtimestamp(min((t for r in records for t, _ in r["marks"]), default=0), datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
+    name = os.path.basename(found[0])[:-6]
     points = running_commands() + unity(names) + unrated(metas, began)
+    for job in tasks.every():
+        if name[:8] in job.data.get("sessions", []) and not job.data.get("closed"):
+            left = [f"{k} ({t['title']}: {tasks.WORDS[t['state']].lower()})" for k, t in job.tasks.items() if t["state"] != "ok"]
+            points.append(f"the job {job.name} is not closed: " + (f"{len(left)} of {len(job.tasks)} not done: {', '.join(left[:6])}" if left else "every part is ok, so check the whole against job.md, show the person, and `tasks.py close`")
+                          + "\n    It goes on in another session? Then say so to the person; the board keeps where it stands.")
     if unchecked_page(calls):
         points.append("a page was changed and not checked against the written rules since → `python .claude/workflow/preview/film.py check <page>`, and fix what it finds")
     if "marks.py" in text and open_marks():
         points.append(f"{open_marks()} marks have no answer → `python .claude/workflow/scripts/marks.py list`, then `marks.py answer` for each")
-    name = os.path.basename(found[0])[:-6]
     files_ = changed_files(calls)
     most = collections.Counter(filter(None, map(areas.area_of, files_))).most_common(1)
     corrected = repeats.corrections(found[0], calls, most[0][0] if most else "ui")

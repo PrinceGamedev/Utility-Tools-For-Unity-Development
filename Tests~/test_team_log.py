@@ -18,6 +18,8 @@ class TeamLogTests(unittest.TestCase):
         (self.root / ".claude/agents").mkdir()
         (self.root / ".claude/agents/dev.md").write_text("old instructions", encoding="utf-8")
         self.script = shutil.copy(SCRIPT, self.workflow / "scripts")
+        shutil.copy(SCRIPT.with_name("areas.py"), self.workflow / "scripts")
+        shutil.copytree(SCRIPT.parents[1] / "teams", self.workflow / "teams")
 
     def tearDown(self):
         shutil.rmtree(self.root)
@@ -110,13 +112,13 @@ class TeamLogTests(unittest.TestCase):
         self.assertIn("| code: dev v1 | 1 | 3.0 |", out)
 
     def test_replacing_keeps_the_old_one_and_starts_fresh(self):
-        (self.workflow / "lessons").mkdir()
-        (self.workflow / "lessons/dev.md").write_text("lesson", encoding="utf-8")
+        learned = self.workflow / "teams/game/gameplay/learned.md"
+        learned.parent.mkdir(parents=True, exist_ok=True)
+        learned.write_text("- **what the area learned**", encoding="utf-8")
         self.job("--big", "loop:ignored:x")
         self.run_log("replace", "--agent", "dev", "--by", "lead", "--note", "loops")
         self.assertEqual("old instructions", (self.workflow / "retired/dev-v1.md").read_text(encoding="utf-8"))
-        self.assertEqual("lesson", (self.workflow / "retired/dev-v1-lessons.md").read_text(encoding="utf-8"))
-        self.assertFalse((self.workflow / "lessons/dev.md").exists())
+        self.assertTrue(learned.exists(), "what an area learned belongs to the area, not to the agent")
         self.assertIn("too early to judge (1 of", self.job())
         self.assertIn("dev v2", self.run_log("report"))
 

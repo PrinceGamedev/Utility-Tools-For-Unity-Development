@@ -9,7 +9,7 @@ argument-hint: "<moment> [what is wrong with it now, or a reference video]"
 Result: a picked motion with its exact numbers, then the same motion in the game.
 
 **Read first:** `.claude/workflow/project.md` (missing → do `/project-setup` first), `game-rules.md` and `lessons/lead.md` if they exist,
-`.claude/workflow/preview/README.md` and `library.md` beside it, `.claude/workflow/ui/motion.md`. With particles also `ui/effects.md` and `preview/particles.md`. Agents: `team.md`.
+`.claude/workflow/preview/README.md` and `library.md` beside it, `.claude/workflow/teams/design/motion/motion.md`. With particles also `teams/design/motion/effects.md` and `preview/particles.md`. `learned.md` and `examples.md` beside it, if they exist. Agents: `team.md`.
 
 1. **Understand the moment.** What just happened, how often does it happen, and what must the player feel? **That sets the strength:** many times a minute is light and under 0.3 s,
    a few times a session gets a clear hit, a rare win gets a full story. Read what plays now, and what plays right before, after and at the same time.
@@ -26,4 +26,4 @@ Result: a picked motion with its exact numbers, then the same motion in the game
 8. **Build the pick in Unity:** `preview/into-unity.md`, `motion.build` for things that exist, `ui.build` for a new screen. No tween is written by hand.
 9. **Prove it:** `ui.shot` and `film.py compare`, or frames from the running game. Then `testing.md`, "Motion": started by the game's own call, fast taps, leaving in the middle, twice in a row. A heavy one gets a `/phone-check`.
 
-**Who does it.** You are the lead: 1, 2, the checks and the person are yours. `team-animator` designs and builds the versions (3 to 5). Building (8) is a few commands: do it yourself. Rate the work (`team.md`, section 8). Don't commit unless asked.
+**Who does it.** You are the lead: 1, 2, the checks and the person are yours. `team-motion` designs and builds the versions (3 to 5). Building (8) is a few commands: do it yourself. Rate the work (`team.md`, section 8). Don't commit unless asked.

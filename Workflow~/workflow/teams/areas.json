@@ -1,0 +1,55 @@
+{
+ "teams": {
+  "game": [
+   "gameplay",
+   "events",
+   "data"
+  ],
+  "design": [
+   "ui",
+   "motion"
+  ],
+  "quality": [
+   "performance",
+   "outside-reviewer"
+  ]
+ },
+ "areas": {
+  "data": {
+   "what": "saves, currency, rewards, mail, shop, sign-in, analytics",
+   "files": [
+    "(?i)^(?!.*(ui(builder|setup)|popup|screen|panel)[^/]*$).*(sav(e|ing)|currenc|wallet|reward|mail|purchas|\\biap|store|shop.*(manager|data)|auth|sign.?in|login|firebase|cloud|playerprefs|analytic|remoteconfig|funnel)"
+   ]
+  },
+  "motion": {
+   "what": "animation, light, particles",
+   "files": [
+    "(?i)anim|tween|motion|particle|fx|effect|shine|glow|haptic|shader|\\.mat$|\\.controller$"
+   ]
+  },
+  "performance": {
+   "what": "speed, memory, builds",
+   "files": [
+    "(?i)perf(?!orm)|profil(er|ing)|build(?!er|ing)|atlas|quality|addressable|proguard|gradle|ProjectSettings/"
+   ]
+  },
+  "gameplay": {
+   "what": "board, moves, orders, power-ups, hints, tutorials, levels",
+   "files": [
+    "(?i)gameplay|gamecore|board|grid|merge|match|level(?!pass)|order|goal|power.?up|booster|hint|tutorial|ftue|spawn|enemy|player(?!prefs)|score|combo"
+   ]
+  },
+  "ui": {
+   "what": "screens, popups, layout, texts",
+   "files": [
+    "(?i)(^|/)ui|ui(builder|setup)|screen|popup|panel|hud|canvas|locali[sz]|language|page\\.js|mock-?up|previews?/"
+   ]
+  },
+  "events": {
+   "what": "daily challenges, weekly ranks, leagues, seasons, quests: start, end, ranking, what was won",
+   "files": [
+    "(?i)daily(?!.?reward)|weekly|league|leader.?board|tournament|season|treasure.?hunt|quest|limited.?time|challenge|live.?ops|week.?over|(^|/)events?/"
+   ]
+  }
+ }
+}

@@ -1,4 +1,5 @@
 """Tests for Workflow~/workflow/scripts/job_time.py and finish.py with made-up records. Run: python Tests~/test_job.py"""
+import datetime
 import json
 import os
 import pathlib
@@ -50,7 +51,8 @@ class Records:
 class JobTests(unittest.TestCase):
     def setUp(self):
         self.root = pathlib.Path(tempfile.mkdtemp()).resolve()
-        shutil.copytree(SCRIPTS, self.root / "game/.claude/workflow/scripts", ignore=shutil.ignore_patterns("__pycache__"))
+        for part in ("scripts", "teams"):
+            shutil.copytree(SCRIPTS.parent / part, self.root / "game/.claude/workflow" / part, ignore=shutil.ignore_patterns("__pycache__"))
         self.game = self.root / "game"
         self.records = self.root / "config/projects" / re.sub(r"[^A-Za-z0-9]", "-", str(self.game))
 
@@ -121,9 +123,20 @@ class JobTests(unittest.TestCase):
         self.agent(Records().person(1, "brief").says(2))
         out = self.run_script("finish.py", code=1)
         self.assertIn("nobody rated team-ui-builder: Build the shop", out)
-        command = re.search(r"team_log\.py (add .*)", out)[1].replace("<ui|motion|code|art|testing|review>", "ui").replace("<how often>", "1")
+        command = re.search(r"team_log\.py (add .*)", out)[1].replace(re.search(r"<[^>]*testing[^>]*>", out)[0], "ui").replace("<how often>", "1")
         self.run_script("team_log.py", *[x.strip('"') for x in re.findall(r'"[^"]*"|\S+', command)])
         self.assertIn("FINISHED: nothing left open", self.run_script("finish.py"))
+
+    def test_several_agents_of_one_role_are_rated_one_by_one(self):
+        Records().person(0, "go").says(1).write(self.records / "aaaa1111.jsonl")
+        folder = self.records / "aaaa1111/subagents"
+        for n, piece in enumerate(("Hints", "Orders", "Refill")):
+            Records().person(1, "brief").says(2).write(folder / f"agent-{n}.jsonl")
+            (folder / f"agent-{n}.meta.json").write_text(json.dumps({"agentType": "team-gameplay", "description": piece, "model": "opus"}))
+        self.assertIn("NOT FINISHED: 3 open", self.run_script("finish.py", code=1))
+        for piece in ("Hints", "Orders"):
+            self.run_script("team_log.py", "add", "--agent", "team-gameplay", "--model", "opus", "--by", "lead", "--area", "gameplay", "--task", piece)
+        self.assertIn("NOT FINISHED: 1 open", self.run_script("finish.py", code=1))
 
     def test_a_rating_from_before_the_session_does_not_count(self):
         Records().person(0, "go").says(1).write(self.records / "aaaa1111.jsonl")
@@ -153,6 +166,43 @@ class JobTests(unittest.TestCase):
         r.call(5, 6, "Edit", file_path="Previews/Win/page.js", old_string="a", new_string="b").write(self.records / "aaaa1111.jsonl")
         self.assertIn("not checked against", self.run_script("finish.py", code=1))
 
+    # ---------- learning ----------
+
+    def test_a_correction_keeps_the_job_open_until_it_taught_something(self):
+        r = Records().person(0, "build the bar").call(1, 2, "Edit", file_path="Assets/Scripts/Board/BoardView.cs", old_string="a", new_string="b").person(3, "the text is not centered, fix it").says(4)
+        r.write(self.records / "aaaa1111.jsonl")
+        out = self.run_script("finish.py", code=1)
+        self.assertIn('1 corrections, and nothing written down for next time: "the text is not centered, fix it" (ui)', out)
+        self.assertIn("IT IS A RULE ALREADY, in layout.md", self.run_script("areas.py", "learn", "ui", "A line of parts is centred as one piece", "--why", "x", code=1))
+        self.assertIn("NOT FINISHED", self.run_script("finish.py", code=1), "being told so is not enough")
+        self.run_script("areas.py", "check", "ui", "texts off the middle", "run ui.check")
+        self.assertIn("FINISHED: nothing left open", self.run_script("finish.py"))
+        row = [json.loads(x) for x in (self.game / ".claude/workflow/learn-log.jsonl").read_text(encoding="utf-8").splitlines() if '"job"' in x]
+        self.assertEqual([({"gameplay": 1}, {"ui": 1})], [(x["areas"], x["corrections"]) for x in row], "one line a session, however often it is asked")
+
+    def test_a_mark_counts_for_the_job_that_answered_it(self):
+        saved = datetime.datetime.fromisoformat(at(5).replace("Z", "+00:00")).astimezone().strftime("%Y-%m-%d %H:%M:%S")
+        self.mark("Docs/Shop", "the icon is not centered", "Add shine", saved=saved)
+        self.mark("Docs/Other", "rays are worst", saved=saved)
+        Records().person(0, "go").call(1, 2, "Read", file_path="Docs/Other/comments.json").call(8, 9, "Edit", file_path="Docs/Shop/comments.json", old_string="a", new_string="b").says(10).write(self.records / "aaaa1111.jsonl")
+        out = self.run_script("finish.py", code=1)
+        self.assertIn('1 corrections, and nothing written down for next time: "the icon is not centered" (ui)', out)
+
+    def test_a_fault_in_the_game_counts_for_its_area_and_a_wish_does_not(self):
+        (Records().person(0, "1.1 fast tap on two same items merges both and one is missing\n1.2 my gems are lost after I close the game\nmake sure nothing is broken\nfind bugs in the shop")
+         .call(1, 2, "Edit", file_path="Assets/Scripts/Board/Merge.cs", old_string="a", new_string="b").says(3).write(self.records / "aaaa1111.jsonl"))
+        self.assertRegex(self.run_script("finish.py", code=1), r'2 corrections.*"1.1 fast tap[^"]*" \(gameplay\), "1.2 my gems[^"]*" \(data\)')
+
+    def test_nothing_to_learn_is_an_answer_too(self):
+        Records().person(0, "go").person(1, "remove the glow, it is too much").says(2).write(self.records / "aaaa1111.jsonl")
+        self.run_script("finish.py", code=1)
+        self.run_script("areas.py", "nothing", "they only tried it out")
+        self.assertIn("FINISHED: nothing", self.run_script("finish.py"))
+
+    def test_talking_is_no_correction(self):
+        Records().person(0, "make a new shop with a glow and a light").person(1, "read").person(2, "yes commit").says(3).write(self.records / "aaaa1111.jsonl")
+        self.assertIn("FINISHED: nothing", self.run_script("finish.py"))
+
     # ---------- repeats ----------
 
     def mark(self, folder, *texts, **more):
@@ -162,8 +212,7 @@ class JobTests(unittest.TestCase):
         (folder / "comments.json").write_text(json.dumps({"next": 9, "items": rows[:1], "old": rows[1:]}), encoding="utf-8")
 
     def test_what_repeated_is_told_with_what_ends_it(self):
-        rules = self.game / ".claude/workflow/ui"
-        rules.mkdir()
+        rules = self.game / ".claude/workflow/teams/design/ui"
         (rules / "layout.md").write_text("- **A line of parts is centred as one piece.**", encoding="utf-8")
         self.mark("Docs/Shop", "Text Is not centerd", "it is not ceneterd in vertcally")
         self.mark("Docs/Other", "rays are worst", "glow is too strong")
@@ -171,7 +220,7 @@ class JobTests(unittest.TestCase):
         r.person(8, "make a new button").says(9).write(self.records / "aaaa1111.jsonl")
         Records().person(0, "the text is not aligned").write(self.records / "bbbb2222.jsonl")
         out = self.run_script("repeats.py")
-        self.assertRegex(out, r"centring and alignment: 2 times in this job, 3 times in 14 days.*\(layout.md\), so it was not followed")
+        self.assertRegex(out, r"centring and alignment: 2 times in this job, 3 times in 14 days.*\([^)]*layout.md\), so it was not followed")
         self.assertIn("run ui.check", out)
         self.assertRegex(out, r"asking you to read or to look: 2 times")
         self.assertNotIn("shine, rays", out, "marks on a page this job did not touch")

@@ -31,6 +31,7 @@ They have their own tests, outside Unity. Run the ones for what you changed:
 | `test_unity.py` | The one wait and the shared test run, with a pretend Unity |
 | `test_job.py` | `job_time.py`, `finish.py` and `repeats.py`, with made-up session records |
 | `test_team_log.py` | The ratings |
+| `test_areas.py` | Areas: sorting files, learning, a rule that exists already, new areas, suggestions |
 | `test_index.py` | The index names every command, script and library moment, and stays short |
 | `test_rules.py` | The written rules a page is checked for, with the corrections that led to them |
 | `test_marks.py` | Marks on a page: format, server, Send, answers |

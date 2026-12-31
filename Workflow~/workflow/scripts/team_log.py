@@ -4,10 +4,10 @@ team_log.py - rate finished work, and see how each agent does over time.
   python .claude/workflow/scripts/team_log.py <command> ...
 
   add      after every piece or task, by whoever checked it
-           --agent NAME --model MODEL --by CHECKER --area ui|motion|code|art|testing|review|planning --task "short name"
+           --agent NAME --model MODEL --by CHECKER --area gameplay|data|ui|motion|performance|art|testing|review|planning --task "short name"
            [--sent-back N] [--moved-up] [--small N] [--seconds N] [--tokens N] [--note "..."]
            [--big KIND:CAUSE:"what happened"]   once per big mistake
-  improve  after an agent's lessons were changed        --agent NAME --by WHO --note "what was added"
+  improve  after an agent's folder got a new rule or check        --agent NAME --by WHO --note "what was added"
   replace  keep the old agent file, start a new version --agent NAME --by WHO --note "why"
   report   [--days N] [--agent NAME]
 
@@ -28,13 +28,16 @@ import pathlib
 import shutil
 import sys
 
+sys.dont_write_bytecode = True
+import areas  # noqa: E402
+
 WORKFLOW = pathlib.Path(__file__).resolve().parents[1]
 LOG = WORKFLOW / "team-log.jsonl"
 LEAD = "lead"
 KINDS = ("wrong-direction", "broke-other", "out-of-scope", "false-claim", "loop", "missed-rule", "guessed",
          "missed-problem", "false-finding", "bad-brief", "late-check")
 CAUSES = ("brief", "rule", "ignored", "model")
-AREAS = ("ui", "motion", "code", "art", "testing", "review", "planning")
+AREAS = (*areas.names(), "art", "testing", "review", "planning", "code")  # "code" only for older lines
 RECENT = 10       # how many of the last jobs decide the verdict
 ENOUGH = 5        # fewer jobs than this say nothing yet
 TOO_MANY_BIG = 3  # big mistakes in the recent jobs
@@ -119,12 +122,9 @@ def cmd_replace(a):
     kept = WORKFLOW / "retired" / f"{a.agent}-v{version}.md"
     kept.parent.mkdir(exist_ok=True)
     shutil.copyfile(agent_file, kept)
-    lessons = WORKFLOW / "lessons" / f"{a.agent}.md"
-    if lessons.exists():
-        shutil.move(str(lessons), str(kept.with_name(f"{a.agent}-v{version}-lessons.md")))
     write({"type": "replace", "agent": a.agent, "by": a.by, "note": a.note})
     print(f"kept {kept.relative_to(WORKFLOW.parent).as_posix()}\n"
-          f"Now write version {version + 1} in {agent_file.relative_to(WORKFLOW.parent).as_posix()} (team.md, section 9)")
+          f"Now write version {version + 1} in {agent_file.relative_to(WORKFLOW.parent).as_posix()} (team.md, section 9). What its area learned stays in its folder")
 
 
 def verdict(rows, agent):

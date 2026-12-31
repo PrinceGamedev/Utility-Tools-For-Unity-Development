@@ -6,7 +6,7 @@ argument-hint: "[what to review; empty = the uncommitted changes]"
 
 # Review work
 
-Follow `.claude/workflow/review.md`. You are the lead; the review is done by a **new** `team-outside-reviewer`.
+Follow `.claude/workflow/teams/quality/outside-reviewer/rules.md`. You are the lead; the review is done by a **new** `team-outside-reviewer`.
 
 1. **Find what to review:** what the person named, or the uncommitted changes (`git status`, `git diff`). Other people's changes may be in
    there too. Name the files that belong to this job.

@@ -9,7 +9,7 @@ argument-hint: "<screen> [idea, art or reference]"
 Result: one page with 3 different designs (or as many as the person asked for) that work, and a picked one with exact numbers for `/ui-setup`.
 
 **Read first:** `.claude/workflow/project.md` (missing → do `/project-setup` first), `game-rules.md` and `lessons/lead.md` if they exist,
-`.claude/workflow/preview/README.md` and `library.md` beside it, and `.claude/workflow/ui/README.md` with its `layout.md`, `text.md` and `controls.md`. Agents: `team.md`.
+`.claude/workflow/preview/README.md` and `library.md` beside it, and `.claude/workflow/teams/design/ui/rules.md` with its `layout.md`, `text.md` and `controls.md`, and `learned.md` and `examples.md` beside it, if they exist. Agents: `team.md`.
 
 1. **Understand.** What must the player know and do here? Read the code or the similar screen: real prices, rewards, names, states. List every state:
    empty, full, locked, done, not enough money, the longest text and largest number.
@@ -25,7 +25,7 @@ Result: one page with 3 different designs (or as many as the person asked for) t
 9. **Build it,** when they say yes: `preview/into-unity.md`. One command makes the prefab with every state and motion, one compares it with the page. Then only the game's script: real values, what the
    buttons do, sounds, focus, the back key. Stand-in art is listed; ask for the real one.
 
-**Who does it.** You are the lead: steps 1 to 4, all checks and the person are yours. Give 5 and 6 to `team-mockup-maker` for a whole screen; do a small part yourself.
+**Who does it.** You are the lead: steps 1 to 4, all checks and the person are yours. Give 5 and 6 to `team-ui` for a whole screen; do a small part yourself.
 Rate its work (`team.md`, section 8).
 
 Motion here is simple: parts arrive in order, buttons answer. A special moment gets its own `/animation-lab`.

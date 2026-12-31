@@ -10,11 +10,15 @@ unity.py - one wait instead of many: sends work to Unity, or watches a file, and
   answer "BUTTON" [--remember]                 presses that button of the dialog Unity shows, once the person chose it.
                                                --remember: they said it may always be so. Asked while your command runs, it counts only for
                                                builds that agents start, and only for that kind (development or release)
+  dialogs [--next]                             the lead's, while its agents work: ends as soon as Unity asks something, with what to ask the
+                                               person. While it runs, everybody else's wait goes on by itself after the answer.
+                                               --next: the open dialog was asked already, tell me the one after it
+  dialogs --often                              which dialogs came more than once, to ask about before the job starts
 
 AGENT and CODE are your AI Console name and session code, such as ui-4821 s7f3k.
 Start it as a background command: you are told when it ends. Never ask in between, never send the same work twice.
 
-It ends early, and says why, when a Unity dialog waits for an answer, Unity is closed, nothing happened for --quiet minutes
+It ends early, and says why, when a Unity dialog waits for an answer and no lead watches for it, Unity is closed, nothing happened for --quiet minutes
 (10), or --limit minutes are over (60).  Ends with 0 = all fine, 1 = something failed, 2 = stopped early.
 
 GAME TESTS are small files, one for each test, so that several builders can add theirs: .claude/workflow/game-tests/<name>.json
@@ -27,6 +31,7 @@ Each test gets Play Mode for itself, and "after" always runs, also when the test
 """
 import argparse
 import json
+import os
 import pathlib
 import re
 import sys
@@ -35,6 +40,8 @@ import time
 ROOT = pathlib.Path(__file__).resolve().parents[3]
 TESTS = ROOT / ".claude/workflow/game-tests"
 RENEW = 8 * 60  # a lease is at most 15 minutes
+FRESH = 180  # seconds a lead counts as there after its last sign: it needs a moment to start `dialogs` again
+PROGRESS = r"Compiling|Importing|Building|Build (Android|iOS)|Switch To|Hold on|Unity Package Manager"  # counted as dialogs by older versions
 
 
 class Stopped(Exception):
@@ -69,27 +76,130 @@ def changed(*paths):
     return max(times)
 
 
+# ---------- who asks the person about a dialog: the lead, and only the lead ----------
+# dialog-lead.txt: the number of the running `dialogs` (0: it ended), then "watching", "asked" or "end", then the dialog it asked about
+
+def lead(*new):
+    """What the lead's watcher last said: (its number, state, dialog, seconds ago). With values: writes them."""
+    file = console() / "dialog-lead.txt"
+    if new:
+        part = file.with_suffix(f".{os.getpid()}.tmp")
+        for _ in range(40):
+            try:
+                part.write_text("\n".join(map(str, new)) + "\n", encoding="utf-8", newline="\n")
+                part.replace(file)
+                return None
+            except OSError:  # someone reads it
+                time.sleep(0.05)
+        return None
+    number, state, dialog = (read(file).splitlines() + ["0", "", ""])[:3] if file.exists() else ("0", "", "")
+    return number, state, dialog, time.time() - changed(file)
+
+
+def watched():
+    """Somebody will tell the person about the next dialog."""
+    _, state, _, ago = lead()
+    return state in ("watching", "asked") and ago < FRESH
+
+
+def dialog_of(status):
+    """The open dialog in one line, or nothing."""
+    part = lambda name: (re.search(rf'{name}="([^"]*)"', status) or ["", ""])[1]
+    return " ".join(f"{part('dialog')}: {part('text')}".split()) if status.startswith("state=blocked") else ""
+
+
+def age_of(status):
+    return int((re.search(r"for=(\d+)", status) or [0, 0])[1])
+
+
+def asked(status):
+    """The person is asked about this dialog, or will be in a moment. So a wait can simply go on."""
+    _, state, dialog, ago = lead()
+    same = state == "asked" and dialog == dialog_of(status) and age_of(status) + 10 > ago  # younger than the question: it came again
+    return same or watched()
+
+
+def cmd_dialogs(a):
+    folder = console()
+    if a.often:
+        return often(folder)
+    if not folder.exists():
+        sys.exit(f"no {folder}: is the project open in Unity, with the AI Console on?")
+    number, state, known, ago = lead()
+    if number != "0" and state in ("watching", "asked") and ago < 25:
+        print("somebody watches for dialogs already")
+        return False
+    known = dialog_of(read(folder / "status.txt")) if a.next else ""
+    began, told, since, last = time.time(), 0.0, None, 0
+    while time.time() - began < a.limit * 3600:
+        now, status = time.time(), read(folder / "status.txt")
+        dialog, age = dialog_of(status), age_of(status)
+        if dialog != known or age < last:  # gone, or the same one came again
+            known, told = "", 0.0
+        last = age if dialog else 0
+        since = (since or now) if dialog and not known else None
+        if since and now - since > 1:
+            lead(0, "asked", dialog)
+            print(question(status) + "\n  Ask now, and start `unity.py dialogs --next` right away. Everybody who waits for Unity goes on by itself after the answer.")
+            return False
+        if lead()[1] == "end" and told:
+            print("the job is closed, nobody needs this any more")
+            return False
+        if now - told > 10:
+            lead(os.getpid(), "asked" if known else "watching", known)
+            told = now
+        time.sleep(0.25)
+    raise Stopped(f"{a.limit:g} hours are over. Start it again if the job still runs.")
+
+
+def often(folder):
+    """The dialogs that came more than once, and which of them Unity answers by itself."""
+    settings = read(ROOT / "ProjectSettings/UtilityToolsConsole.asset")
+    remembered = {t.strip().strip("'\"").lower() for t in re.findall(r"(?m)^\s*(?:- )?title: (.*)$", settings.partition("dialogRules:")[2])}
+    found = []
+    for line in read(folder / "dialogs-seen.txt").splitlines():
+        count, _, key = line.partition("\t")
+        title, _, text = key.partition("|")
+        if count.isdigit() and int(count) > 1 and not re.match(PROGRESS, title):
+            found.append((int(count), title, text))
+    for count, title, text in sorted(found, reverse=True):
+        print(f"{count} times  \"{title}\": {text[:160]}" + ("   (has a remembered answer)" if title.lower() in remembered else ""))
+    if not found:
+        print("no dialog came more than once")
+    return False
+
+
 def watch(done, signs, a, meanwhile=None):
     """Waits for done(). signs are files whose changes show that work goes on. meanwhile is called every few minutes."""
     folder, began = console(), time.time()
     signs = [folder / "session.jsonl", folder / "history.jsonl", *signs]
     closed = blocked = None
-    called = began
+    held, quiet_from, dialog = False, began, ""
+    called = before = began
     while True:
         result = done()
         if result is not None:
             return result
-        now = time.time()
+        now, step = time.time(), time.time() - before
+        before = now
         status = read(folder / "status.txt")
         state = re.match(r"state=(\S+)", status)
         state = state[1] if state else ""
         blocked = (blocked or now) if state == "blocked" else None
         closed = (closed or now) if state == "closed" else None
         if blocked and now - blocked > 2:
-            raise Stopped(question(status))
+            if not asked(status):
+                raise Stopped(question(status) + "\n  An agent was started by a lead? Then the lead asks, not you: end now, with this text as the first line of your report.")
+            held, began, dialog = True, began + step, dialog_of(status)  # the time a person needs is no silence and doesn't count
+            time.sleep(0.25)
+            continue
+        if held and not blocked:
+            held, quiet_from = False, now
+            if lead()[:3] == ("0", "asked", dialog):  # answered, perhaps in Unity itself: the next one is asked again
+                lead(0, "watching", "")
         if closed and now - closed > 30:
             raise Stopped("Unity is closed. Ask the person to open the project.")
-        if now - max(began, changed(*signs)) > a.quiet * 60:
+        if now - max(began, quiet_from, changed(*signs)) > a.quiet * 60:
             raise Stopped(f"nothing happened for {a.quiet:g} minutes. Unity says: {status.splitlines()[0][:200] if status else 'nothing'}\nFind out why before you send anything again.")
         if now - began > a.limit * 60:
             raise Stopped(f"{a.limit:g} minutes are over and it still runs.")
@@ -304,11 +414,15 @@ def main():
     r = sub.add_parser("answer")
     r.add_argument("button")
     r.add_argument("--remember", action="store_true")
+    d = sub.add_parser("dialogs")
+    d.add_argument("--next", action="store_true")
+    d.add_argument("--often", action="store_true")
+    d.add_argument("--limit", type=float, default=12, help="hours")
     a = p.parse_args()
     if a.command == "tests" and not a.list and not a.code:
         sys.exit("tests needs your AI Console name and session code")
     try:
-        return int(bool({"send": cmd_send, "until": cmd_until, "tests": cmd_tests, "answer": cmd_answer}[a.command](a)))
+        return int(bool({"send": cmd_send, "until": cmd_until, "tests": cmd_tests, "answer": cmd_answer, "dialogs": cmd_dialogs}[a.command](a)))
     except Stopped as e:
         print(f"STOPPED: {e}")
         return 2

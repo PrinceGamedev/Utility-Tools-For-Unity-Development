@@ -1,7 +1,5 @@
 # Gameplay
 
-For the Senior, and the lead when it works alone. A Junior gets what counts from here on its card.
-
 **Yours:** the rules of play and the play field, moves, goals, power-ups, tutorials and hints, level start, win and lose, difficulty.
 **Parts:** `parts/tutorial.md` and `parts/levels.md`, for every game. This game's own play field is a part beside them (`areas.py list`); none yet → ask the lead to make it.
 **Not yours:** how a screen looks (`design/ui`), how a move feels (`design/motion`), what is saved or paid (`game/data`), daily, weekly and other events (`game/events`).

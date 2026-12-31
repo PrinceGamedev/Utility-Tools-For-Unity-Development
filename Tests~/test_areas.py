@@ -49,23 +49,17 @@ class AreaTests(unittest.TestCase):
     def test_every_agent_has_its_folder_and_every_folder_its_agent(self):
         shipped = json.loads((KIT / "workflow/teams/areas.json").read_text(encoding="utf-8"))
         agents = {p.stem for p in (KIT / "agents").glob("team-*.md")}
-        self.assertEqual({f"team-{a}{level}" for names in shipped["teams"].values() for a in names for level in (("-sr", "-jr") if a != "outside-reviewer" else ("",))}, agents)
+        self.assertEqual({f"team-{a}" for names in shipped["teams"].values() for a in names}, agents)
         for team, names in shipped["teams"].items():
             self.assertTrue((KIT / "workflow/teams" / team / "README.md").exists())
             for name in names:
                 folder = KIT / "workflow/teams" / team / name
-                for level, model, tools in (("-sr", "opus", True), ("-jr", "sonnet", False)) if name != "outside-reviewer" else (("", "opus", False),):
-                    text = (KIT / f"agents/team-{name}{level}.md").read_text(encoding="utf-8")
-                    if level == "-jr":  # its card is all it reads
-                        self.assertNotRegex(text, r"\.claude/workflow/(teams|README|project)")
-                    else:
-                        self.assertIn(f".claude/workflow/teams/{team}/{name}/", text)
-                    self.assertIn(f"\nmodel: {model}\n", text)
-                    self.assertEqual(tools, bool(re.search(r"(?m)^tools: .*\bAgent\b", text)), "only a Senior starts others")
-                if name != "outside-reviewer":
-                    self.assertTrue((folder / "senior.md").exists())
+                text = (KIT / f"agents/team-{name}.md").read_text(encoding="utf-8")
+                self.assertIn(f".claude/workflow/teams/{team}/{name}/", text)
                 for part in shipped["parts"].get(name, {}):
                     self.assertTrue((folder / f"parts/{part}.md").exists(), part)
+                self.assertIn("\nmodel: opus\n", text)
+                self.assertNotRegex(text, r"(?m)^tools: .*\bAgent\b", "only the lead starts others")
                 self.assertTrue((folder / "README.md").exists())
                 self.assertGreater(len(list(folder.glob("*.md"))), 1, f"{name} has no rules")
                 self.assertFalse((folder / "learned.md").exists() or (folder / "examples.md").exists(), "what a game learned must not ship")
@@ -100,15 +94,12 @@ class AreaTests(unittest.TestCase):
         self.assertIn("3 jobs worked in Sound, which fits no area", out)
         self.assertIn("Ask the person", out)
         self.assertNotIn("Net", out)
-        self.assertFalse((self.root / ".claude/agents/team-sound-sr.md").exists(), "nothing is made by itself")
+        self.assertFalse((self.root / ".claude/agents/team-sound.md").exists(), "nothing is made by itself")
 
         self.areas("new", "sound", "--team", "design", "--what", "Music, sounds, volume", "--files", "Sound/,(?i)audio")
-        for level, model in (("sr", "opus"), ("jr", "sonnet")):
-            agent = (self.root / f".claude/agents/team-sound-{level}.md").read_text(encoding="utf-8")
-            self.assertRegex(agent, rf"(?s)^---\nname: team-sound-{level}\ndescription: .*Music, sounds, volume\..*\nmodel: {model}\nmaxTurns: \d+\n")
-            self.assertNotRegex(agent, r"\b(NAME|TEAM|WHAT)\b")
-        for page in ("README.md", "senior.md"):
-            self.assertNotRegex((self.workflow / "teams/design/sound" / page).read_text(encoding="utf-8"), r"\b(NAME|TEAM|WHAT)\b")
+        agent = (self.root / ".claude/agents/team-sound.md").read_text(encoding="utf-8")
+        self.assertRegex(agent, r"(?s)^---\nname: team-sound\ndescription: Music, sounds, volume\nmodel: opus\nmaxTurns: \d+\n.*teams/design/sound/")
+        self.assertNotRegex(agent + (self.workflow / "teams/design/sound/README.md").read_text(encoding="utf-8"), r"\b(NAME|TEAM|WHAT)\b")
         self.assertIn(": sound →", self.areas("of", "Assets/Scripts/Sound/Mixer.cs"))
         self.assertIn("nothing to change", self.areas("suggest"))
         self.assertIn("sound: Music, sounds, volume", self.areas("list"))

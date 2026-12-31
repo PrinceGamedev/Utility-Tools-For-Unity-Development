@@ -136,6 +136,82 @@ class UnityTests(unittest.TestCase):
         thread.join(5)
         self.assertEqual(["Development\nremember\n"], taken)
 
+    # ---------- the lead's watcher ----------
+
+    ASKS = 'state=blocked for={}s seen=8 dialog="Build Checklist" text="Which panel?" buttons="Development|Release" answer="press: write its label to x/dialog.txt"'
+
+    def start(self, *args):
+        p = subprocess.Popen([sys.executable, self.script, *args], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8")
+        self.addCleanup(lambda: (p.poll() is None and p.kill(), p.wait(), p.stdout.close()))
+        return p
+
+    def said(self, p, code=0):
+        out = p.communicate(timeout=20)[0]
+        self.assertEqual(code, p.returncode, out)
+        return out
+
+    def lead_says(self, word):
+        file = self.unity.folder / "dialog-lead.txt"
+        for _ in range(100):
+            if file.exists() and word in file.read_text(encoding="utf-8"):
+                return
+            time.sleep(0.05)
+        self.fail(f"never {word}")
+
+    def test_the_lead_is_told_and_everybody_else_just_waits(self):
+        lead = self.start("dialogs")
+        self.lead_says("watching")
+        self.unity.deaf = True
+        self.unity.status(self.ASKS.format(3))
+        agents = [self.start("send", f"ui-{n}", "s1", f"run {n}", "--quiet", "0.05") for n in "ab"]
+        out = self.said(lead)
+        for part in ('"Build Checklist": Which panel?', "Development | Release", "It came 8 times", "dialogs --next"):
+            self.assertIn(part, out)
+        after = self.start("dialogs", "--next")
+        time.sleep(4.5)  # longer than --quiet: a person needs time
+        self.assertEqual([None, None, None], [p.poll() for p in (*agents, after)], "nobody gives up, and it is not asked twice")
+        self.unity.status("state=ok")
+        self.unity.deaf = False
+        for waiting in agents:
+            self.assertIn("done: ok", self.said(waiting))
+        self.lead_says("watching")
+        self.unity.status(self.ASKS.format(1))
+        self.assertIn("Which panel?", self.said(after), "the same dialog came again: a new question")
+
+    def test_a_dialog_right_after_the_answer_is_a_new_question(self):
+        self.unity.status(self.ASKS.format(30))
+        self.said(self.start("dialogs"))
+        after = self.start("dialogs", "--next")
+        time.sleep(2)
+        self.assertIsNone(after.poll())
+        self.unity.status(self.ASKS.format(1))
+        self.assertIn("Which panel?", self.said(after))
+
+    def test_an_old_question_holds_nobody(self):
+        self.unity.deaf = True
+        self.unity.status(self.ASKS.format(5))
+        file = self.unity.folder / "dialog-lead.txt"
+        file.write_text("0\nasked\nBuild Checklist: Which panel?\n", encoding="utf-8")
+        os.utime(file, (time.time() - 4000,) * 2)
+        self.assertIn("the lead asks, not you", self.call("send", "ui-1", "s1", "run a", code=2))
+
+    def test_the_watcher_ends_with_the_job_and_there_is_only_one(self):
+        lead = self.start("dialogs")
+        self.lead_says("watching")
+        self.assertIn("already", self.call("dialogs"))
+        (self.unity.folder / "dialog-lead.txt").write_text("0\nend\n\n", encoding="utf-8")
+        self.assertIn("the job is closed", self.said(lead))
+
+    def test_what_came_often_can_be_asked_before(self):
+        (self.unity.folder / "dialogs-seen.txt").write_text("6\tWarning|The input system\n3\tCompiling Scripts|Running\n1\tSave?|Once\n8\tBuild Checklist|Which panel?\n", encoding="utf-8")
+        settings = self.root / "ProjectSettings/UtilityToolsConsole.asset"
+        settings.parent.mkdir()
+        settings.write_text("  aiFolder: Logs/AIConsole\n  dialogRules:\n  - title: Build Checklist\n    button: Development\n", encoding="utf-8")
+        out = self.call("dialogs", "--often").strip().splitlines()
+        self.assertEqual(2, len(out), out)
+        self.assertIn("remembered", out[0])
+        self.assertTrue(out[1].startswith('6 times  "Warning"') and "remembered" not in out[1])
+
     def test_silence_ends_the_wait(self):
         self.unity.deaf = True
         out = self.call("send", "ui-1", "s1", "refresh", "--quiet", "0.02", code=2)

@@ -27,5 +27,5 @@ Result: picked effects as prefabs in the game, the same as on the page, within t
 
 **Limits:** 300 particles alive on the whole screen, about 30 per burst, unless `project.md` says otherwise. Large see-through pictures cost more than many small ones.
 
-**Who does it.** You are the lead: 1, 2, the checks and the person are yours. The versions (3 to 5) and the prefabs (8) are a part for `team-motion-sr` (`team.md`, section 3): it decides the layers, Juniors build one version each. The area that starts the effect (`areas.py of <file>`) connects them (9).
- Don't commit unless asked.
+**Who does it.** You are the lead: 1, 2, the checks and the person are yours. `team-motion` designs and builds the versions (3 to 5) and the prefabs (8). The agent of the area that starts the effect (`areas.py of <file>`) connects them (9).
+Rate the work (`team.md`, section 8). Don't commit unless asked.

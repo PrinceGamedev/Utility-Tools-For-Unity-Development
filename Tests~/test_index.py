@@ -29,7 +29,7 @@ class IndexTests(unittest.TestCase):
 
     def test_every_agent_and_leading_command_reads_it(self):
         for page in [*(KIT / "agents").glob("*.md"), KIT / "skills/ui-setup/SKILL.md", KIT / "skills/new-feature/SKILL.md"]:
-            if page.stem != "team-outside-reviewer" and not page.stem.endswith("-jr"):  # the first must not learn how the work is usually made, a Junior reads only its card
+            if page.stem != "team-outside-reviewer":  # it must not learn how the work is usually made
                 self.assertIn(".claude/workflow/README.md", page.read_text(encoding="utf-8"), page.name)
 
     def test_it_stays_short(self):

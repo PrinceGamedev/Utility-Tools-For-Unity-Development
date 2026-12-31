@@ -193,12 +193,16 @@ class JobTests(unittest.TestCase):
          .call(1, 2, "Edit", file_path="Assets/Scripts/Board/Merge.cs", old_string="a", new_string="b").says(3).write(self.records / "aaaa1111.jsonl"))
         self.assertRegex(self.run_script("finish.py", code=1), r'2 corrections.*"1.1 fast tap[^"]*" \(gameplay\), "1.2 my gems[^"]*" \(data\)')
 
-    def test_a_job_on_the_board_is_not_forgotten(self):
-        Records().person(0, "go").says(1).write(self.records / "aaaa1111.jsonl")
-        self.run_script("tasks.py", "new", "weekly", "A weekly leaderboard")
-        self.run_script("tasks.py", "task", "weekly", "data", "Save the points")
-        self.assertIn("the job weekly is not closed: 1 of 1 not done: data (Save the points: waits)", self.run_script("finish.py", code=1))
-        self.assertIn("FINISHED: nothing", (Records().person(0, "go").says(1).write(self.records / "bbbb2222.jsonl"), self.run_script("finish.py", CLAUDE_CODE_SESSION_ID="bbbb2222"))[1], "another session's job is not mine")
+    def test_the_watcher_for_dialogs_ends_with_the_job(self):
+        note = self.game / "Logs/AIConsole/dialog-lead.txt"
+        note.parent.mkdir(parents=True, exist_ok=True)
+        note.write_text("7\nwatching\n\n", encoding="utf-8")
+        Records().person(0, "go").says(1).write(self.records / "bbbb2222.jsonl")
+        self.assertIn("FINISHED: nothing", self.run_script("finish.py", CLAUDE_CODE_SESSION_ID="bbbb2222"))
+        self.assertIn("watching", note.read_text(encoding="utf-8"), "another session's watcher stays")
+        Records().person(0, "go").call(1, 2, "Bash", command="python .claude/workflow/scripts/unity.py dialogs").says(3).write(self.records / "aaaa1111.jsonl")
+        self.assertIn("FINISHED: nothing", self.run_script("finish.py"))
+        self.assertIn("end", note.read_text(encoding="utf-8"))
 
     def test_nothing_to_learn_is_an_answer_too(self):
         Records().person(0, "go").person(1, "remove the glow, it is too much").says(2).write(self.records / "aaaa1111.jsonl")

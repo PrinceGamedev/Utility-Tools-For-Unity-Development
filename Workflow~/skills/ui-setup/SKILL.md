@@ -33,12 +33,8 @@ yourself, compare in numbers, and only then show it.
 8. **Finish** (`rules.md` there, "Finishing"). Rate every piece an agent did, act on big mistakes (`team.md`, sections 8 and 9), then `python .claude/workflow/scripts/finish.py` until it says FINISHED.
 
 ## Who does it
-You are the lead: steps 1 to 3 and all checks are yours. For a new screen, steps 4 to 7 are a part for `team-ui-sr` (`team.md`, section 3), who
-writes the cards with your numbers and starts Juniors on them:
-- **First piece:** the background, the main panel, the title and one row or button, still. Check it, and get an outside review
-  (`teams/quality/outside-reviewer/rules.md`) before the rest.
-- Then the remaining parts, the other states, the motion. One piece at a time.
-- An outside review of the finished screen.
+You are the lead: steps 1 to 3 and all checks are yours. A new screen goes to **one** `team-ui` for steps 4 to 7, all of it in one go, its movement included (`team.md`, sections 2 and 3). Then you look at it yourself, one fresh
+outside review (`teams/quality/outside-reviewer/rules.md`), and one repair. Several screens at once → one `team-ui` for each, side by side. A small part → you do it yourself.
 
 ## Measuring
 `python "${CLAUDE_SKILL_DIR}/scripts/measure.py" <command> …` (no arguments prints the help; needs `numpy`, `pillow`, and `opencv-python` for `match`)

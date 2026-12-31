@@ -22,9 +22,8 @@ After a `cd` elsewhere go back first: "can't open file" means that nothing was l
 | let the person choose a look, a motion or an effect; also **on a page that exists already** (made by hand → moved onto the kit first) | `/mockup`, `/animation-lab`, `/particle-lab` | `W/preview/README.md` |
 | build in Unity what was picked on a page | AI Console `run ui.build`, `run motion.build`, `run fx.build`, `run ui.shot` | `W/preview/into-unity.md` |
 | write a screen's logic | one C# file for page and Unity | `W/preview/logic.md` |
-| build a feature, or anything with several areas | `/new-feature`: discuss, split by area, Seniors and Juniors | `W/team.md` |
-| **know what of a job is done and what is not** | `python W/scripts/tasks.py show` | `W/team.md`, section 3 |
-| you are a Senior | your folder, and how your level works. A Junior reads only its card | `W/teams/seniors.md` |
+| build a feature | `/new-feature`: plan, one developer for each piece, one review, one repair | `W/team.md` |
+| give work to an agent, or you are one | the brief, the checks, the limits | `W/team.md` |
 | read an artist's delivery | `python .claude/skills/ui-setup/scripts/psd.py`: every layer of a PSD, hidden ones too | `W/teams/design/ui/art.md` |
 | measure a design, compare a capture | `python .claude/skills/ui-setup/scripts/measure.py` | `/ui-setup`, "Measuring" |
 | **show a page to the person** | `python W/preview/film.py check` first (the written rules, centring, tablet), then `python W/scripts/marks.py show`, and `marks.py wait` in the background: they mark, press Send, you are told | `W/preview/README.md`, "Showing it" |
@@ -45,7 +44,7 @@ After a `cd` elsewhere go back first: "can't open file" means that nothing was l
 Unity is shared and slow, and every look at "is it done yet?" reads your whole conversation again.
 - Start `unity.py send <name> <code> "refresh" "run …"` or `unity.py until <file> "<text>"` as a **background command**. You are told when it ends, also when Unity is stuck or asks something.
 - Meanwhile do work that needs no Unity. No `sleep`, no loops, no second request for the same thing.
-- Unity asks something → the person chooses, `unity.py answer "<button>"` presses it. Offer to remember it for builds you start.
+- Unity asks something → **only the main session asks the person,** at once. `unity.py answer "<button>"` presses what they chose; offer to remember it. While agents work it runs `unity.py dialogs` (`team.md`, 5), and they just wait.
 - What to send: `Logs/AIConsole/AI-README.md`, only the sections you need.
 - A background command that reads from the keyboard waits for ever: end it with `</dev/null`.
 
@@ -61,7 +60,7 @@ The person's words now → `game-rules.md` → `project.md` → the shared files
 ## Who owns which file
 - **Shared** (everything the table names, the skills and the agents): Utility Tools updates them. Don't edit them here; an edited file stops getting updates.
   Only exception: replacing an agent (`team.md`, section 9).
-- **This game's own** (`project.md`, `game-rules.md`, `to-share.md`, every `learned.md` and `examples.md`, `areas.json`, `learn-log.jsonl`, `jobs/`, your own files in `parts/`, `lessons/`, `game-tests/`, `marks/`, `ui-check-ok.txt`, `team-log.jsonl`, `retired/`, `../library/learned.json`): never touched by Utility Tools.
+- **This game's own** (`project.md`, `game-rules.md`, `to-share.md`, every `learned.md` and `examples.md`, `areas.json`, `learn-log.jsonl`, your own files in `parts/`, `lessons/`, `game-tests/`, `marks/`, `ui-check-ok.txt`, `team-log.jsonl`, `retired/`, `../library/learned.json`): never touched by Utility Tools.
 
 ## When the person corrects something
 Fix it, then write it down in the same session, so it is never said twice. `finish.py` stays open until you did.

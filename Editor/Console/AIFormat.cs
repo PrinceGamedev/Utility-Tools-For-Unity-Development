@@ -476,7 +476,7 @@ is explained at the top of the file). If it can't answer, write the question and
 `{folder}/trace/missing-data.txt`. `{folder}/history.jsonl` keeps one line per finished batch: when it was
 written, picked up and answered, and the seconds each command took.
 Wait for your answer (bash, polls 5 times a second):
-`f={folder}; r=ui-4821_$(date +%s).txt; printf 'session s7f3k\nrefresh\n' > $f/queue/$r.tmp && mv $f/queue/$r.tmp $f/queue/$r; for i in $(seq 600); do grep -q '^state=done' $f/results/$r 2>/dev/null && break; grep -q '^state=blocked' $f/status.txt && break; sleep 0.2; done; cat $f/results/$r 2>/dev/null; grep -h '^state=b' $f/status.txt`
+`f={folder}; r=ui-4821_$(date +%s).txt; mkdir -p $f/queue; printf 'session s7f3k\nrefresh\n' > $f/queue/$r.tmp && mv $f/queue/$r.tmp $f/queue/$r; for i in $(seq 600); do grep -q '^state=done' $f/results/$r 2>/dev/null && break; grep -q '^state=blocked' $f/status.txt && break; sleep 0.2; done; cat $f/results/$r 2>/dev/null; grep -h '^state=b' $f/status.txt`
 Several commands in one request file cost one round trip instead of one per command.
 While Unity works for others or is reserved, your answer file says `state=waiting place=2 of=3` and why. You keep your
 place, first come, first served: don't send the request again, read the same file later. Deleting your file in queue/ leaves the line.

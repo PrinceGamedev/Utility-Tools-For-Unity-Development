@@ -1,7 +1,5 @@
 # Data and rewards
 
-For the Senior, and the lead when it works alone. A Junior gets what counts from here on its card.
-
 **Yours:** saves and loading, currency, rewards and claims, mail, shop and purchases, ads that pay, sign-in and cloud data, analytics events, remote values.
 **Parts:** `parts/rewards.md`, `shop.md`, `saves.md`, `analytics.md`. Read `rules.md` always, and the parts your value passes through.
 **Not yours:** when a reward is earned (`game/gameplay`), the screen that shows it (`design/ui`), the coins that fly (`design/motion`).

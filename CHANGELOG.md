@@ -23,14 +23,14 @@ All notable changes to this package are documented here. Both the package and ea
 - Rules for team work, testing, review and UI: work is checked piece by piece, an agent stops after 2 failed tries and the lead takes over, and big work is reviewed by an agent that isn't told how it was made.
 - Every piece of work is rated by whoever checked it. The report shows each agent by area, what to improve, who to reuse and who to replace.
 - Files you edited or already had are never overwritten or deleted.
-- **Lead, Senior, Junior, by area.** The main session plans with you and owns the goal. Each area (gameplay, events, data, ui, motion, performance) has a Senior on Opus who decides, writes the cards and reviews, and Juniors on Sonnet who build one card each. They
-  replace developer, senior developer, UI builder, mock-up maker, animator and particle artist.
-- **A board for each job, `tasks.py`:** what is done, what runs, what waits for what. It refuses an unclear card and two cards on one file, and moves work up by itself: Junior on Sonnet → Junior on Opus → Senior → lead → you, never again without what was tried. A Senior can start a hard card on Opus at once. Every card gets a new Junior that reads only its card, and `tasks.py cost` shows what each one took.
-- **One folder for each area,** with rules, checks, what each level may decide, and what this game taught it. Gameplay, events, data and performance now have rules from real bugs. What only one game has, such as its board, is a part of its own there.
+- **One developer for each role, on Opus.** Gameplay, events, data, ui, motion and performance each have one agent that builds a whole piece alone; several screens at once → the same role several times. A new screen gets one fresh review and one repair.
+  A lead with seniors and juniors was built too, measured, and dropped: 2.4 times the cost and almost twice the time for the same result.
+- **One folder for each area,** with rules, checks, and what this game taught it. Gameplay, events, data and performance now have rules from real bugs. What only one game has, such as its board, is a part of its own there.
 - **Every job teaches its area.** `areas.py` writes what was corrected or found into that area's `learned.md`, refuses a rule that exists already and asks for a check instead, proposes a new area when work fits none, and shows the corrections per
   job. `finish.py` stays open while a correction taught nothing.
 - **One index, read first by every session and agent** (`workflow/README.md`): what there is and at which moment to use it, from the library's moments to the last check. In a real job of 16 popups the library was used 0 times,
   because the list of tools said what exists but not when to use it.
+- **Only the lead asks you about Unity dialogs.** `unity.py dialogs` tells it as soon as one opens; its agents keep waiting and go on by themselves after your answer. Before, an agent was told to "ask the person", which it can't.
 - **One wait instead of many:** `unity.py send` and `unity.py until` end once, with the answer or with why there is none (a dialog, Unity closed, nothing happened for 10 minutes). In that job 324 commands only asked whether Unity was done.
 - **One shared test run in the game:** builders register their game tests as small files, `unity.py tests` plays them one after another, puts the save back each time, and never runs a test outside the game.
 - **`finish.py` decides when a job is done:** no command left running, Unity free, every agent rated, motion looked up in the library.
@@ -48,6 +48,7 @@ All notable changes to this package are documented here. Both the package and ea
 - `job_time.py` and `finish.py` no longer count a library lookup that failed.
 
 ### AI Console 1.9.0
+- **The first command in a new project is no longer lost.** The folder for requests did not exist yet, and the command in `CLAUDE.md` did not make it, so an agent waited for nothing.
 Faults found in a day of real use: three agents, one Editor, 171 requests. Each was reproduced in Unity before it was fixed.
 - **A remembered dialog answer is kept to its case.** Given in an agent's development build, it answers only agents' development builds; their release builds and the builds you start still ask. Agents offer it the first time
   (one dialog had come 8 times without that), and press with `unity.py answer`.

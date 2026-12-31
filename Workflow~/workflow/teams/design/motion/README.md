@@ -1,7 +1,5 @@
 # Motion and effects
 
-For the Senior, and the lead when it works alone. A Junior gets what counts from here on its card.
-
 **Yours:** entrances, rewards that fly, presses, loops, celebrations, light that is always on, particles, haptics: as different versions on a page, then the pick in Unity.
 **Not yours:** where things rest (`design/ui`), when a reward is saved (`game/data`), whether the phone can take it (`quality/performance`, but you measure first).
 

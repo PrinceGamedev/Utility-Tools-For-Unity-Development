@@ -4,9 +4,8 @@ The one who made something sees what they meant to make. So work is judged by **
 told how it was made**.
 
 ## When
-- **Lead check:** after every piece (`team.md`, section 3).
-- **Outside review:** for big jobs, after the **first piece** and at the **end**. The first one matters most: a wrong
-  direction found there costs one piece, not the whole job.
+- **Lead check:** always, when a developer reports (`team.md`, section 3).
+- **Outside review:** once, for a new screen or system, when it is built. Also after the **first piece** when the approach itself was in doubt.
 - Any job, when the person asks: `/review-work`.
 
 ## Keeping it unbiased
@@ -46,5 +45,5 @@ verdict: **good**, **fix first** or **wrong approach**, and lists what it could 
 1. The lead checks each finding against the real thing. Reviewers are wrong too. Say why a finding is dropped.
 2. The builder gets the confirmed ones as a numbered list.
 3. The lead checks the fixes. A new outside review only when the fix changed the approach.
-4. **At most 2 rounds.** Still not good → the work moves up a step (`team.md`, section 4).
+4. **One repair.** Still not good → the work moves up a step (`team.md`, section 4).
 5. A mistake that could happen again becomes a rule (`README.md`, "When the person corrects something").

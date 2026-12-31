@@ -2,6 +2,7 @@
 
 - **No text inside images.** Use the project's text component and font.
 - **Use the font's real weight.** Unity's fake bold smears the letters.
+- **Every text can be read at a glance,** also the small and quiet ones: dark on light or light on dark, contrast 4.5 to 1. A pale hint on a white panel was missed.
 - **Match the artist's lettering as drawn.** Don't make it "richer" unless asked.
 
 ## Outline

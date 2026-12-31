@@ -4,39 +4,43 @@ The **lead** is the main session. It talks to the person, plans, gives out work,
 
 ## 1. Who does what
 
-| Agent | Model | Job |
+**One agent for each area, one folder for each agent** (`teams/README.md`). There is no "junior" or "senior": what makes an agent good is what its folder knows.
+
+| Agent | Folder | Its area |
 |---|---|---|
-| `team-developer` | cheaper | Normal code from a clear brief |
-| `team-ui-builder` | cheaper | Screens, popups and HUD parts from measured numbers |
-| `team-mockup-maker` | stronger | Different designs for a screen, as a browser page |
-| `team-animator` | stronger | Different versions of a motion, as a browser page |
-| `team-particle-artist` | stronger | Different versions of an effect, and the picked ones as prefabs |
-| `team-sr-developer` | stronger | Hard or risky code, and anything a cheaper agent failed at |
-| `team-outside-reviewer` | stronger | Judges work it did not make. Never fixes it. |
+| `team-gameplay` | `teams/game/gameplay/` | Board, moves, orders, power-ups, hints, tutorials, level flow |
+| `team-events` | `teams/game/events/` | Daily challenges, weekly ranks, leagues, seasons, quests |
+| `team-data` | `teams/game/data/` | Saves, currency, rewards, mail, shop, sign-in, analytics |
+| `team-ui` | `teams/design/ui/` | Mock-ups, screens, popups, HUD, texts |
+| `team-motion` | `teams/design/motion/` | Animation, light, particles |
+| `team-performance` | `teams/quality/performance/` | Speed, memory, builds, the phone |
+| `team-outside-reviewer` | `teams/quality/outside-reviewer/` | Judges work it did not make. Never fixes it. |
 
-**The checks need the stronger model.** If the lead itself runs on a cheaper model, `team-sr-developer` does the check after each piece, the
-lead passes its answer on, and step 3 below goes to the person.
+All run on Opus. The line `model:` in `.claude/agents/<agent>.md` decides it, and changing it needs the person's yes. This game's own areas: `scripts/areas.py list`.
 
-Match the team to the job. More agents than this costs more and is not better:
+**Which area?** `scripts/areas.py of <file> …` says it for the files you will change. Work in two areas: the one where a mistake costs the player most leads (data, then events, then gameplay), and the other's rules are read too.
+
+**The lead reads the folder too.** When you do the work yourself, read that area's `README.md`, rules, `checks.md` and `learned.md` first, like the agent would.
+
+**Say it at the start, in one line:** who does what, on which model, or "I do this alone, because …". The person can't see it otherwise.
 
 | Job | Who | Checks |
 |---|---|---|
 | **Small:** one place, clear answer | the lead alone | the lead's own test |
-| **Normal:** a few files, or one part of a screen | one builder | lead after the first piece and at the end |
-| **Big:** a new screen or system, saved data, purchases, core gameplay | builders by piece | lead after every piece; outside review after the first piece and at the end |
+| **Normal:** a few files, or one part of a screen | the agent of that area | lead after the first piece and at the end |
+| **Big:** a new screen or system, saved data, purchases, core gameplay | the agents of its areas, by piece | lead after every piece; outside review after the first piece and at the end |
 
-Start directly with `team-sr-developer` when the cause is unknown, several systems must change together, or a mistake would
-damage player data. A cheap try that is thrown away is not cheap.
+**One role can have several agents at once:** three independent pieces → the same agent started three times, each with its own files. How: `teams/README.md`, "Several agents of one role". More than the job has pieces costs more and is not better.
 
 ## 2. The brief
 
 An agent knows only its brief. Write all of these, or don't send it:
 - **Goal:** what the player or developer gets, in one or two sentences.
 - **Files:** what it may change, and what is out of scope.
-- **Numbers:** exact sizes, times, values. A cheaper model must never have to choose a look or a rule.
+- **Numbers:** exact sizes, times, values. The agent must never have to choose a look or a rule of the game.
 - **First piece:** the smallest part that shows the approach is right.
 - **Done-check:** the command or picture that proves it, and what it must show.
-- **Read:** the exact rule files or sections it needs.
+- **Read:** its folder is read anyway. Name only what else it needs, such as the rules of a second area.
 
 ## 3. Check during the work, not only at the end
 
@@ -72,12 +76,12 @@ is ruled out. It never hides a failure by weakening a test, catching and ignorin
 | Step | Who | Tries |
 |---|---|---|
 | 1 | the agent whose job it is | 2 |
-| 2 | `team-sr-developer`, given the full stop report | 2 |
-| 3 | the lead: proves the cause first, then fixes it | 2 |
-| 4 | the person: what is known, what was tried, one clear question | – |
+| 2 | the lead, with the full stop report: makes the problem happen, doubts the earlier explanation, proves the cause, then fixes it | 2 |
+| 3 | the person: what is known, what was tried, one clear question | – |
 
 - A new agent on the same problem gets the list of what already failed. Without it, it repeats them.
-- For a look or a motion, step 2 is the lead, and step 3 the person with a question or a request for a reference. A senior developer has no better taste.
+- For a look or a motion the person gets a question, or a request for a reference.
+- **What was found goes into the area's folder** (`areas.py learn … --from bug`), so nobody needs those tries again.
 - A new round because the person wants something else is not a failed try.
 - **Bad quality counts as failing.** The same piece sent back twice moves up a step, even if it runs.
 - Agents also have a hard turn limit. An agent that hits it is not simply told to continue: the lead looks at what exists,
@@ -89,7 +93,7 @@ is ruled out. It never hides a failure by weakening a test, catching and ignorin
   Agents that only read or write files don't count.
 - **Only the lead runs tests in the game,** all together after a round (`testing.md`, "Tests in the running game"). Every start of the game stops everybody else.
 
-- Two agents never change the same file at the same time. Split by file, or run one after the other.
+- Two agents never change the same file at the same time, also not two of the same role. Split by file, or run one after the other.
 - Unity is shared: use the AI Console with your own agent name, take keys before changing scenes, prefabs or shared
   scripts, and wait once, not in a loop (the index).
 - Other people's uncommitted work is left alone. Look at `git status` first.
@@ -101,6 +105,7 @@ is ruled out. It never hides a failure by weakening a test, catching and ignorin
 - **What works now**, in one or two lines.
 - **Files** changed, and why.
 - **Checks:** what was run and its real result. What was **not** run or not seen.
+- **Learned:** what the next one in this area should know, one line each, or "nothing".
 - **For the lead:** doubts, problems outside the brief, choices the person must make.
 
 ## 7. Talking to the person
@@ -114,9 +119,7 @@ Between that and the finished result, no phase-by-phase reports, unless somethin
 
 | Who did it | Who rates it |
 |---|---|
-| `team-developer`, `team-ui-builder` | the lead, or `team-sr-developer` when it did the check |
-| `team-mockup-maker`, `team-animator`, `team-particle-artist` | the lead. What the person rates on the page counts more. |
-| `team-sr-developer`, `team-outside-reviewer` | the lead |
+| every agent | the lead. For a page, what the person rates on it counts more. |
 | the lead | the person. Every correction from the person counts as a mistake of the lead. |
 
 **No job is done while an agent of it is unrated:** `scripts/finish.py` lists them, with the command to fill in.
@@ -137,33 +140,31 @@ or the numbers mean nothing.
 who wrote it. If the agent said the brief was unclear, it is `brief`. The report lists every big mistake with the cause that was chosen, so the person can
 disagree.
 
-## 9. Improve, reuse, replace
+## 9. Learn, reuse, replace
 
-An agent remembers nothing between jobs. It is only as good as its instructions, its brief and its model, so those are what gets better.
-**Each level improves the one below it:** the person improves the lead, the lead improves `team-sr-developer` and the reviewer, the lead or
-`team-sr-developer` improves the others.
+An agent remembers nothing between jobs. **What gets better is its folder,** and the lead writes it. How, and when an area is added, merged or split: `teams/README.md`.
+
+**At the end of every job,** before `finish.py`: go through what the person corrected, what was sent back, what a review found, and each report's "Learned". One line for each kind of mistake with `areas.py learn`. It was a rule already → a check.
 
 **After every big mistake, before the next job of that agent,** look at its verdict (`add` prints it). REPLACE → go to "Replace" below. Otherwise:
 
 | Cause | Do this |
 |---|---|
-| `brief` | Fix how the brief is written. Add what was missing to the lead's lessons. |
-| `rule` | Add one lesson to `lessons/<agent>.md`: what to do, and why, in at most two lines. |
-| `ignored` | The rule is there but unclear, too long or in the wrong place. A lesson: rewrite it. A shared rule: write a clearer line in the agent's lessons, and in `to-share.md`, so the shared one is improved too. |
-| `model` | Give this kind of work to a stronger agent from now on, and write that in `game-rules.md`. |
+| `brief` | Fix how the brief is written. Add what was missing to the lead's own lessons, `lessons/lead.md`. |
+| `rule` | `areas.py learn <area> … --from review` |
+| `ignored` | `areas.py check <area> …`: something that finds it by itself. No check possible? Move the rule to the top of the file, and say it shorter. |
+| `model` | Tell the person, with the proof, and ask for a stronger one. |
 
-- Every agent, and the lead (`lessons/lead.md`), reads its own lessons before it starts. At most 15: a new one replaces the weakest.
-- A lesson is about a kind of mistake, never about one file or one bug.
 - Then `team_log.py improve …`, so the report can tell whether it helped.
-- The lead's own lessons come from the person's corrections. Show the person the line you add.
+- **It must show in the numbers:** `areas.py list` has the corrections per job for each area. They don't come down → the rules there are not read or not clear. Rewrite them, don't add more.
+- The lead's own lessons come from the person's corrections about working together. At most 15: a new one replaces the weakest. Show the person the line you add.
 
-**Reuse:** continue the same agent for the next piece of the same job; it still knows the first one. For new jobs, choose by the report: the agent with the
-best score **in that area** (table "By area and agent"). An agent rated GOOD over 10 or more jobs goes in `to-share.md` with its lessons, so every game gets it.
+**Reuse:** continue the same agent for the next piece of the same job; it still knows the first one. What an area learned that is true for any game goes in `to-share.md`, so every game gets it.
 
 **Replace** when the report says REPLACE: 3 or more big mistakes in the last 10 jobs, and they went on after improving it. Not after one bad day.
-1. `team_log.py replace …` keeps the old file and its lessons in `retired/`.
+1. `team_log.py replace …` keeps the old agent file in `retired/`. What the area learned stays in its folder.
 2. Write the new version in `.claude/agents/`, in the same file and under the same name, so the steps of section 4 still work. Start from why the old one failed: shorter, narrower
-   work, clearer limits. Copy only the lessons that helped.
+   work, clearer limits.
    This is the one installed file you may rewrite. It then belongs to this game and gets no package updates, so also describe the change in `to-share.md`.
 3. It starts again from "too early to judge". Give it a small job first.
 4. Tell the person in one line: who was replaced, and why.

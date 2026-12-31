@@ -8,7 +8,8 @@ argument-hint: "[effect, screen or complaint]"
 
 The Editor says nothing about speed. Only the phone does, and only numbers from before and after prove a fix.
 
-**Read first:** `.claude/workflow/project.md` (the weakest phone to support), `game-rules.md` and `lessons/lead.md` if they exist, `.claude/workflow/testing.md`, "Always".
+**Read first:** `.claude/workflow/project.md` (the weakest phone to support), `game-rules.md` and `lessons/lead.md` if they exist, `.claude/workflow/testing.md`, "Always",
+and `.claude/workflow/teams/quality/performance/rules.md`, with `learned.md` beside it if it exists.
 
 The script is (on a Mac often `python3`) `python "${CLAUDE_SKILL_DIR}/scripts/phone.py"` (no arguments prints the help; run it in the project folder). It needs nothing in the game. Android only:
 for an iPhone, say so, and use Xcode's Instruments with the person.

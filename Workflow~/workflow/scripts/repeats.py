@@ -38,6 +38,9 @@ TOPICS = {
     "a dialog in Unity": (r"press (dev|rel|debug|yes|no|ok)|dialog|popup in unity", None, "ask once if the answer may be remembered: `unity.py answer \"<button>\" --remember`"),
 }
 
+# whose folder a correction about it belongs in; the other topics are about working together
+AREA = {
+    "centring and alignment": "ui", "spacing": "ui", "shine, rays and glow": "motion", "particles and stars": "motion", "cut off or clipped": "ui", "tablet": "ui", "sizes that differ": "ui"}
 
 def said(file, since=0.0):
     """(time, text) of all the person wrote in one session."""
@@ -94,8 +97,8 @@ def rule_for(topic):
     words = TOPICS[topic][1]
     if not words:
         return []
-    files = [*sorted((KIT / "ui").glob("*.md")), KIT / "game-rules.md"]
-    return [f.name for f in files if f.exists() and f.name != "README.md" and re.search(rf"\*\*[^*]*(?:{words})", f.read_text(encoding="utf-8", errors="replace"), re.I)]
+    files = [*sorted((KIT / "teams").glob("*/*/*.md")), KIT / "game-rules.md"]
+    return [f.name for f in files if f.exists() and f.name not in ("README.md", "checks.md", "examples.md") and re.search(rf"\*\*[^*]*(?:{words})", f.read_text(encoding="utf-8", errors="replace"), re.I)]
 
 
 def commands(calls):
@@ -117,6 +120,65 @@ def commands(calls):
             yield f"`run {name}` {n} times", "collect the small fixes and run it once for all of them"
 
 
+# A fault they saw in the game, and the words that say whose it is.
+BUG = re.compile(r"\bstuck|stucking|crash|freez|\bmissing\b|(does ?n.?t|did ?n.?t|do ?n.?t|does not|not) (appear|show|work|open|close|see|save|count)|(is|are|was) (wrong|lost|broken|gone)|\blost\b|disappear|\btwice\b|results? in\b|works? behind|over ?lap|\blag(s|gy)?\b|still ?not|\bbugs?\b", re.I)
+TASK = re.compile(r"make sure|\b(find|test|check|if|analy[sz]e|explain|should i|why|commit|push)\b|bug (we|list)|\?\s*$", re.I)  # work they give, not a fault they saw
+WHOSE = {  # a tie goes to the first: there a mistake costs the player the most
+    "data": r"\bsav(e|ed|ing)\b|coins?|gems?|dimond|reward|purchase|currenc|\bmail|log ?in|sign ?in|price|\bpaid\b",
+    "events": r"\bleague|weekly|\bdaily\b|leader ?board|\brank|\bevent\b|season|tournament|quest",
+    "gameplay": r"board|merg|\bitems?\b|\borders?\b|\blevels?\b|\btap|gameplay|combo|hint|tutorial|booster|power ?up|\bwin\b|\blose\b|\bgame (is |got )?stuck",
+    "performance": r"\blag|\bslow\b|\bfps\b|frame ?rate|\bhot\b|memory|\bhang",
+    "motion": r"animat|particle|\bstars?\b|\brays?\b|glow|shine|smooth|jerk|petal|cloud",
+    "ui": r"popup|pop up|screen|button|text|spelling|menu|icon|title|scroll|cent(er|re)"}
+
+
+def whose(text, main):
+    """The area a text is about, by its words. None of them → the one this job worked on most."""
+    counts = {area: len(re.findall(p, text, re.I)) for area, p in WHOSE.items()}
+    best = max(counts, key=counts.get)
+    return best if counts[best] else main
+
+
+def corrections(session_file, calls, main="ui"):
+    """[(time, text, area)]: what the person corrected in this job, in the chat or as a mark, and the faults they reported. A wish is none."""
+    own = list(said(session_file))
+    if not own:
+        return []
+    began, out = min(t for t, _ in own), {}
+    rows = [(t, piece.strip(), False) for t, x in own for piece in re.split(r"\s/\s|\n|(?<=[.!?])\s", x) if 8 < len(piece.strip()) < 400]
+    rows += [(t, x, True) for t, x in answered_marks(list(marked(began)), calls)]
+    for when, text, mark in rows:
+        about = next((AREA[t] for t, (words, _, _) in TOPICS.items() if t in AREA and re.search(words, text, re.I)), None)
+        judged = WRONG.search(text) and (mark or any(re.search(TOPICS[t][0], text, re.I) for t in (*AREA, "too much or too often")))
+        if judged or BUG.search(text) and not TASK.search(text):
+            out[(when, text)] = about if judged and about else whose(text, main)
+    return sorted((when, text, area) for (when, text), area in out.items())
+
+
+def answered_marks(all_marks, calls):
+    """The marks this job worked off: soon after each, it wrote to that page or its marks. Two jobs side by side look at each other's pages, but answer their own."""
+    writes = []
+    for c in calls:
+        text = worked_on([c])
+        if c["name"] in ("Edit", "Write") or re.search(r"marks\.py\W+answer|comments\.json", text) and re.search(r"<<|write|dump|replace|answer", text):
+            writes.append((c["t"], text))
+    out = []
+    for when, text, file in all_marks:
+        place = "marks.py" if file == marks.UNITY else file.parent.relative_to(marks.ROOT).as_posix() + "/"
+        if any(when <= t <= when + 2 * 3600 and place in w for t, w in writes):
+            out.append((when, text))
+    return out
+
+
+def worked_on(calls):
+    return re.sub(r"[\\/]+", "/", json.dumps([c["in"] for c in calls], ensure_ascii=False))
+
+
+def job_marks(all_marks, began, worked):
+    """Of this job are the marks on the pages it worked on; another session can have had its own at the same time."""
+    return [(t, x) for t, x, f in all_marks if t >= began and ("marks.py" in worked and f == marks.UNITY or f.parent.relative_to(marks.ROOT).as_posix() + "/" in worked)]
+
+
 def short(text):
     text = " ".join(text.split())
     return f"\"{text if len(text) <= 90 else text[:88] + '…'}\""
@@ -130,11 +192,9 @@ def report(session_files, days=14, now=None):
     began, since = min([t for t, _ in own], default=now), now - days * 86400
     before = [row for f in glob.glob(os.path.join(job_time.RECORDS, "*.jsonl")) if f != main and os.path.getmtime(f) >= since for row in said(f, since)]
     calls = [c for f in session_files for c in job_time.read(f)["calls"]]
-    worked = re.sub(r"[\\/]+", "/", json.dumps([c["in"] for c in calls], ensure_ascii=False))
     all_marks = list(marked(since))
     drawn = [(t, x) for t, x, _ in all_marks]
-    # Of this job are the marks on the pages it worked on; another session can have had its own at the same time.
-    mine_marks = [(t, x) for t, x, f in all_marks if t >= began and ("marks.py" in worked and f == marks.UNITY or f.parent.relative_to(marks.ROOT).as_posix() + "/" in worked)]
+    mine_marks = job_marks(all_marks, began, worked_on(calls))
     rows = own + before + drawn
     found, _ = topics(rows, [False] * (len(own) + len(before)) + [True] * len(drawn))
     here, rest = topics(own + mine_marks, [False] * len(own) + [True] * len(mine_marks))
@@ -144,7 +204,7 @@ def report(session_files, days=14, now=None):
         if not mine or len(all_) < 2:
             continue
         files = rule_for(topic)
-        known = f" It is a rule already ({', '.join(files[:3])}), so it was not followed." if files else " No rule says it yet: write one in game-rules.md." if TOPICS[topic][1] else ""
+        known = f" It is a rule already ({', '.join(files[:3])}), so it was not followed." if files else " No rule says it yet: `areas.py learn`." if TOPICS[topic][1] else ""
         lines.append((f"{topic}: {'once' if len(mine) == 1 else f'{len(mine)} times'} in this job, {len(all_)} times in {days} days, such as {', '.join(short(x) for _, x in mine[-2:])}.{known}", TOPICS[topic][2]))
     return lines + list(commands(calls)), rest
 

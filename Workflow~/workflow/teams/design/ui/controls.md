@@ -1,6 +1,7 @@
 # Buttons, bars and badges
 
 ## Buttons
+- **Parts made while the game runs get what the scene's parts get:** press motion, sounds, the language's font. An installer that ran at scene load missed the buttons of three screens.
 - **One main button per screen:** the biggest and brightest. The way out is quieter: the same art at about 0.8, set a little apart. At 0.7 it
   read as too small; at full size it competed.
 - **Exception:** a confirmation ("Are you sure?") has two buttons of the same size; colour tells them apart.

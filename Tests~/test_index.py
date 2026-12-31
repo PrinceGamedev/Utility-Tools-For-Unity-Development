@@ -22,7 +22,7 @@ class IndexTests(unittest.TestCase):
             self.assertIn(f"W/scripts/{script.name}", INDEX)
 
     def test_every_page_it_names_exists(self):
-        own = {"project.md", "game-rules.md"}
+        own = {"project.md", "game-rules.md", "lessons/lead.md"}
         for path in re.findall(r"`W/([\w./-]+\.(?:md|py))", INDEX):
             if path not in own:
                 self.assertTrue((KIT / "workflow" / path).exists(), path)

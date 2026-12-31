@@ -4,9 +4,11 @@ finish.py - the last step of every job. Says FINISHED, or what is still open.
   python .claude/workflow/scripts/finish.py [--session ID]
 
 It looks at this session: commands that still run, Unity left in Play Mode or reserved, agents nobody rated, and motion that was made
-without a look into the library, a page the written rules were not checked on, and marks without an answer. Then it says what repeated (repeats.py). Each open point says what to do about it. A point that is meant to stay open: say so, and why, to the
+without a look into the library, a page the written rules were not checked on, marks without an answer, and
+corrections from which nothing was learned (areas.py). Then it says what repeated (repeats.py). Each open point says what to do about it. A point that is meant to stay open: say so, and why, to the
 person. It changes nothing and stops nothing.
 """
+import collections
 import datetime
 import glob
 import json
@@ -17,6 +19,7 @@ import subprocess
 import sys
 
 sys.dont_write_bytecode = True  # no __pycache__ in the game's repository
+import areas  # noqa: E402
 import job_time  # noqa: E402
 import marks  # noqa: E402
 import repeats  # noqa: E402
@@ -118,7 +121,7 @@ def unrated(agents, began):
             rated.remove(name)
             continue
         out.append(f"nobody rated {name}: {meta.get('description', '?')}\n    python .claude/workflow/scripts/team_log.py add --agent {name} --model {meta.get('model', '?')} --by lead "
-                   f"--area <ui|motion|code|art|testing|review> --task \"{meta.get('description', '?')}\" --sent-back <how often>")
+                   f"--area <{'|'.join(areas.names())}|art|testing|review> --task \"{meta.get('description', '?')}\" --sent-back <how often>")
     return out
 
 
@@ -144,6 +147,26 @@ def open_marks():
     return count
 
 
+WROTE = re.compile(r"(?:Assets|Packages|ProjectSettings|ProjectDocs|Previews|Mock-?ups?)/[\w./()-]+\.\w{1,12}")
+
+
+def changed_files(calls):
+    """What this job wrote to. From commands only when they write."""
+    out = []
+    for c in calls:
+        if c["name"] in ("Edit", "Write", "NotebookEdit"):
+            out.append(str(c["in"].get("file_path", "")))
+        elif c["name"] in ("Bash", "PowerShell") and WRITES.search(json.dumps(c["in"])):
+            out += WROTE.findall(json.dumps(c["in"], ensure_ascii=False).replace("\\\\", "/"))
+    return [f for f in out if f]
+
+
+def not_learned(session, corrections):
+    """Corrections made after this job last wrote down what it learned."""
+    told = [job_time.seconds(r["t"]) for r in areas.rows() if r.get("session") == session[:8] and r.get("type") in ("rule", "check", "good", "nothing")]
+    return [c for c in corrections if c[0] > max(told, default=0)]
+
+
 def main():
     sys.stdout.reconfigure(encoding="utf-8")
     if "-h" in sys.argv or "--help" in sys.argv:
@@ -167,6 +190,16 @@ def main():
         points.append("a page was changed and not checked against the written rules since → `python .claude/workflow/preview/film.py check <page>`, and fix what it finds")
     if "marks.py" in text and open_marks():
         points.append(f"{open_marks()} marks have no answer → `python .claude/workflow/scripts/marks.py list`, then `marks.py answer` for each")
+    name = os.path.basename(found[0])[:-6]
+    files_ = changed_files(calls)
+    most = collections.Counter(filter(None, map(areas.area_of, files_))).most_common(1)
+    corrected = repeats.corrections(found[0], calls, most[0][0] if most else "ui")
+    areas.job(name, files_, dict(collections.Counter(a for _, _, a in corrected)))
+    open_ = not_learned(name, corrected)
+    if open_:
+        points.append(f"{len(open_)} corrections, and nothing written down for next time: " + ", ".join(f"{repeats.short(x)} ({a})" for _, x, a in open_[-5:])
+                      + "\n    One kind of mistake = one line: `python .claude/workflow/scripts/areas.py learn <area> \"<rule>\" --why \"<reason>\"`. It says so when it is a rule already; then `areas.py check`."
+                        "\n    Nothing for next time → `areas.py nothing \"<why>\"`. Tell the person each new line.")
     if wrote_motion(calls) and not job_time.looked_up(calls):
         points.append("motion was made without a look into the library → `python .claude/library/lib.py best <moment>`: is a known one better? Then use it. Tell the person what you compared.")
     for i, point in enumerate(points, 1):
@@ -176,6 +209,8 @@ def main():
     again, _ = repeats.report([found[0], *files])
     if again:
         print("REPEATED. Tell the person, and suggest what ends it:\n" + "\n".join(f"  - {what}\n    → {ends}" for what, ends in again[:4]))
+    for line in areas.suggestions():
+        print("SUGGEST to the person: " + line)
     print(f"NOT FINISHED: {len(points)} open" if points else "FINISHED: nothing left open")
     return int(bool(points))
 

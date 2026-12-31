@@ -9,7 +9,7 @@ argument-hint: "<moment or object> [reference video or mood]"
 Result: picked effects as prefabs in the game, the same as on the page, within the phone's budget.
 
 **Read first:** `.claude/workflow/project.md` (missing → do `/project-setup` first), `game-rules.md` and `lessons/lead.md` if they exist,
-`.claude/workflow/preview/README.md` and `library.md` beside it, `.claude/workflow/preview/particles.md`, `.claude/workflow/ui/effects.md`. Agents: `team.md`.
+`.claude/workflow/preview/README.md` and `library.md` beside it, `.claude/workflow/preview/particles.md`, `.claude/workflow/teams/design/motion/effects.md`, and `learned.md` and `examples.md` beside it, if they exist. Agents: `team.md`.
 
 1. **Understand.** What makes the effect, of what is it made, how often does it play and how many at once? Find the effects the game has: this moment needs its own, not a copy.
 2. **A reference video?** Read it with `film.py video`: what happens to the thing itself, what flies, how long, in what order.
@@ -27,5 +27,5 @@ Result: picked effects as prefabs in the game, the same as on the page, within t
 
 **Limits:** 300 particles alive on the whole screen, about 30 per burst, unless `project.md` says otherwise. Large see-through pictures cost more than many small ones.
 
-**Who does it.** You are the lead: 1, 2, the checks and the person are yours. `team-particle-artist` designs and builds the versions (3 to 5) and the prefabs (8). `team-developer` connects them (9).
+**Who does it.** You are the lead: 1, 2, the checks and the person are yours. `team-motion` designs and builds the versions (3 to 5) and the prefabs (8). The agent of the area that starts the effect (`areas.py of <file>`) connects them (9).
 Rate the work (`team.md`, section 8). Don't commit unless asked.

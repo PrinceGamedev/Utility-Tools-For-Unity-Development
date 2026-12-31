@@ -11,8 +11,7 @@ All notable changes to this package are documented here. Both the package and ea
 ### Agent Workflow 1.0.0
 **New: teach agents how you work once, for every project.** Commands, agents and rules for Claude Code, installed into `.claude/` from
 **Project Settings › Utility Tools › Agent Workflow** or with `run workflow.setup`. See [Agent workflow](Documentation~/agent-workflow.md).
-- Commands `/project-setup`, `/mockup`, `/animation-lab`, `/particle-lab`, `/ui-setup`, `/new-feature`, `/phone-check`, `/review-work` and `/team-review`; agents `team-developer`,
-  `team-ui-builder`, `team-mockup-maker`, `team-animator`, `team-particle-artist`, `team-sr-developer` and `team-outside-reviewer`.
+- Commands `/project-setup`, `/mockup`, `/animation-lab`, `/particle-lab`, `/ui-setup`, `/new-feature`, `/phone-check`, `/review-work` and `/team-review`; agents by area (below).
 - Designs, motions and particles are chosen on a browser page with the game's own art: several versions, slow motion, every state and screen shape, ratings.
 - **What was picked is built from its data, not written again in C#.** `run ui.build` makes a screen as a prefab with every state and moment, `run motion.build` the motion for things that exist already. The new `MotionPlayer`
   gives them to **DOTween**, which plays every animation; particles are drawn with the page's own formulas, in any canvas and in the world. Without DOTween or Unity UI the Console and the commands say what to install. `run ui.shot` and `film.py compare` prove it against the page.
@@ -21,10 +20,14 @@ All notable changes to this package are documented here. Both the package and ea
   and `lib.py merge` takes that file into the package for everybody.
 - Agents get only the tools they need and one page with every command, so they start with far less to read.
 - `/phone-check` measures frames, hitches, each marked effect, errors, memory and heat on an Android phone, without anything in the game.
-- Rules for team work, testing, review and UI: work is checked piece by piece, an agent stops after 2 failed tries and the work moves up to a
-  stronger model, and big work is reviewed by an agent that isn't told how it was made.
+- Rules for team work, testing, review and UI: work is checked piece by piece, an agent stops after 2 failed tries and the lead takes over, and big work is reviewed by an agent that isn't told how it was made.
 - Every piece of work is rated by whoever checked it. The report shows each agent by area, what to improve, who to reuse and who to replace.
 - Files you edited or already had are never overwritten or deleted.
+- **Agents by area, one folder for each, grouped by team:** game (`team-gameplay`, `team-events`, `team-data`), design (`team-ui`, `team-motion`), quality (`team-performance`, `team-outside-reviewer`). They replace developer, senior developer, UI builder,
+  mock-up maker, animator and particle artist: levels said nothing about what an agent knows, and 179 of 204 rules were about UI. Gameplay, events, data and performance now have rules from real bugs.
+  One role can have several agents at once, all with the same folder.
+- **Every job teaches its area.** `areas.py` writes what was corrected or found into that area's `learned.md`, refuses a rule that exists already and asks for a check instead, proposes a new area when work fits none, and shows the corrections per
+  job. `finish.py` stays open while a correction taught nothing.
 - **One index, read first by every session and agent** (`workflow/README.md`): what there is and at which moment to use it, from the library's moments to the last check. In a real job of 16 popups the library was used 0 times,
   because the list of tools said what exists but not when to use it.
 - **One wait instead of many:** `unity.py send` and `unity.py until` end once, with the answer or with why there is none (a dialog, Unity closed, nothing happened for 10 minutes). In that job 324 commands only asked whether Unity was done.

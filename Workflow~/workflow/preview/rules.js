@@ -1,4 +1,4 @@
-// The written rules (ui/effects.md, ui/motion.md, ui/layout.md) that can be measured, tested on every version before a person sees it.
+// The written rules (teams/design: motion/effects.md, motion/motion.md, ui/layout.md) that can be measured, tested on every version before a person sees it.
 // Each finding names its rule. One that the person asked for is allowed with their words: asked: { shine: "add a shine to the ticket" } in Preview.start.
 (() => {
 "use strict";

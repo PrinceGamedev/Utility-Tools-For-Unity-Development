@@ -105,7 +105,7 @@ def scan(path):
         found = sorted({m.group(0).lower() for m in re.finditer(words, text, re.I)})
         if found:
             print(f"  {rule}: {', '.join(found[:6])}")
-    print("Read ui/effects.md and ui/motion.md and go through them one by one before the person sees the page.")
+    print("Read teams/design/motion/effects.md and motion.md beside it, and go through them one by one before the person sees the page.")
     sys.exit(1)
 
 

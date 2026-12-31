@@ -27,16 +27,49 @@ Nothing is written before you press **Set up**.
 
 You can also just ask in your own words; the agent picks the command that fits.
 
-## Agents
+## Agents: teams, with one folder for each
 
-| Agent | Model | Job |
+Agents are made by **area of the game**, not by level. Each has a folder in `.claude/workflow/teams/` with everything it works by, and the folders are grouped by team.
+
+| Team | Agent | Its area |
 |---|---|---|
-| `team-developer`, `team-ui-builder` | Sonnet | Normal work from a clear brief |
-| `team-mockup-maker`, `team-animator`, `team-particle-artist` | Opus | Design work: several versions to choose from |
-| `team-sr-developer` | Opus | Hard or risky work, and what the others failed at |
-| `team-outside-reviewer` | Opus | Judges work it did not make. It has no edit tools. |
+| **game** | `team-gameplay` | Board, moves, orders, power-ups, hints, tutorials, level flow |
+| | `team-events` | Daily challenges, weekly ranks, leagues, seasons, quests: start, end, ranking, what was won |
+| | `team-data` | Saves, currency, rewards, mail, shop, sign-in, analytics |
+| **design** | `team-ui` | Mock-ups, screens, popups, HUD, texts |
+| | `team-motion` | Animation, light, particles |
+| **quality** | `team-performance` | Speed, memory, builds, the phone |
+| | `team-outside-reviewer` | Judges work it did not make. It has no edit tools |
 
-Your main session is the lead: it plans, checks and talks to you. Run it on a strong model. On a cheaper one, `team-sr-developer` does the checks.
+| In each folder | |
+|---|---|
+| `README.md` | What is its work and what is not, how it works, what it looks at before it reports |
+| `rules.md` or several files | Rules for every game, updated with the package |
+| `checks.md` | What proves the work, as commands |
+| `learned.md`, `examples.md` | **This game's own:** what its work taught, and what was right the first time. Never overwritten |
+
+Your main session is the lead: it plans, checks and talks to you, and says at the start of a job who does what, or why it works alone. **It reads the same folder when it does the work itself,** so the knowledge is used either way.
+All agents run on Opus; the line `model:` in `.claude/agents/<agent>.md` decides it.
+
+### Several agents of one role
+
+A role is one folder; how many agents work with it depends on the job. Three independent pieces of gameplay are built by `team-gameplay` started three times, side by side, each with its own files. All of them know the same, and what one learned helps all. At most 3
+agents need Unity at the same time, of all roles together.
+
+### They learn from every job
+
+An agent remembers nothing between jobs, so its folder has to get better:
+
+- **You correct something, a bug is found, work is sent back** → one line in that area's `learned.md`, with the reason and the date. You are told each new line and can say no.
+- **The same mistake comes again** → `areas.py` refuses a second rule and asks for a check that finds it by itself.
+- **Right the first time, and you liked it** → an example to start from.
+- **`finish.py` does not say FINISHED** while a correction has none of these, or a reason why there is nothing to learn.
+- **`areas.py list` shows if it works:** corrections per job for each area, the last ones against the ones before.
+
+### New areas
+
+The files a job changes say which area it was. Work that fits none is counted, and after 3 such jobs around the same folders a new area is proposed; folders that were always worked on together are proposed as one. With your yes, `areas.py new` makes its folder and its agent. An area without work is proposed for merging, one with
+too many rules for splitting. Nothing is made, merged or split without you.
 
 ## Choosing in the browser
 
@@ -102,8 +135,8 @@ costs little, and a test keeps it complete. `/project-setup` offers one line for
 ## How it keeps quality without wasting work
 
 - **Checked while it is made.** An agent builds a small first piece and stops. The lead opens the real result before anything is built on it.
-- **No endless loops.** After 2 failed tries at the same problem an agent must stop and say what it tried. The work moves up to a stronger
-  model with that list. A turn limit in each agent file stops one that doesn't obey.
+- **No endless loops.** After 2 failed tries at the same problem an agent must stop and say what it tried. The lead takes over
+  with that list. A turn limit in each agent file stops one that doesn't obey.
 - **Unbiased review.** For big work, a new agent gets the goal and the result, but not who made it, how, or what anyone thinks of it. It
   looks after the first piece and at the end.
 - **Three levels of testing**, so a small fix gets a quick check and only big work gets a full session, by someone who did not build it.
@@ -111,14 +144,12 @@ costs little, and a test keeps it complete. `/project-setup` offers one line for
 
 ## How the team gets better
 
-An agent remembers nothing between jobs, so what improves is its instructions, its brief and its model.
+What an area learns is described under [Agents](#they-learn-from-every-job). On top of that:
 
 - **Every piece is rated** by whoever checked it, never by whoever made it. The checker enters facts (sent back, moved up, big mistakes and their cause, time,
   tokens); a script works out a score from 1 to 5. A mistake caused by a bad brief counts against the lead, not the agent.
-- **After a big mistake** its cause is fixed before that agent's next job, as one short lesson in `workflow/lessons/<agent>.md`.
-- **Each level improves the one below.** You improve the lead, by telling it what was wrong. The lead improves the others.
-- **Good agents are reused**, chosen by their score in that area. One that keeps making big mistakes after being improved is **replaced**: the old
-  version is kept in `workflow/retired/`, and a new one is written under the same name.
+- **You improve the lead,** by telling it what was wrong. Its own lessons are in `workflow/lessons/lead.md`.
+- **An agent that keeps making big mistakes** after its folder was improved is **replaced**: the old version is kept in `workflow/retired/`, a new one is written under the same name, and what the area learned stays.
 - A stronger model, more tools or a higher turn limit always needs your yes.
 
 **Where the time goes:** the AI Console command `times` adds up every request, from a one-second command to a long test session. It also points out a command
@@ -129,13 +160,14 @@ that keeps failing, and a Unity session that has become slow. `/team-review` rea
 
 | In `.claude/` | Whose |
 |---|---|
-| `skills/`, `agents/`, `workflow/team.md`, `testing.md`, `review.md`, `ui/`, `preview/`, `library/` | The package's. Updated with it. |
+| `skills/`, `agents/`, `workflow/team.md`, `testing.md`, `teams/`, `preview/`, `library/` | The package's. Updated with it. |
 | `workflow/project.md` | The game's facts, written by `/project-setup` |
 | `workflow/game-rules.md` | Corrections that are true for this game only |
 | `workflow/to-share.md` | Corrections that would help every game, waiting to be added to the package |
 | `marks/`, `ui-check-ok.txt` | Your marks from Unity, and parts that are off the middle on purpose |
 | `library/learned.json` | What this game learned about animations: chains and ratings |
-| `workflow/team-log.jsonl`, `lessons/`, `retired/` | Ratings, what each agent learned here, and replaced agents |
+| `learned.md` and `examples.md` in each folder of `teams/`, `workflow/areas.json`, `learn-log.jsonl` | What each area learned here, this game's own areas, and the jobs so far |
+| `workflow/team-log.jsonl`, `lessons/lead.md`, `retired/` | Ratings, the lead's own lessons, and replaced agents |
 
 **Your files are safe.** The installer records what it wrote. A file you edited, or already had under the same name, is never overwritten or
 deleted; the settings page shows it as *yours*. An edited file gets no more updates; delete it and press **Update** to get the package's back.

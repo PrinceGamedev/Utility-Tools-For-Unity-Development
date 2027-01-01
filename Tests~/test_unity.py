@@ -344,6 +344,14 @@ class UnityTests(unittest.TestCase):
         self.assertNotIn("run a.test", self.unity.log)
         self.assertEqual(["stop", "run save.restore", "lease release"], self.unity.log[-3:])
 
+    def test_a_start_screen_that_never_comes_is_not_called_a_popup(self):
+        self.begin(ready="Play")
+        self.register("a")
+        self.unity.runs["reach Play | 3 |  | "] = lambda: "failed: no active object named Play in the running game"
+        out = self.call("tests", "ui-1", "s1", code=1)
+        self.assertIn("The start screen never came: no active object named Play", out)
+        self.assertNotIn('"covers"', out)
+
     def test_known_popups_are_taken_away_one_after_another(self):
         self.begin(ready="Play", quiet=1, covers={"Gift": "run close.Gift", "Offer": "run close.Offer", "Loading": "wait"})
         self.register("a")

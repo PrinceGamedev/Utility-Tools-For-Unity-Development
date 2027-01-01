@@ -363,6 +363,26 @@ class UnityTests(unittest.TestCase):
         self.covered("Gift")
         self.assertIn("1 of 1 passed", self.call("tests", "ui-1", "s1"))
 
+    def test_a_test_that_starts_the_game_itself(self):
+        self.begin(ready="Play")
+        report = self.root / "Logs/Tests/a.txt"
+        report.parent.mkdir(parents=True)
+
+        def start():
+            assert not self.unity.playing, "it wants to start the game itself"
+            threading.Timer(4, lambda: report.write_text("## PASS a")).start()  # longer out of the game than others may be
+        self.unity.runs["run a.check"] = start
+        (self.workflow / "game-tests/a.json").write_text(json.dumps({"run": "run a.check", "report": "Logs/Tests/a.txt", "done": "## (PASS|FAIL) a", "game": "own"}))
+        self.register("b", ready=False, fresh=False)
+        self.assertIn("2 of 2 passed", self.call("tests", "ui-1", "s1"))
+        self.assertEqual(1, self.unity.log.count("run save.backup"), "only for b")
+        self.assertEqual(1, self.unity.log.count("play"))
+
+    def test_a_check_of_its_own_that_refuses_is_a_fault(self):
+        self.unity.runs["run a.check"] = lambda: "failed: an open scene has unsaved changes"
+        (self.workflow / "game-tests/a.json").write_text('{"run": "run a.check", "report": "a.txt", "game": "own"}')
+        self.assertIn("unsaved changes", self.call("tests", "ui-1", "s1", code=1))
+
     # ---------- runs that meet each other ----------
 
     def plan(self, agent="ui-1"):

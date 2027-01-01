@@ -165,9 +165,17 @@ namespace UtilityTools.AIConsole
         internal static void AutoUpdate()
         {
             if (!ConsoleProjectSettings.instance.agentAutoUpdate) return;
+            UpdateOutdated();
+        }
+
+        /// <summary>Brings the sections that are there up to date, and returns their files. Never adds one.</summary>
+        internal static List<string> UpdateOutdated()
+        {
+            var written = new List<string>();
             foreach (var t in Targets)
-                if (StateOf(t) == AgentFileState.Outdated)
-                    Install(t);
+                if (StateOf(t) == AgentFileState.Outdated && Install(t))
+                    written.Add(t.Path);
+            return written;
         }
 
         private static string ReadOrNull(string path, out bool bom)

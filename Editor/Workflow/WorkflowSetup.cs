@@ -61,7 +61,10 @@ namespace UtilityTools.Workflow
         private static string SetUp()
         {
             var installer = Create() ?? throw new InvalidOperationException("this copy of Utility Tools has no " + PackageFolder + " folder");
-            return Describe(installer.Install(restoreDeleted: true));
+            string text = Describe(installer.Install(restoreDeleted: true));
+            // Not left to the update after a reload: Unity puts that off while it is in the background, and the rule "only this workflow" is in there.
+            var told = AIConsole.AgentSetup.UpdateOutdated();
+            return told.Count == 0 ? text : text + "; section updated in " + string.Join(", ", told);
         }
 
         internal static string Describe(WorkflowInstaller.Report report)

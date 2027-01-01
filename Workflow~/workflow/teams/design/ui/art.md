@@ -30,6 +30,14 @@ Most "missing" art was there. Try in this order, and only what is left goes to t
 4. **A part of another new screen.**
 5. Ask for the exact piece in plain words ("I want an icon for Sign Out"), and say what is there already. Never quietly replace a missing icon with only text.
 
+## Asking the artist for a whole screen
+Art that arrives as one flat picture can't be animated. So the list is made **before** the export, from the artist's finished screen:
+1. **No design yet?** Build the logic and the screen with plain stand-ins, and say that they are stand-ins. Ask for the screen in every state: in progress, done, claimed, locked, ready, open.
+2. **Hold the planned motion against the design.** Where it doesn't fit any more, propose another one and the parts it needs, and let the person choose first. It decides what must be cut apart.
+3. **Write one export list** in the screen's doc, a line for each part: name, what it is, size on the canvas, can it be stretched and where, the point it turns around, and **which layers stay separate, and why** ("the lid opens").
+   Say which pieces must match exactly in size, and that no text is painted into a picture.
+4. The parts come → swap them for the stand-ins, and compare with the artist's screen.
+
 ## Making what is missing
 - **A new part is made from the current design's own pieces**, never from old screens. Old art reads as another game.
 - **Get a picture of the look first** (a sketch is enough), then show the made part alone before building on it.

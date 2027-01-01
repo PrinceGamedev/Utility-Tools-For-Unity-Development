@@ -141,6 +141,9 @@ costs little, and a test keeps it complete. `/project-setup` offers one line for
 
 - **One wait:** `unity.py send` puts work in Unity's line and ends once, with the answer or with the reason there is none. Agents don't ask in between.
 - **One test run:** each game test is a small file in `workflow/game-tests/`. `unity.py tests` plays them one after another, each in its own started game, and puts the player's save back.
+  A popup the game opens by itself (a daily gift, a tutorial, an offer) stops the run at once and is named; its close command is written down once, in `_start.json`, for every test after that. A test that passed is not played again until something
+  it touches changes. An agent has one run at a time, leaves a game it didn't start alone, and puts back what a killed run left behind.
+- **You see the line:** **Who is using Unity** in the AI Console shows who works, who is next and how the last tests ended.
 - **At most 3 builders at a time.** More only stand in line.
 - **`finish.py` before "done":** commands that still run, Unity left reserved, agents nobody rated, motion made without a look into the library, a page not checked against the rules, marks without an answer.
 - **What repeated:** at the end of a job, `repeats.py` lists what you had to say again and again, if a rule for it existed already, and what would end it. It reads only on your computer and keeps nothing.

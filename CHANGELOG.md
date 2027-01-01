@@ -16,6 +16,8 @@ All notable changes to this package are documented here. Both the package and ea
 - **What was picked is built from its data, not written again in C#.** `run ui.build` makes a screen as a prefab with every state and moment, `run motion.build` the motion for things that exist already. The new `MotionPlayer`
   gives them to **DOTween**, which plays every animation; particles are drawn with the page's own formulas, in any canvas and in the world. Without DOTween or Unity UI the Console and the commands say what to install. `run ui.shot` and `film.py compare` prove it against the page.
 - **A screen's logic is written once, in C#.** A preview page runs the same file as Unity (`IScreen`), turned into JavaScript on your computer by Unity's own C# compiler. What can't be exactly the same is refused with its line.
+- **Game tests no longer fail because of a popup the game opens by itself.** `unity.py tests` begins when the start button can be tapped, takes known popups away and stops at once at an unknown one. It doesn't repeat a test that passed while nothing it
+  touches changed, allows one run per agent, leaves other agents' games alone and restores the save a killed run left changed.
 - A library of motion, particle and UI pieces and of rated chains, `.claude/library/`. Every rating makes it better: chains are ranked, improvements are explained, weak ones are dropped. A project keeps what it learned in one file,
   and `lib.py merge` takes that file into the package for everybody.
 - Agents get only the tools they need and one page with every command, so they start with far less to read.
@@ -48,6 +50,8 @@ All notable changes to this package are documented here. Both the package and ea
 - `job_time.py` and `finish.py` no longer count a library lookup that failed.
 
 ### AI Console 1.9.0
+- **New panel, Who is using Unity:** who works now and how far it is, who is next, how the last tests ended, in colours. Also with one agent. Switch it with **Who Is Next** in the side bar.
+- New command `reach <button>`: waits until a finger would really hit it in the running game, or names what lies over it.
 - **The first command in a new project is no longer lost.** The folder for requests did not exist yet, and the command in `CLAUDE.md` did not make it, so an agent waited for nothing.
 Faults found in a day of real use: three agents, one Editor, 171 requests. Each was reproduced in Unity before it was fixed.
 - **A remembered dialog answer is kept to its case.** Given in an agent's development build, it answers only agents' development builds; their release builds and the builds you start still ask. Agents offer it the first time

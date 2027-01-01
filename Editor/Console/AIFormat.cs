@@ -444,6 +444,7 @@ Your batch is finished when commands.txt is gone and results.txt starts with `st
 | `packages resolve` | re-reads Packages/manifest.json, waits for any compile | `resolved; compiled` / `…nothing to compile` |
 | `run` / `run <id> [args]` | lists / calls the project's `[UtilityTools.AgentCommand(""id"")]` static methods | the method's return value, plus any warning or error it logged; if it throws, `failed: <error> (Assets/X.cs:12 X.Method)`, and errors.md has all its frames |
 | `test editmode\|playmode [filter]` | runs Unity tests; filter = regex on the full test name | `passed=N failed=N … results=tests/….xml failing: …` |
+| `reach <button>` | in the running game: waits until a finger on that button would hit it, for 3 s without a break | `… can be tapped`, or `failed: covered by <what lies over it>` |
 | `screenshot game\|scene [file.png] [w h]` | saves a PNG; `game` without a size is the Game view at its own resolution with UI, in Edit Mode too; with a size, or `scene`: camera only, no UI | `saved shots/….png` |
 | `inspect <path> [component]` | a GameObject's components and serialized fields | summary + `out/` file |
 | `status` | nothing; the batch ends with the status line | |

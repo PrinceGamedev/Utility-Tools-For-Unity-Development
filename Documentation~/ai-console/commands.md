@@ -76,6 +76,7 @@ line per finished batch, with how long it waited and how long each command took.
 | `packages resolve` | Re-reads `Packages/manifest.json`, waits for any compile | `resolved; compiled` |
 | `run` / `run <id> [args]` | Lists / calls the project's agent commands | The method's return value and any warning or error it logged, or the error with its file and line |
 | `test editmode\|playmode [filter]` | Runs Unity tests; filter = regex on the full test name | `passed=N failed=N … results=tests/….xml failing: …` |
+| `reach <button> [\| <seconds> [\| <report at once> [\| <wait for>]]]` | Waits until a finger on that button of the running game would hit it, for 3 s without a break. Needs Unity UI | `PlayButton can be tapped`, or `failed: covered by Home/Gift_Screen` |
 | `screenshot game\|scene [file.png] [w h]` | Saves a PNG | `saved shots/….png` |
 | `inspect <path> [component]` | A GameObject's components and serialized fields | Summary + `out/` file |
 | `lease …` | Reserves the whole Editor, see [Several agents](multiple-agents.md#the-editor-lease) | |

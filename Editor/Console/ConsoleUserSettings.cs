@@ -33,6 +33,8 @@ namespace UtilityTools.AIConsole
         public bool collapse;
         public bool follow = true;
         public bool showTimeline = true;
+        /// <summary>The "Who is using Unity" panel.</summary>
+        public bool showQueue = true;
         public bool showEngineFrames;
         public RowDensity density = RowDensity.Compact;
         public float detailHeight = 260f;

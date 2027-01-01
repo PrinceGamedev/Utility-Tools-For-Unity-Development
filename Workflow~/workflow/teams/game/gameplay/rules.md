@@ -4,6 +4,8 @@ For every part of it. Each one comes from a bug or a correction in a real game. 
 
 ## Taps and moves
 - **Assume a second tap during every move.** Two fast taps once used one thing twice. What is already in a move is taken: the next tap on it is ignored or waits.
+- **Work the whole move out first, then show it.** The rules run to the end in plain C#, chain reactions too, and leave a list of steps; the screen only plays that list. So a slow frame, a skipped animation or a closed app can't change the result,
+  and a test needs no scene.
 - **What is decided is decided once.** Mark it at the moment of the decision, not when its animation ends.
 - **Blocked means blocked everywhere:** "no connection" stopped the menus but not the play field.
 

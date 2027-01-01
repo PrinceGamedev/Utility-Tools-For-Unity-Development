@@ -18,6 +18,7 @@ All notable changes to this package are documented here. Both the package and ea
 - **A screen's logic is written once, in C#.** A preview page runs the same file as Unity (`IScreen`), turned into JavaScript on your computer by Unity's own C# compiler. What can't be exactly the same is refused with its line.
 - **Game tests no longer fail because of a popup the game opens by itself.** `unity.py tests` begins when the start button can be tapped, takes known popups away and stops at once at an unknown one. It doesn't repeat a test that passed while nothing it
   touches changed, allows one run per agent, leaves other agents' games alone and restores the save a killed run left changed.
+- From a game's own working rules: how to ask the artist for a whole screen (an export list that says which layers stay separate, and why), a move is worked out to its end before it is shown, one page for each system.
 - **Only one way of working (mandatory).** Where the workflow is installed, the section in `CLAUDE.md` and `AGENTS.md` says so: no other skills, plugins or agents for planning, building, design, motion, tests and review, unless you name one.
   `finish.py` finds the ones that were used, and those that lie in the project; `/project-setup` moves what they know about the game before it proposes to remove them.
 - A library of motion, particle and UI pieces and of rated chains, `.claude/library/`. Every rating makes it better: chains are ranked, improvements are explained, weak ones are dropped. A project keeps what it learned in one file,

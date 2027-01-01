@@ -18,7 +18,7 @@ You are the **lead**.
 4. **Build** (`team.md`, sections 2 and 3): the brief, then all of it in one go. What others need comes first: saved data before the screen that shows it.
 5. **Look at it yourself, then one outside review** for a new screen or system (`teams/quality/outside-reviewer/rules.md`), then one repair with one list.
 6. **Test:** a full session for a big job (`testing.md`), by an agent that did not build it.
-7. **Finish.** Update the system's doc. What the job taught goes into its area's folder (`areas.py learn`, `teams/README.md`). Every piece an agent did is rated, and big mistakes are acted on (`team.md`,
+7. **Finish.** Update the system's doc: one page for each system, with its design and what is still open. No separate plan or hand-over files; what one of them says goes into that page, and it goes. What the job taught goes into its area's folder (`areas.py learn`, `teams/README.md`). Every piece an agent did is rated, and big mistakes are acted on (`team.md`,
    sections 8 and 9). Then `python .claude/workflow/scripts/finish.py` until it says FINISHED.
 8. **Tell the person:** what works now, how to see it, what was tested with real results, what was not, what is theirs to decide.
 

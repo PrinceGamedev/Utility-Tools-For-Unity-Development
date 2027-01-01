@@ -47,7 +47,9 @@ namespace UtilityTools.AIConsole
         public AgentVerbResult Start(AgentVerbCall call)
         {
             if (new Order(call.Arg).Button.Length == 0) return AgentVerbResult.Failure("usage: " + Usage);
-            return EditorApplication.isPlaying ? AgentVerbResult.Running : AgentVerbResult.Failure("the game is not running: `play` first");
+            if (!EditorApplication.isPlaying) return AgentVerbResult.Failure("the game is not running: `play` first");
+            Application.runInBackground = true; // the person works in another window: a game that stops there would never get to its start screen
+            return AgentVerbResult.Running;
         }
 
         public AgentVerbResult Check(AgentVerbCall call)

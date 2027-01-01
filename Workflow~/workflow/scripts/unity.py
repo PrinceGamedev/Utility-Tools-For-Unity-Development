@@ -510,7 +510,7 @@ def clear_way(a, start, t):
             return None
         cover = re.search(r"covered by (.+)", text)
         if not cover:
-            return " ".join(faults(text).split())
+            return "! " + text.partition("-> failed: ")[2].splitlines()[0]
         name = next((k for k in known if k in cover[1]), None)
         if not name:
             return cover[1]
@@ -600,7 +600,7 @@ def play_all(a, plan, tests, start):
             for name, t in game:
                 if cover:
                     plan.mark(name, "blocked", cover[:120])
-                    line, passed = f"{name}: BLOCKED, nothing was tested. Over the start screen lies: {cover}", False
+                    line, passed = f"{name}: BLOCKED, nothing was tested. " + (f"The start screen never came: {cover[2:]}" if cover.startswith("! ") else f"Over the start screen lies: {cover}"), False
                 elif why:
                     plan.mark(name, "failed", "did not start")
                     line, passed = f"{name}: DID NOT START\n{why}", False
@@ -621,7 +621,9 @@ def play_all(a, plan, tests, start):
             break
     missing = len(tests) - len(lines)
     print(f"{good} of {len(tests)} passed" + (f", {missing} not run" if missing else ""))
-    if cover:
+    if cover and cover.startswith("! "):
+        print(f"\"ready\" in {(TESTS / '_start.json').relative_to(ROOT).as_posix()} must name a button that is there once the game has started, from the scene that is open then.")
+    elif cover:
         print("The game opens this by itself, so the other tests would only meet it again. Find the command that takes it away, or write one, and add it to \"covers\" in "
               f"{(TESTS / '_start.json').relative_to(ROOT).as_posix()}: \"<a part of its name>\": \"run <command>\". \"wait\" for a loading screen.")
     elif not start.get("ready"):

@@ -73,6 +73,10 @@ namespace UtilityTools.AIConsole
         /// <summary>The agent whose batch is running, or null (then changes come from the user).</summary>
         internal static string CurrentAgent => s_Batch?.agent;
 
+        /// <summary>When Unity took the running batch (UTC ticks), and its command lines, for the queue panel.</summary>
+        internal static long CurrentSince => s_Batch?.pickedUpTicks ?? 0;
+        internal static IReadOnlyList<string> CurrentCommands => s_Batch == null ? (IReadOnlyList<string>)Array.Empty<string>() : s_Batch.commands.Select(c => c.text).ToList();
+
         /// <summary>The line of the command running now, for the agents board; null when idle.</summary>
         internal static string CurrentCommandText => Current()?.text;
 

@@ -1,0 +1,28 @@
+{
+    "name": "UtilityTools.Editor.ScreenBridge",
+    "rootNamespace": "UtilityTools",
+    "references": [
+        "UtilityTools.Runtime",
+        "UtilityTools.Editor",
+        "UnityEngine.UI"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UTILITYTOOLS_UGUI"
+    ],
+    "versionDefines": [
+        {
+            "name": "com.unity.ugui",
+            "expression": "1.0.0",
+            "define": "UTILITYTOOLS_UGUI"
+        }
+    ],
+    "noEngineReferences": false
+}

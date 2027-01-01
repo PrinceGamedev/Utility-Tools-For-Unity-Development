@@ -566,6 +566,105 @@
     color: var(--aic-text);
 }
 
+/* ---------- Who is using Unity: green works, yellow waits, red failed or stands still, grey is free ---------- */
+.aic-queue {
+    flex-shrink: 0;
+    padding: 6px 10px 8px 10px;
+    border-bottom-width: 1px;
+    border-color: var(--aic-border);
+    background-color: var(--aic-panel);
+}
+
+.aic-queue__head {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.aic-queue__title {
+    font-size: var(--aic-fs);
+    -unity-font-style: bold;
+    color: var(--aic-text);
+}
+
+.aic-queue__status {
+    font-size: var(--aic-fs-sm);
+    -unity-font-style: bold;
+    padding: 1px 9px;
+    border-radius: 9px;
+    color: #10140f;
+}
+
+.aic-queue__status--free { background-color: #8d939c; }
+.aic-queue__status--working, .aic-queue__status--good { background-color: #4cc38a; }
+.aic-queue__status--waiting { background-color: #f2c14e; }
+.aic-queue__status--bad { background-color: #ff6b66; }
+
+.aic-queue__section {
+    font-size: var(--aic-fs-xs);
+    color: var(--aic-dim);
+    margin-top: 5px;
+}
+
+.aic-queue__row {
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+    overflow: hidden;
+    padding: 3px 8px;
+    margin-top: 2px;
+    border-left-width: 5px;
+    border-radius: 3px;
+    border-left-color: #8d939c;
+}
+
+.aic-queue__row--working { border-left-color: #4cc38a; background-color: rgba(76, 195, 138, 0.20); padding-top: 6px; padding-bottom: 6px; }
+.aic-queue__row--waiting { border-left-color: #f2c14e; background-color: rgba(242, 193, 78, 0.28); }
+.aic-queue__row--good { border-left-color: #4cc38a; background-color: rgba(76, 195, 138, 0.09); }
+.aic-queue__row--bad { border-left-color: #ff6b66; background-color: rgba(255, 95, 90, 0.20); }
+
+.aic-queue__bar {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    background-color: rgba(76, 195, 138, 0.38);
+}
+
+.aic-queue__number {
+    font-size: var(--aic-fs);
+    -unity-font-style: bold;
+    color: var(--aic-text);
+    min-width: 16px;
+}
+
+.aic-queue__agent {
+    font-size: var(--aic-fs-sm);
+    -unity-font-style: bold;
+    color: #10140f;
+    border-radius: 3px;
+    padding: 0 6px;
+    margin-right: 7px;
+    flex-shrink: 0;
+}
+
+.aic-queue__what {
+    font-size: var(--aic-fs);
+    color: var(--aic-text);
+    flex-grow: 1;
+    flex-shrink: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.aic-queue__note {
+    font-size: var(--aic-fs-sm);
+    color: var(--aic-text);
+    flex-shrink: 0;
+    margin-left: 8px;
+}
+
 /* ---------- AI agent card (requests from the agent, first-run setup) ---------- */
 .aic-agent {
     flex-shrink: 0;

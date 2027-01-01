@@ -63,6 +63,9 @@ The strip on the left has one click per option and no menus. Options that are on
 
 - **View:** Follow, Error Pause, Clear on Play.
 - **Sort:** one button cycles time → newest → severity → count → system → message (Shift+click goes back).
+- **Who Is Next:** the panel **Who is using Unity** at the top: who works in Unity now and how far it is, who is next, and how the last tests ended. With one agent it lists that agent's own tests.
+  Green works or passed, yellow waits or was blocked, red failed or stands still, grey is free; each agent has a colour of its own.
+  Times come from earlier runs of the same test. It can only show what goes through Unity: while an agent thinks or writes code, Unity is free.
 - **Panels:** Details, Systems, Timeline, and Dock (Auto → Bottom → Right).
 - **Display:** smaller / larger text, roomy rows, engine frames.
 - **AI:** copy the issues digest, open the AI folder.

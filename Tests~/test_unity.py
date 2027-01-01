@@ -43,8 +43,11 @@ class PretendUnity(threading.Thread):
         if command == "play" and self.refuse_play:
             self.refuse_play -= 1
             return "failed: a script changed while the game started, so Unity stopped it — `play` again"
+        if command == "play" and self.playing:
+            return "done: already in Play Mode"
         if command in ("play", "stop"):
             self.playing = command == "play"
+            self.status("state=ok mode=" + ("play" if self.playing else "edit"))
         if command in self.runs:
             return self.runs[command]() or "done: ok"
         return "done: ok"
@@ -314,6 +317,144 @@ class UnityTests(unittest.TestCase):
         self.assertIn("a: DID NOT FINISH", out)
         self.assertIn("b: passed", out)
         self.assertFalse(self.unity.playing)
+
+    # ---------- what the game opens by itself ----------
+
+    def begin(self, **more):
+        (self.workflow / "game-tests/_start.json").write_text(json.dumps({"before": ["run save.backup"], "after": ["run save.restore"], **more}))
+
+    def covered(self, *covers):
+        """The start screen with these things over it. Their close commands take them away, one by one."""
+        over = list(covers)
+        for cover in covers:
+            self.unity.runs[f"run close.{cover}"] = lambda c=cover: over.remove(c)
+        answer = self.unity.do
+        self.unity.do = lambda c: (self.unity.log.append(c), f"failed: covered by UI/{over[0]}_Screen/Body" if over else "done: can be tapped")[1] if c.startswith("reach ") else answer(c)
+        return over
+
+    def test_an_unknown_popup_ends_the_run_at_once_and_is_named(self):
+        self.begin(ready="Play")
+        self.register("a")
+        self.register("b")
+        self.covered("Gift")
+        out = self.call("tests", "ui-1", "s1", code=1)
+        self.assertIn("a: BLOCKED, nothing was tested. Over the start screen lies: UI/Gift_Screen/Body", out)
+        self.assertIn("1 not run", out)
+        self.assertIn('"covers"', out)
+        self.assertNotIn("run a.test", self.unity.log)
+        self.assertEqual(["stop", "run save.restore", "lease release"], self.unity.log[-3:])
+
+    def test_known_popups_are_taken_away_one_after_another(self):
+        self.begin(ready="Play", quiet=1, covers={"Gift": "run close.Gift", "Offer": "run close.Offer", "Loading": "wait"})
+        self.register("a")
+        self.covered("Gift", "Offer")
+        self.assertIn("1 of 1 passed", self.call("tests", "ui-1", "s1"))
+        self.assertIn("reach Play | 1 | Gift, Offer | Loading", self.unity.log)
+
+    def test_a_popup_its_command_does_not_close_is_not_tried_for_ever(self):
+        self.begin(ready="Play", covers={"Gift": "run nothing"})
+        self.register("a")
+        self.covered("Gift")
+        self.assertIn("does not take away", self.call("tests", "ui-1", "s1", code=1))
+
+    def test_a_test_can_deal_with_the_start_itself(self):
+        self.begin(ready="Play")
+        self.register("a", ready=False)
+        self.covered("Gift")
+        self.assertIn("1 of 1 passed", self.call("tests", "ui-1", "s1"))
+
+    # ---------- runs that meet each other ----------
+
+    def plan(self, agent="ui-1"):
+        return self.unity.folder / f"testruns/{agent}.json"
+
+    def test_an_agent_has_one_run_at_a_time(self):
+        self.register("a", delay=3)
+        first = subprocess.Popen([sys.executable, self.script, "tests", "ui-1", "s1"], stdout=subprocess.PIPE, text=True, encoding="utf-8")
+        while "run a.test" not in self.unity.log:
+            time.sleep(.05)
+        before = list(self.unity.log)
+        self.assertIn("still going", self.call("tests", "ui-1", "s1", code=1))
+        self.assertEqual(before, self.unity.log[:len(before)])
+        self.assertIn("1 of 1 passed", first.communicate(timeout=30)[0])
+        self.assertEqual(1, self.unity.log.count("stop"))
+
+    def test_a_game_somebody_else_started_is_left_alone(self):
+        self.begin()
+        self.register("a")
+        self.unity.playing = True
+        self.assertIn("DID NOT START", self.call("tests", "ui-1", "s1", code=1))
+        self.assertNotIn("stop", self.unity.log)
+        self.assertNotIn("run save.restore", self.unity.log)
+
+    def test_the_report_of_another_test_is_no_result_once_the_game_is_closed(self):
+        report = self.register("a", delay=99)
+
+        def other():
+            while "run a.test" not in self.unity.log:
+                time.sleep(.05)
+            self.unity.do("stop")
+            report.write_text("FINISHED: all passed")
+        threading.Thread(target=other).start()
+        out = self.call("tests", "ui-1", "s1", code=1)
+        self.assertIn("its game was closed before it was through", out)
+
+    def killed(self, answer):
+        self.plan().parent.mkdir(exist_ok=True)
+        self.plan("old-1").write_text(json.dumps({"agent": "old-1", "beat": time.time() - 100, "over": False, "request": "old-1_5.txt", "after": ["run save.restore"], "tests": []}))
+        if answer:
+            (self.unity.folder / "results/old-1_5.txt").write_text(answer)
+
+    def test_what_a_killed_run_left_is_put_back_first_and_only_once(self):
+        self.begin()
+        self.register("a")
+        self.killed("state=done\n#1 run save.backup -> done: ok\n#2 play -> done: ok")
+        out = self.call("tests", "ui-1", "s1")
+        self.assertIn("old-1's test run was killed", out)
+        self.assertLess(self.unity.log.index("run save.restore"), self.unity.log.index("run save.backup"))
+        self.assertNotIn("killed", self.call("tests", "ui-1", "s1"))
+
+    def test_a_killed_run_that_still_waited_is_taken_out_of_the_line(self):
+        self.begin()
+        self.register("a")
+        self.killed("")
+        self.unity.deaf = True
+        left = self.unity.folder / "queue/old-1_5.txt"
+        left.write_text("session x\nrun save.backup\nplay")
+        threading.Timer(1.5, lambda: setattr(self.unity, "deaf", False)).start()
+        self.call("tests", "ui-1", "s1")
+        self.assertEqual(1, self.unity.log.count("run save.restore"), "its own, not one for a save that was never changed")
+
+    # ---------- no needless repeats ----------
+
+    def test_a_test_that_passed_waits_until_something_it_touches_changes(self):
+        part = self.root / "Assets/Shop/Shop.cs"
+        part.parent.mkdir(parents=True)
+        part.write_text("1")
+        self.register("shop", touches=["Assets/Shop"])
+        self.register("mail")
+        self.assertIn("2 of 2 passed", self.call("tests", "ui-1", "s1"))
+        out = self.call("tests", "ui-2", "s2")
+        self.assertIn("shop: passed before", out)
+        self.assertIn("1 of 1 passed", out, "mail says nothing about what it touches")
+        self.assertIn("2 of 2 passed", self.call("tests", "ui-1", "s1", "--again"))
+        part.write_text("2, changed")
+        self.assertIn("2 of 2 passed", self.call("tests", "ui-1", "s1"))
+
+    def test_a_test_that_failed_is_always_played_again(self):
+        self.register("shop", says="FAIL x\nFINISHED", touches=["Assets/Shop"])
+        self.call("tests", "ui-1", "s1", code=1)
+        self.assertIn("shop: FAILED", self.call("tests", "ui-1", "s1", code=1))
+
+    def test_the_plan_tells_the_panel_everything(self):
+        self.register("a")
+        self.register("b", says="FAIL it broke\nFINISHED")
+        self.call("tests", "ui-1", "s1", code=1)
+        data = json.loads(self.plan().read_text(encoding="utf-8"))
+        self.assertTrue(data["over"])
+        self.assertEqual([("a", "passed"), ("b", "failed")], [(t["name"], t["state"]) for t in data["tests"]])
+        self.assertEqual("FAIL it broke", data["tests"][1]["note"])
+        self.assertEqual("", data["request"])
 
 
 if __name__ == "__main__":

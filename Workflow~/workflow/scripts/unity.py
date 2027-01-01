@@ -6,6 +6,7 @@ unity.py - one wait instead of many: sends work to Unity, or watches a file, and
   send  AGENT CODE "command" ["command" ...]   one request to the AI Console; ends when it is answered
   until FILE TEXT                              ends when FILE is written after now and has TEXT in it (a regular expression)
   tests AGENT CODE [NAME ...]                  the shared test run: every registered game test, or the named ones, one after another
+  tests ... --again                            also those that passed already and whose "touches" did not change since. For the last round
   tests --list                                 what is registered
   answer "BUTTON" [--remember]                 presses that button of the dialog Unity shows, once the person chose it.
                                                --remember: they said it may always be so. Asked while your command runs, it counts only for
@@ -26,10 +27,17 @@ GAME TESTS are small files, one for each test, so that several builders can add 
   "done": the text that ends the report ("FINISHED"), "bad": lines that count as a fault ("FAIL|EXCEPTION|STOPPED"),
   "before": ["run tutorial.prepare"]: what only this test needs, done before its game starts,
   "fresh": false when it may go on in the game the test before it left open. That saves a start.
-_start.json, for all of them:  {"before": ["run save.backup"], "after": ["run save.restore"]}
-Each test gets Play Mode for itself, and "after" always runs, also when the test fails.
+  "touches": ["Assets/Scripts/Shop", "Assets/Prefabs/Shop.prefab"]: what it checks. It passed and nothing there changed: it is not played again,
+  "ready": a button of its own, when it does not begin on the start screen; false when it deals with the start itself.
+_start.json, for all of them:
+  {"before": ["run save.backup"], "after": ["run save.restore"],
+   "ready": "PlayButton",                    a button of the start screen. No test begins before a finger reaches it, for "quiet" seconds (3)
+   "covers": {"DailyReward": "run start.close.daily", "Loading": "wait"}}   what may lie over it, and the command that takes it away
+The game opens a popup, a tutorial or an offer by itself: the run stops at once and names it. Add it to "covers", once for everybody.
+Each test gets Play Mode for itself, and "after" always runs, also when the test fails. One run for each agent at a time.
 """
 import argparse
+import hashlib
 import json
 import os
 import pathlib
@@ -42,6 +50,11 @@ TESTS = ROOT / ".claude/workflow/game-tests"
 RENEW = 8 * 60  # a lease is at most 15 minutes
 FRESH = 180  # seconds a lead counts as there after its last sign: it needs a moment to start `dialogs` again
 PROGRESS = r"Compiling|Importing|Building|Build (Android|iOS)|Switch To|Hold on|Unity Package Manager"  # counted as dialogs by older versions
+
+
+BEAT = 5  # seconds between two signs of life of a test run
+DEAD = 40  # a run without a sign for so long was killed
+beats = []  # called all the time while something is waited for
 
 
 class Stopped(Exception):
@@ -203,6 +216,8 @@ def watch(done, signs, a, meanwhile=None):
             raise Stopped(f"nothing happened for {a.quiet:g} minutes. Unity says: {status.splitlines()[0][:200] if status else 'nothing'}\nFind out why before you send anything again.")
         if now - began > a.limit * 60:
             raise Stopped(f"{a.limit:g} minutes are over and it still runs.")
+        for beat in beats:
+            beat()
         if meanwhile and now - called > RENEW:
             called = now
             meanwhile()
@@ -258,7 +273,10 @@ def drop(agent, code, commands):
 
 
 def send(a, commands):
-    queue, answer = drop(a.agent, a.code, commands)
+    return wait_for(a, *drop(a.agent, a.code, commands))
+
+
+def wait_for(a, queue, answer):
 
     def done():
         text = read(answer)
@@ -331,28 +349,204 @@ def faults(text):
     return "\n".join("    " + x[:300] for x in text.splitlines() if "-> failed" in x)
 
 
-def open_game(a, commands):
-    """Starts the game. Returns why it did not, or nothing."""
-    text = send(a, [*commands, "play"])
+def swap(path, data):
+    """Writes the file whole: Unity and other runs read it at any moment."""
+    part = path.with_suffix(f".{os.getpid()}.tmp")
+    part.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8", newline="\n")
+    for _ in range(40):
+        try:
+            part.replace(path)
+            return
+        except OSError:  # someone reads it
+            time.sleep(0.05)
+    part.unlink(missing_ok=True)
+
+
+def load(path):
+    try:
+        return json.loads(read(path) or "{}")
+    except ValueError:
+        return {}
+
+
+class Plan:
+    """What an agent's run does, in testruns/<agent>.json: the panel in Unity shows it, and the next run finds what a killed one left behind."""
+
+    def __init__(self, a, tests, start):
+        self.file, self.report, self.said = runs() / f"{a.agent}.json", None, 0
+        known = load(runs() / KNOWN)
+        self.data = {"agent": a.agent, "beat": 0, "moved": time.time(), "over": False, "request": "", "after": start.get("after", []),
+                     "tests": [{"name": n, "state": "waiting", "note": "", "expected": known.get(n, {}).get("seconds", 0), "started": 0, "ended": 0} for n, _ in tests]}
+        self.beat()
+        beats.append(self.beat)
+
+    def beat(self, now=False):
+        if now or time.time() - self.said > BEAT:
+            self.said = self.data["beat"] = time.time()
+            if self.report:
+                self.data["moved"] = max(self.data["moved"], changed(self.report))
+            swap(self.file, self.data)
+
+    def mark(self, name, state, note=""):
+        t = next(t for t in self.data["tests"] if t["name"] == name)
+        t.update(state=state, note=note)
+        t["started" if state == "running" else "ended"] = self.data["moved"] = time.time()
+        self.beat(True)
+
+    def opened(self, request):
+        """The request that keeps the save and starts a game. Empty: everything is put back."""
+        self.data["request"] = request
+        self.beat(True)
+
+    def end(self):
+        beats.clear()
+        self.data["over"] = True
+        for t in self.data["tests"]:
+            if t["state"] in ("waiting", "running"):
+                t["state"] = "stopped"
+        self.beat(True)
+
+
+KNOWN = "_known.json"  # of each test: how long it takes, and what the things it touches looked like when it passed
+
+
+def runs():
+    folder = console()
+    if not folder.exists():
+        sys.exit(f"no {folder}: is the project open in Unity, with the AI Console on?")
+    (folder / "testruns").mkdir(exist_ok=True)
+    return folder / "testruns"
+
+
+def others():
+    """Every run that is written down: (its data, is it alive)."""
+    for f in runs().glob("*.json"):
+        data = load(f) if f.name != KNOWN else {}
+        if data:
+            yield f, data, not data.get("over") and time.time() - data.get("beat", 0) < DEAD
+
+
+def clean_up(a):
+    """Runs that were killed: what they still have in line must not start a game nobody watches, and the save they changed is put back first."""
+    for file, data, alive in list(others()):
+        request = data.get("request")
+        if alive or not request:
+            continue
+        queue, answer = console() / "queue" / request, console() / "results" / request
+        if queue.exists():
+            queue.unlink()
+        elif data.get("after") and not answer.exists():
+            print(f"{data['agent']}'s test run was killed and its answer is gone. Was the player's save put back? Look before you trust it.")
+        elif data.get("after") and "already in Play Mode" not in read(answer):
+            print(f"{data['agent']}'s test run was killed: its game is closed and the save put back first")
+            text = send(a, ["lease take 15 putting back what a killed test run left", "stop", *data["after"]])
+            if failed(text):
+                raise Stopped("the save a killed test run changed could not be put back. Nothing was tested.\n" + faults(text))
+        swap(file, {**data, "request": "", "over": True})
+
+
+def looks_of(t):
+    """What the things a test touches look like now; empty when it does not say what it touches."""
+    if not t.get("touches"):
+        return ""
+    found = hashlib.sha1(json.dumps(t, sort_keys=True).encode())
+    for place in sorted(t["touches"]):
+        path = ROOT / place
+        files = sorted(f for f in path.rglob("*") if f.is_file()) if path.is_dir() else [path]
+        for f in files:
+            try:
+                found.update(f"{f.relative_to(ROOT).as_posix()} {f.stat().st_size} {f.stat().st_mtime_ns}\n".encode())
+            except OSError:
+                found.update(f"{place} is not there\n".encode())
+    return found.hexdigest()
+
+
+def learn(name, **what):
+    known = load(runs() / KNOWN)
+    known.setdefault(name, {}).update(what)
+    swap(runs() / KNOWN, known)
+
+
+def open_game(a, plan, commands):
+    """Starts the game. Returns why it did not, or nothing, and whether the game that runs now is ours to close."""
+    queue, answer = drop(a.agent, a.code, [*commands, "play"])
+    plan.opened(queue.name)
+    try:
+        text = wait_for(a, queue, answer)
+    except Stopped as e:
+        said = read(answer)
+        e.ours = bool(said) and not said.startswith("state=waiting")  # Unity took it: the save may be changed
+        if not e.ours:
+            plan.opened("")
+        raise
+    if "already in Play Mode" in text:
+        plan.opened("")
+        return "    somebody's game was running already. It was left alone.", False
     if "`play` again" in text:  # a script was saved while the game started
         text = send(a, ["play"])
-    return faults(text)
+    return faults(text), True
 
 
-def play_one(a, name, t):
+def clear_way(a, start, t):
+    """Waits until a finger reaches the start button. Takes away what the project knows, and returns what else lies over it, or nothing."""
+    ready = t.get("ready", start.get("ready"))
+    if not ready:
+        return None
+    covers = start.get("covers", {})
+    waits = [k for k, v in covers.items() if v == "wait"]
+    known = [k for k in covers if k not in waits]
+    for _ in range(2 * len(known) + 1):
+        text = send(a, [f"reach {ready} | {start.get('quiet', 3)} | {', '.join(known)} | {', '.join(waits)}"])
+        if not failed(text):
+            return None
+        cover = re.search(r"covered by (.+)", text)
+        if not cover:
+            return " ".join(faults(text).split())
+        name = next((k for k in known if k in cover[1]), None)
+        if not name:
+            return cover[1]
+        gone = send(a, [covers[name]])
+        if failed(gone):
+            return f"{name}, and its command in \"covers\" failed: {' '.join(faults(gone).split())}"
+        print(f"    {name} was open at the start, closed", flush=True)
+    return f"{cover[1]}, which its command in \"covers\" does not take away"
+
+
+def play_one(a, plan, name, t):
     """Runs one test in the started game. Returns its line for the table and whether it passed."""
-    since = time.time()
+    since, looks = time.time(), looks_of(t)
+    plan.mark(name, "running")
     text = send(a, ["lease renew 15", t["run"]])
     if f"{t['run']} -> failed" in text:
+        plan.mark(name, "failed", "did not start")
         return f"{name}: DID NOT START\n{faults(text)}", False
     report, began = ROOT / t["report"], time.time()
+    plan.report = report
     renew = lambda: drop(a.agent, a.code, ["lease renew 15"])
+    ready, outside = finished(report, t.get("done", "FINISHED"), since), []
+
+    def done():
+        # Without its game a test never ends, and the report that comes then is somebody else's.
+        if re.match(r"state=\S+ mode=edit", read(console() / "status.txt")):
+            outside.append(time.time())
+            if time.time() - outside[0] > 3:
+                raise Stopped("its game was closed before it was through")
+            return None
+        outside.clear()
+        return ready()
+
     try:
-        text = watch(finished(report, t.get("done", "FINISHED"), since), [report], a, renew)
+        text = watch(done, [report], a, renew)
     except Stopped as e:
+        plan.mark(name, "failed", str(e).splitlines()[0][:120])
         return f"{name}: DID NOT FINISH, {e}", False
+    finally:
+        plan.report = None
     bad = [x.strip()[:300] for x in text.splitlines() if re.search(t.get("bad", "FAIL|EXCEPTION|STOPPED"), x)]
-    head = f"{name}: {'FAILED' if bad else 'passed'}, {time.time() - began:.0f} s"
+    seconds = time.time() - began
+    learn(name, seconds=round(seconds), passed="" if bad else looks)
+    plan.mark(name, "failed" if bad else "passed", bad[0][:120] if bad else "")
+    head = f"{name}: {'FAILED' if bad else 'passed'}, {seconds:.0f} s"
     return "\n".join([head, *(f"    {x}" for x in dict.fromkeys(bad))]), not bad
 
 
@@ -362,28 +556,61 @@ def cmd_tests(a):
         for name, t in tests:
             print(f"{name}: {t['run']} -> {t['report']}{'' if t.get('fresh') is not False else ' (same game as the one before)'}")
         return False
+    if any(alive and data["agent"] == a.agent for _, data, alive in others()):
+        sys.exit("your test run before this one is still going. Two at once would stop each other's games: wait for it, or end it first.")
     start = json.loads(read(TESTS / "_start.json") or "{}")
+    known = {} if a.again else load(runs() / KNOWN)
+    same = [n for n, t in tests if t.get("touches") and known.get(n, {}).get("passed") == looks_of(t)]
+    for name in same:
+        print(f"{name}: passed before, and nothing it touches changed since (--again plays it all the same)")
+    tests = [(n, t) for n, t in tests if n not in same]
+    if not tests:
+        return False
+    clean_up(a)
+    plan = Plan(a, tests, start)
+    try:
+        return play_all(a, plan, tests, start)
+    finally:
+        plan.end()
+
+
+def play_all(a, plan, tests, start):
     lines, good, stopped = [], 0, None
     for game in in_games(tests):
-        names = ", ".join(n for n, _ in game)
+        names, ours, cover = ", ".join(n for n, _ in game), True, None
         try:
             # A test never runs outside the game: there it could touch the real save.
-            why = open_game(a, [f"lease take 15 game tests: {names}"[:120], "refresh", *start.get("before", []), *game[0][1].get("before", [])])
+            why, ours = open_game(a, plan, [f"lease take 15 game tests: {names}"[:120], "refresh", *start.get("before", []), *game[0][1].get("before", [])])
+            cover = None if why else clear_way(a, start, game[0][1])
             for name, t in game:
-                line, passed = (f"{name}: DID NOT START\n{why}", False) if why else play_one(a, name, t)
+                if cover:
+                    plan.mark(name, "blocked", cover[:120])
+                    line, passed = f"{name}: BLOCKED, nothing was tested. Over the start screen lies: {cover}", False
+                elif why:
+                    plan.mark(name, "failed", "did not start")
+                    line, passed = f"{name}: DID NOT START\n{why}", False
+                else:
+                    line, passed = play_one(a, plan, name, t)
                 lines.append(line)
                 good += passed
                 print(line, flush=True)
         except Stopped as e:
-            stopped = e
+            stopped, ours = e, getattr(e, "ours", True)
         try:
-            send(a, ["stop", *start.get("after", []), "lease release"])
+            if ours:
+                send(a, ["stop", *start.get("after", []), "lease release"])
+                plan.opened("")
         except Stopped as e:
             stopped = stopped or e
-        if stopped:
+        if stopped or cover:
             break
     missing = len(tests) - len(lines)
     print(f"{good} of {len(tests)} passed" + (f", {missing} not run" if missing else ""))
+    if cover:
+        print("The game opens this by itself, so the other tests would only meet it again. Find the command that takes it away, or write one, and add it to \"covers\" in "
+              f"{(TESTS / '_start.json').relative_to(ROOT).as_posix()}: \"<a part of its name>\": \"run <command>\". \"wait\" for a loading screen.")
+    elif not start.get("ready"):
+        print("No \"ready\" button in _start.json: a popup the game opens by itself would make tests fail for nothing. Name a button of the start screen there.")
     if stopped:
         raise stopped
     return good < len(tests)
@@ -411,6 +638,7 @@ def main():
     u.add_argument("--lines", type=int, default=15)
     t.add_argument("names", nargs="*")
     t.add_argument("--list", action="store_true")
+    t.add_argument("--again", action="store_true")
     r = sub.add_parser("answer")
     r.add_argument("button")
     r.add_argument("--remember", action="store_true")

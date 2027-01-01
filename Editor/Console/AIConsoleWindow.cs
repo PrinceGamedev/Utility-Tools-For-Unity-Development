@@ -91,6 +91,8 @@ namespace UtilityTools.AIConsole
         private ToolbarToggle _logToggle, _warnToggle, _errorToggle;
         private VisualElement _banner;
         private VisualElement _agentCard;
+        private QueuePanel _queue;
+        [NonSerialized] private double _lastQueue;
         private Label _agentTitle, _agentText;
         private TextField _agentNote;
         private Button _agentPrimary, _agentSecondary, _agentTertiary;
@@ -163,6 +165,8 @@ namespace UtilityTools.AIConsole
 
             content.Add(BuildBanner());
             content.Add(BuildAgentCard());
+            content.Add(_queue = new QueuePanel());
+            UpdateQueue();
             content.Add(BuildSystems());
             content.Add(BuildTimeline());
 
@@ -234,6 +238,7 @@ namespace UtilityTools.AIConsole
 
             if (!_visible) return; // catch up when the tab is shown again
             double now = EditorApplication.timeSinceStartup;
+            if (now - _lastQueue >= QueueInterval) UpdateQueue();
 
             if (_storeDirty && now - _lastStoreRefresh >= StreamInterval)
             {
@@ -250,6 +255,16 @@ namespace UtilityTools.AIConsole
 
             if (_chipCountsStale && now - _lastChipCounts >= ChipCountInterval) UpdateChipCounts();
             if (_timelineStale && now - _lastTimeline >= TimelineInterval) UpdateTimeline();
+        }
+
+        private const double QueueInterval = 1.0;
+
+        private void UpdateQueue()
+        {
+            _lastQueue = EditorApplication.timeSinceStartup;
+            bool on = User.showQueue && AIBridge.Enabled;
+            _queue.style.display = on ? DisplayStyle.Flex : DisplayStyle.None;
+            if (on) _queue.Refresh();
         }
 
         private static void LoadAssets()
@@ -459,6 +474,13 @@ namespace UtilityTools.AIConsole
                     SaveUser();
                     _systemsSignature = "";
                     MarkDirty();
+                });
+            RailToggle("d_Profiler.NetworkOperations|Profiler.NetworkOperations", "Who Is Next", () => "Who is using Unity: who works now, who is next, how the last tests ended",
+                () => User.showQueue, () =>
+                {
+                    User.showQueue = !User.showQueue;
+                    SaveUser();
+                    UpdateQueue();
                 });
             RailToggle("UnityEditor.ProfilerWindow", "Timeline", () => "Timeline", () => User.showTimeline, () =>
             {

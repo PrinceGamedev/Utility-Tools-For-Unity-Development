@@ -38,7 +38,10 @@ Small fix → level 1, and look at the thing you fixed. Never a full session for
 Each start of the game costs everybody about a minute. So they run together, once per round:
 1. **Whoever builds a piece writes its test:** an `[AgentCommand]` that plays the thing in the running game and writes a report, `ok …` and `FAIL …` line by line, with `FINISHED` in the last one.
 2. **It is registered** as one small file, `.claude/workflow/game-tests/<name>.json`: `{"run": "run shop.playtest", "report": "Logs/Tests/shop.txt"}`. What saves the player's data before and puts it back after goes in `_start.json`.
-3. **The lead runs them all,** as one background command: `python .claude/workflow/scripts/unity.py tests <name> <code>`. After fixes only the ones that failed or that the fix touches, by name. At the very end all of them once more.
+3. **The lead runs them all,** as one background command: `python .claude/workflow/scripts/unity.py tests <name> <code>`. After fixes only the ones that failed or that the fix touches, by name. At the very end all of them once more, with `--again`.
+4. **Each says what it checks:** `"touches": ["Assets/Scripts/Shop"]`. It passed and nothing there changed → it is not played again. So leave nothing out.
+5. **Games open things by themselves:** a daily gift, a tutorial, an offer. Name a button of the start screen once, `"ready"` in `_start.json`: no test begins before a finger reaches it. `BLOCKED` names what lies over it. Don't work around
+   it in your own test: find or write the command that takes it away and add it to `"covers"`, then it is solved for every test and every session. A test of that popup itself gets `"ready": false`.
 A builder starts the game itself only once, to see that its own test works.
 
 ## A full session

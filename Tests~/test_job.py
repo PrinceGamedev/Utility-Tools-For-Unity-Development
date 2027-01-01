@@ -114,6 +114,40 @@ class JobTests(unittest.TestCase):
 
     # ---------- finish ----------
 
+    def installed(self):
+        """What the installer writes, for one skill and one agent."""
+        (self.game / ".claude/workflow/installed.json").write_text(json.dumps({"files": [{"path": "skills/ui-setup/SKILL.md"}, {"path": "agents/team-ui.md"}]}), encoding="utf-8")
+        for name in ("skills/ui-setup/SKILL.md", "agents/team-ui.md"):
+            (self.game / ".claude" / name).parent.mkdir(parents=True, exist_ok=True)
+            (self.game / ".claude" / name).write_text("x", encoding="utf-8")
+
+    def test_another_way_of_working_in_the_project_is_named_until_it_is_gone_or_allowed(self):
+        self.installed()
+        Records().person(0, "fix it").says(3).write(self.records / "aaaa1111.jsonl")
+        self.assertIn("FINISHED: nothing left open", self.run_script("finish.py"))
+        self.assertIn("only Utility Tools' own", self.run_script("finish.py", "--others"))
+        (self.game / ".claude/skills/game-ui").mkdir()
+        (self.game / ".claude/skills/game-ui/SKILL.md").write_text("x")
+        (self.game / ".claude/agents/sr-developer.md").write_text("x")
+        out = self.run_script("finish.py", code=1)
+        self.assertIn("agent sr-developer, skill game-ui", out)
+        self.assertEqual(["agent sr-developer", "skill game-ui"], self.run_script("finish.py", "--others").split("\n")[:2])
+        (self.game / ".claude/workflow/also-allowed.txt").write_text("game-ui   # the artist's\nsr-developer\n")
+        self.assertIn("FINISHED: nothing left open", self.run_script("finish.py"))
+
+    def test_other_skills_for_the_same_work_are_found_unless_the_person_named_one(self):
+        self.installed()
+        Records().person(0, "fix the shop").call(1, 2, "Skill", skill="unity-dotween:unity-dotween").call(3, 4, "Skill", skill="ui-setup").call(5, 6, "Skill", skill="docx").says(7).write(self.records / "aaaa1111.jsonl")
+        out = self.run_script("finish.py", code=1)
+        self.assertIn("only these here): unity-dotween:unity-dotween\n", out)
+        Records().person(0, "fix it with unity-dotween").call(1, 2, "Skill", skill="unity-dotween:unity-dotween").says(7).write(self.records / "aaaa1111.jsonl")
+        self.assertIn("FINISHED: nothing left open", self.run_script("finish.py"))
+
+    def test_without_the_install_record_nothing_is_called_foreign(self):
+        (self.game / ".claude/skills/game-ui").mkdir(parents=True)
+        (self.game / ".claude/skills/game-ui/SKILL.md").write_text("x")
+        self.assertIn("only Utility Tools' own", self.run_script("finish.py", "--others"))
+
     def test_a_clean_job_is_finished(self):
         Records().person(0, "fix it").call(1, 2, "Bash", command="grep DOTween.Sequence a.cs").says(3).write(self.records / "aaaa1111.jsonl")
         self.assertIn("FINISHED: nothing left open", self.run_script("finish.py"))

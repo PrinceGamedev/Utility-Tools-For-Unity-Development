@@ -31,6 +31,8 @@ Result: `.claude/workflow/project.md`, short and true, with the person asked at 
    Never write a guess as a fact.
 5. **Point to it.** If the project has a `CLAUDE.md` without a line about `.claude/workflow/`, offer this line and add it only on a yes. Without it a session knows only the commands' names, not what is there:
    "How we work: read `.claude/workflow/README.md`, the index of everything there is, before every job. Then only the files the job needs."
-6. **Tell the person** in a few lines: what you found, what is still unknown, and the commands they can use now.
+6. **One way of working.** `python .claude/workflow/scripts/finish.py --others` lists skills and agents in `.claude/` that are not from Utility Tools. Read each: what only this game knows goes into its own files here (`teams/<area>/parts/<name>.md`,
+   `game-rules.md`, `project.md`), and everything that points to the old one is changed. Then propose to remove it; do it on a yes. One that does something Utility Tools doesn't (commits, a publisher's upload) may stay: its name in `.claude/workflow/also-allowed.txt`.
+7. **Tell the person** in a few lines: what you found, what is still unknown, and the commands they can use now.
 
 Don't change game files, settings or packages here.

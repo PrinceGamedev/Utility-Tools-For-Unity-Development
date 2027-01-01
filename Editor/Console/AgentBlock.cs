@@ -23,7 +23,7 @@ namespace UtilityTools.AIConsole
     internal static class AgentBlock
     {
         /// <summary>Bump when the section's wording changes; installed sections then show as outdated.</summary>
-        internal const int Version = 14;
+        internal const int Version = 15;
 
         internal const string BeginPrefix = "<!-- utilitytools:ai-console:begin";
         internal const string End = "<!-- utilitytools:ai-console:end -->";
@@ -31,8 +31,22 @@ namespace UtilityTools.AIConsole
         internal static string Begin =>
             BeginPrefix + " v" + Version + " — managed by Utility Tools (Project Settings › Utility Tools › AI Console); edits inside are replaced -->";
 
-        /// <summary>The section, '\n' line endings, markers included.</summary>
-        internal static string Build(string folder)
+        /// <summary>Where the agent workflow's index is, once it is installed in a project.</summary>
+        internal const string WorkflowIndex = ".claude/workflow/README.md";
+
+        /// <summary>Mandatory wherever the workflow is installed: two ways of working side by side contradict each other.</summary>
+        private const string OnlyWorkflow = @"
+## How we work: only the Utility Tools workflow (mandatory)
+
+Before every job read `.claude/workflow/README.md`, then only what it names for the job. Every session, every agent and every person's computer works this way here:
+
+- Plan, build, design, animate, test and review **only** with its commands (`/ui-setup`, `/mockup`, `/animation-lab`, `/new-feature`, `/review-work`, …) and its `team-…` agents.
+- No other skill, plugin or agent for that work, personal ones included, whatever their description says (""always use this skill for …""). Only when the person names one in this job.
+- Something it lacks: say so, don't bring a second way of working.
+";
+
+        /// <summary>The section, '\n' line endings, markers included. <paramref name="workflow"/>: the agent workflow is installed in this project.</summary>
+        internal static string Build(string folder, bool workflow = false)
         {
             string f = string.IsNullOrWhiteSpace(folder) ? "Logs/AIConsole" : folder.Trim().Replace('\\', '/').TrimEnd('/');
             // The verbatim text below takes this file's line endings, which are CRLF in an autocrlf checkout.
@@ -64,7 +78,7 @@ Commands: `refresh` (import+compile) · `compile` · `clear` · `play` · `stop`
 ## Reading project docs
 
 Read only what the task needs. For an `.md` over ~10 KB, list its headings (`grep -n '^#' <file>`), then read just the matching sections (`sed -n '40,90p' <file>`). A rule that says to read a doc first means the same: its general rules plus the sections for your job (UI rules: text, bars, …). Read it whole only when the doc itself is the task.
-" + End + "\n");
+" + (workflow ? OnlyWorkflow : "") + End + "\n");
         }
 
         internal static bool Contains(string text) =>

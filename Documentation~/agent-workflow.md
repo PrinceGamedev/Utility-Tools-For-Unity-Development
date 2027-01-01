@@ -11,6 +11,9 @@ Claude Code and installs them into a project's `.claude/` folder.
 
 Nothing is written before you press **Set up**.
 
+**It is the only way of working there.** From then on `CLAUDE.md` and `AGENTS.md` tell every agent to plan, build, design, test and review only with this workflow, and to leave other skills, plugins and agents alone unless you name one. Two ways of working contradict each other.
+`/project-setup` shows what else lies in `.claude/`, keeps what it knows about your game and removes it with your yes. Something that does a different job may stay: one name in a line in `.claude/workflow/also-allowed.txt`.
+
 ## Commands
 
 | Command | What it does |

@@ -42,6 +42,7 @@ Each start of the game costs everybody about a minute. So they run together, onc
 4. **Each says what it checks:** `"touches": ["Assets/Scripts/Shop"]`. It passed and nothing there changed → it is not played again. So leave nothing out.
 5. **Games open things by themselves:** a daily gift, a tutorial, an offer. Name a button of the start screen once, `"ready"` in `_start.json`: no test begins before a finger reaches it. `BLOCKED` names what lies over it. Don't work around
    it in your own test: find or write the command that takes it away and add it to `"covers"`, then it is solved for every test and every session. A test of that popup itself gets `"ready": false`.
+6. **A check that starts the game and keeps the save by itself** says `"game": "own"`, and `"done"` if its report doesn't end with `FINISHED`.
 A builder starts the game itself only once, to see that its own test works.
 
 ## A full session

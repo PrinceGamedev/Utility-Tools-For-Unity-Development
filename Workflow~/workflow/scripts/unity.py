@@ -28,6 +28,7 @@ GAME TESTS are small files, one for each test, so that several builders can add 
   "before": ["run tutorial.prepare"]: what only this test needs, done before its game starts,
   "fresh": false when it may go on in the game the test before it left open. That saves a start.
   "touches": ["Assets/Scripts/Shop", "Assets/Prefabs/Shop.prefab"]: what it checks. It passed and nothing there changed: it is not played again,
+  "game": "own" when it starts the game by itself, keeps and puts back the save, and may start it several times,
   "ready": a button of its own, when it does not begin on the start screen; false when it deals with the start itself.
 _start.json, for all of them:
   {"before": ["run save.backup"], "after": ["run save.restore"],
@@ -334,11 +335,16 @@ def registered(names):
     return [(n, found[n]) for n in (names or found)]
 
 
+def own(t):
+    """It starts and ends the game itself."""
+    return t.get("game") == "own"
+
+
 def in_games(tests):
     """Tests that may share one started game, together."""
     games = []
     for name, t in tests:
-        if games and t.get("fresh") is False and not t.get("before"):
+        if games and t.get("fresh") is False and not t.get("before") and not own(t) and not own(games[-1][0][1]):
             games[-1].append((name, t))
         else:
             games.append([(name, t)])
@@ -393,9 +399,9 @@ class Plan:
         t["started" if state == "running" else "ended"] = self.data["moved"] = time.time()
         self.beat(True)
 
-    def opened(self, request):
-        """The request that keeps the save and starts a game. Empty: everything is put back."""
-        self.data["request"] = request
+    def opened(self, request, own=False):
+        """The request that keeps the save and starts a game. Empty: everything is put back. own: the test puts its save back itself."""
+        self.data.update(request=request, own=own)
         self.beat(True)
 
     def end(self):
@@ -435,6 +441,9 @@ def clean_up(a):
         queue, answer = console() / "queue" / request, console() / "results" / request
         if queue.exists():
             queue.unlink()
+        elif data.get("own"):
+            print(f"{data['agent']}'s test run was killed: its game is closed first")
+            send(a, ["lease take 15 closing what a killed test run left", "stop"])
         elif data.get("after") and not answer.exists():
             print(f"{data['agent']}'s test run was killed and its answer is gone. Was the player's save put back? Look before you trust it.")
         elif data.get("after") and "already in Play Mode" not in read(answer):
@@ -513,11 +522,16 @@ def clear_way(a, start, t):
 
 
 def play_one(a, plan, name, t):
-    """Runs one test in the started game. Returns its line for the table and whether it passed."""
+    """Runs one test in the started game, or one that starts it itself. Returns its line for the table and whether it passed."""
     since, looks = time.time(), looks_of(t)
     plan.mark(name, "running")
-    text = send(a, ["lease renew 15", t["run"]])
-    if f"{t['run']} -> failed" in text:
+    if own(t):
+        queue, answer = drop(a.agent, a.code, [f"lease take 15 game tests: {name}", "refresh", "stop", t["run"]])
+        plan.opened(queue.name, own=True)
+        text = wait_for(a, queue, answer)
+    else:
+        text = send(a, ["lease renew 15", t["run"]])
+    if failed(text) if own(t) else f"{t['run']} -> failed" in text:
         plan.mark(name, "failed", "did not start")
         return f"{name}: DID NOT START\n{faults(text)}", False
     report, began = ROOT / t["report"], time.time()
@@ -527,7 +541,7 @@ def play_one(a, plan, name, t):
 
     def done():
         # Without its game a test never ends, and the report that comes then is somebody else's.
-        if re.match(r"state=\S+ mode=edit", read(console() / "status.txt")):
+        if not own(t) and re.match(r"state=\S+ mode=edit", read(console() / "status.txt")):
             outside.append(time.time())
             if time.time() - outside[0] > 3:
                 raise Stopped("its game was closed before it was through")
@@ -578,10 +592,11 @@ def play_all(a, plan, tests, start):
     lines, good, stopped = [], 0, None
     for game in in_games(tests):
         names, ours, cover = ", ".join(n for n, _ in game), True, None
+        alone = own(game[0][1])
         try:
             # A test never runs outside the game: there it could touch the real save.
-            why, ours = open_game(a, plan, [f"lease take 15 game tests: {names}"[:120], "refresh", *start.get("before", []), *game[0][1].get("before", [])])
-            cover = None if why else clear_way(a, start, game[0][1])
+            why, ours = (None, True) if alone else open_game(a, plan, [f"lease take 15 game tests: {names}"[:120], "refresh", *start.get("before", []), *game[0][1].get("before", [])])
+            cover = None if why or alone else clear_way(a, start, game[0][1])
             for name, t in game:
                 if cover:
                     plan.mark(name, "blocked", cover[:120])
@@ -598,7 +613,7 @@ def play_all(a, plan, tests, start):
             stopped, ours = e, getattr(e, "ours", True)
         try:
             if ours:
-                send(a, ["stop", *start.get("after", []), "lease release"])
+                send(a, ["stop", *([] if alone else start.get("after", [])), "lease release"])
                 plan.opened("")
         except Stopped as e:
             stopped = stopped or e

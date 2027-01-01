@@ -528,7 +528,7 @@ namespace UtilityTools.AIConsole
             s_ShowSection = EditorGUILayout.Foldout(s_ShowSection, "Preview section", true);
             if (s_ShowSection)
             {
-                string text = AgentBlock.Build(AIBridge.Folder);
+                string text = AgentBlock.Build(AIBridge.Folder, System.IO.File.Exists(AgentBlock.WorkflowIndex));
                 var style = new GUIStyle(EditorStyles.textArea) { wordWrap = true, fontSize = 11 };
                 float width = EditorGUIUtility.currentViewWidth - 40;
                 EditorGUILayout.SelectableLabel(text, style, GUILayout.Height(style.CalcHeight(new GUIContent(text), width)));

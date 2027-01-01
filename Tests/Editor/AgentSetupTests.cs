@@ -17,6 +17,17 @@ namespace UtilityTools.Tests
         }
 
         [Test]
+        public void Build_SaysOnlyThisWorkflow_WhereItIsInstalled()
+        {
+            string with = AgentBlock.Build("Logs/AIConsole", workflow: true);
+            StringAssert.Contains("only the Utility Tools workflow (mandatory)", with);
+            StringAssert.Contains(AgentBlock.WorkflowIndex, with);
+            StringAssert.DoesNotContain("\r", with);
+            StringAssert.DoesNotContain("mandatory", Block);
+            Assert.AreEqual(AgentFileState.Outdated, AgentBlock.StateOf(AgentBlock.Merge("# P\n", Block), with), "a project that gets the workflow gets the rule");
+        }
+
+        [Test]
         public void Build_UsesConfiguredFolder()
         {
             StringAssert.Contains("`Temp/Agent/queue/<agent>_<n>.txt`", AgentBlock.Build("Temp\\Agent\\"));

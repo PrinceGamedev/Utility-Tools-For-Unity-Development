@@ -4,6 +4,9 @@
 Paths are in the project's folder; `W` = `.claude/workflow`, `L` = `python .claude/library/lib.py`. On a Mac `python` is often `python3`.
 After a `cd` elsewhere go back first: "can't open file" means that nothing was looked up.
 
+## The only way of working here (mandatory)
+Lead and every agent plan, build, design, animate, test and review **only** with what this page names. No other skill, plugin or agent for that, personal ones included, unless the person names one in this job. `finish.py` checks it.
+
 ## Always first
 `W/project.md`: this game's facts (missing → `/project-setup`). `W/game-rules.md`, and for the lead `W/lessons/lead.md`, if they exist.
 **Then the folder of the area you work in,** agent or lead: `python W/scripts/areas.py of <file>` names it (`W/teams/README.md`). Its `README.md`, rules, `checks.md`, and `learned.md`: what this game taught already.
@@ -60,7 +63,7 @@ The person's words now → `game-rules.md` → `project.md` → the shared files
 ## Who owns which file
 - **Shared** (everything the table names, the skills and the agents): Utility Tools updates them. Don't edit them here; an edited file stops getting updates.
   Only exception: replacing an agent (`team.md`, section 9).
-- **This game's own** (`project.md`, `game-rules.md`, `to-share.md`, every `learned.md` and `examples.md`, `areas.json`, `learn-log.jsonl`, your own files in `parts/`, `lessons/`, `game-tests/`, `marks/`, `ui-check-ok.txt`, `team-log.jsonl`, `retired/`, `../library/learned.json`): never touched by Utility Tools.
+- **This game's own** (`project.md`, `game-rules.md`, `to-share.md`, every `learned.md` and `examples.md`, `areas.json`, `learn-log.jsonl`, your own files in `parts/`, `lessons/`, `game-tests/`, `also-allowed.txt`, `marks/`, `ui-check-ok.txt`, `team-log.jsonl`, `retired/`, `../library/learned.json`): never touched by Utility Tools.
 
 ## When the person corrects something
 Fix it, then write it down in the same session, so it is never said twice. `finish.py` stays open until you did.

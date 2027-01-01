@@ -2,9 +2,10 @@
 finish.py - the last step of every job. Says FINISHED, or what is still open.
 
   python .claude/workflow/scripts/finish.py [--session ID]
+  python .claude/workflow/scripts/finish.py --others      only the skills and agents in .claude/ that are not from Utility Tools
 
 It looks at this session: commands that still run, Unity left in Play Mode or reserved, agents nobody rated, and motion that was made
-without a look into the library, motion the person asked for and never got to pick on a page, a page the written rules were not checked on, marks without an answer, and
+without a look into the library, other skills than those of Utility Tools (also-allowed.txt: one name in a line may stay), motion the person asked for and never got to pick on a page, a page the written rules were not checked on, marks without an answer, and
 corrections from which nothing was learned (areas.py). Then it says what repeated (repeats.py). Each open point says what to do about it. A point that is meant to stay open: say so, and why, to the
 person. It changes nothing and stops nothing.
 """
@@ -37,6 +38,41 @@ ASKED = re.compile(r"(?i)\banimat|\bparticle|\bv?fx\b|\beffects?\b|\bmotion\b|\b
 WISH = re.compile(r"(?i)\badd|improv|\bbetter|\bnew\b|\bnicer?\b|\bmore\b|polish|juic|revamp|rework|redo|redesign|smooth|\blively|\bdetails?\b")   # ... and wants them made or made better
 SHOWN = re.compile(r"marks\.py[\"' ]+(show|wait)|run (ui|motion|fx)\.build|picked_\w+")   # a page went to the person, or a pick was built
 NO_PAGE = re.compile(r"(?i)\b(no|without|skip|don'?t)\b[^.\n]{0,24}(mock-?up|page|preview|\blab\b|options|versions)|direct(ly)? in(to)? unity|straight in(to)? unity|you decide|your choice")
+
+
+RIVAL = re.compile(r"(?i)unity|\bui\b|ugui|uitk|tween|game-?feel|animat|motion|particle|mock-?up|design|architect|implement|decompos|planner|planning|framing|dependency-aware|logic-context|bug-solver|sr-dev|jr-dev")
+WORKFLOW = ROOT / ".claude/workflow"
+
+
+def ours():
+    """The names of the skills and agents Utility Tools installed here, and of those that may stay beside them."""
+    try:
+        files = json.loads((WORKFLOW / "installed.json").read_text(encoding="utf-8-sig"))["files"]
+    except (OSError, ValueError, KeyError):
+        return None
+    names = {re.split(r"[\\/]", f["path"])[1].removesuffix(".md") for f in files if re.match(r"(skills|agents)[\\/]", f["path"])}
+    extra = WORKFLOW / "also-allowed.txt"
+    lines = extra.read_text(encoding="utf-8-sig").splitlines() if extra.exists() else []
+    return names | {x.split("#")[0].strip() for x in lines if x.split("#")[0].strip()}
+
+
+def others():
+    """Skills and agents that lie in this project and are not from Utility Tools."""
+    known = ours()
+    if known is None:
+        return []
+    found = [("skill", p.parent.name) for p in (ROOT / ".claude/skills").glob("*/SKILL.md")] + [("agent", p.stem) for p in (ROOT / ".claude/agents").glob("*.md")]
+    return sorted((kind, name) for kind, name in found if name not in known)
+
+
+def other_ways(said, calls):
+    """Skills and agents of this job that do what Utility Tools does, and that the person did not name."""
+    known = ours()
+    if known is None:
+        return []
+    words = " ".join(text for _, text in said).lower()
+    used = {str(c["in"].get("skill") if c["name"] == "Skill" else c["in"].get("subagent_type") or "") for c in calls if c["name"] in ("Skill", "Agent", "Task") and not c["bad"]}
+    return sorted(n for n in used if RIVAL.search(n) and n.split(":")[-1] not in known and n.split(":")[-1].lower() not in words)
 
 
 def processes():
@@ -190,6 +226,10 @@ def main():
     if "-h" in sys.argv or "--help" in sys.argv:
         print(__doc__)
         return 0
+    strangers = others()
+    if "--others" in sys.argv:
+        print("\n".join(f"{kind} {name}" for kind, name in strangers) or "only Utility Tools' own")
+        return 0
     session = sys.argv[sys.argv.index("--session") + 1] if "--session" in sys.argv else os.environ.get("CLAUDE_CODE_SESSION_ID")
     found = glob.glob(os.path.join(job_time.RECORDS, f"{session}*.jsonl")) if session else []
     if len(found) != 1:
@@ -223,6 +263,12 @@ def main():
     if not_picked(list(repeats.said(found[0])), calls):
         points.append("the person asked for motion or effects, and it was built without a page to pick from → `/animation-lab` (effects: `/particle-lab`) on the built screen: versions, "
                       "`marks.py show`, then the pick with `run motion.build`.\n    Only a repair of a motion that exists → say so, and what you chose. No page wanted → they say \"no mock-up\".")
+    if other_ways(list(repeats.said(found[0])), calls):
+        points.append("work was done with other skills or agents than Utility Tools' (mandatory: only these here): " + ", ".join(other_ways(list(repeats.said(found[0])), calls))
+                      + "\n    Check that work against the rules of its area (the index), correct what differs, and tell the person.")
+    if strangers:
+        points.append("another way of working lies in this project: " + ", ".join(f"{kind} {name}" for kind, name in strangers)
+                      + "\n    Tell the person, and propose `/project-setup`, step 6: what it knows about this game is kept, then it is removed. It may stay → its name in .claude/workflow/also-allowed.txt")
     for i, point in enumerate(points, 1):
         print(f"{i}. {point}")
     main_time = job_time.split(records[0], [t for r in records[1:] for t, _ in r["marks"]])

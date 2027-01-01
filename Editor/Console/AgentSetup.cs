@@ -54,7 +54,7 @@ namespace UtilityTools.AIConsole
             EditorApplication.delayCall += AutoUpdate;
         }
 
-        private static string Block => AgentBlock.Build(AIBridge.Folder);
+        private static string Block => AgentBlock.Build(AIBridge.Folder, File.Exists(AgentBlock.WorkflowIndex));
 
         private static string FullPath(Target t) => System.IO.Path.GetFullPath(t.Path);
 
